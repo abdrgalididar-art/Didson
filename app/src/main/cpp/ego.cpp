@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <jni.h>
 #include <llama.h>
 #include <mutex>
@@ -22,4 +23,41 @@ extern "C" JNIEXPORT jstring JNICALL Java_org_didson_ego_MainActivity_nativeInsp
  llama_model_desc(model,desc,sizeof(desc));
  llama_model_free(model);
  return env->NewStringUTF(desc);
+}
+
+#include <vector>
+#include <string>
+#include <memory>
+#include <atomic>
+static std::atomic<bool> stopped{false};
+extern "C" JNIEXPORT void JNICALL Java_org_didson_ego_MainActivity_nativeStop(JNIEnv*,jobject){stopped=true;}
+extern "C" JNIEXPORT jbyteArray JNICALL Java_org_didson_ego_MainActivity_nativeGenerate(JNIEnv* env,jobject,jstring path,jbyteArray input){
+ init_backend();stopped=false;
+ auto bytes=[&](const std::string& s){auto a=env->NewByteArray(s.size());if(a)env->SetByteArrayRegion(a,0,s.size(),reinterpret_cast<const jbyte*>(s.data()));return a;};
+ const char* p=env->GetStringUTFChars(path,nullptr);if(!p)return nullptr;
+ auto mp=llama_model_default_params();mp.n_gpu_layers=0;
+ std::unique_ptr<llama_model,decltype(&llama_model_free)> model(llama_model_load_from_file(p,mp),llama_model_free);
+ env->ReleaseStringUTFChars(path,p);
+ if(!model)return bytes("Ошибка загрузки модели");
+ auto cp=llama_context_default_params();cp.n_ctx=2048;cp.n_batch=512;cp.n_threads=4;cp.n_threads_batch=4;
+ std::unique_ptr<llama_context,decltype(&llama_free)> ctx(llama_init_from_model(model.get(),cp),llama_free);
+ if(!ctx)return bytes("Ошибка создания контекста");
+ std::string prompt(env->GetArrayLength(input),'\0');env->GetByteArrayRegion(input,0,prompt.size(),reinterpret_cast<jbyte*>(prompt.data()));
+ auto vocab=llama_model_get_vocab(model.get());
+ int n=llama_tokenize(vocab,prompt.data(),prompt.size(),nullptr,0,true,true);
+ if(n>=0||-n>1536)return bytes("Слишком длинный запрос");
+ std::vector<llama_token> tokens(-n);
+ n=llama_tokenize(vocab,prompt.data(),prompt.size(),tokens.data(),tokens.size(),true,true);
+ if(n<=0)return bytes("Ошибка токенизации");
+ for(int i=0;i<n;i+=512){if(stopped)return bytes("Остановлено");int count=std::min(512,n-i);if(llama_decode(ctx.get(),llama_batch_get_one(tokens.data()+i,count)))return bytes("Ошибка обработки запроса");}
+ std::unique_ptr<llama_sampler,decltype(&llama_sampler_free)> sampler(llama_sampler_init_greedy(),llama_sampler_free);
+ std::string result;
+ for(int i=0;i<256&&!stopped;i++){
+ auto token=llama_sampler_sample(sampler.get(),ctx.get(),-1);
+ if(llama_vocab_is_eog(vocab,token))break;
+ char piece[256];int len=llama_token_to_piece(vocab,token,piece,sizeof(piece),0,false);
+ if(len>0)result.append(piece,len);
+ if(llama_decode(ctx.get(),llama_batch_get_one(&token,1)))break;
+ }
+ return bytes(result.empty()?"Нет ответа":result);
 }

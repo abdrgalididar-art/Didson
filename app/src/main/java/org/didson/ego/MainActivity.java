@@ -109,7 +109,7 @@ public class MainActivity extends Activity {
  Spinner threads=new Spinner(this);threads.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"4 потока","6 потоков","8 потоков"}));l.addView(threads);
  Button mem=new Button(this);mem.setText("Память EGO");l.addView(mem);mem.setOnClickListener(v->memoryDialog());
  Button persona=new Button(this);persona.setText("Личность EGO");l.addView(persona);persona.setOnClickListener(v->personalityDialog());
- CheckBox review=new CheckBox(this);review.setText("Самопроверка ответа (медленнее)");review.setTextColor(Color.WHITE);review.setChecked(memory.getBoolean("review",false));review.setOnCheckedChangeListener((b,checked)->memory.edit().putBoolean("review",checked).apply());l.addView(review);
+ CheckBox review=new CheckBox(this);review.setText("Самопроверка ответа (медленнее)");review.setTextColor(Color.WHITE);review.setChecked(memory.getBoolean("review",false));review.setOnCheckedChangeListener((buttonView,checked)->memory.edit().putBoolean("review",checked).apply());l.addView(review);
  send=new Button(this);send.setText("Отправить");l.addView(send);
  stop=new Button(this);stop.setText("Остановить");stop.setEnabled(false);l.addView(stop);
  stop.setOnClickListener(v->{cancelled=true;try{nativeStop();}catch(Throwable ignored){}});

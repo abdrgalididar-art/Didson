@@ -1,6 +1,6 @@
 plugins { id 'com.android.application' }
 android { namespace 'org.didson.ego'; compileSdk 35
- defaultConfig { applicationId 'org.didson.ego'; minSdk 26; targetSdk 35; versionCode 3; versionName '2.2-gguf'; ndk { abiFilters 'arm64-v8a' } }
+ defaultConfig { applicationId 'org.didson.ego'; minSdk 26; targetSdk 35; versionCode 4; versionName '2.3-intelligence'; ndk { abiFilters 'arm64-v8a' } }
  ndkVersion '27.2.12479018'
  externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt'; version '3.22.1' } }
 }

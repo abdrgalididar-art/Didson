@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(ego_native LANGUAGES C CXX)
 include(FetchContent)
+add_compile_options(-O3)
+
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(LLAMA_BUILD_TESTS OFF CACHE BOOL "" FORCE)

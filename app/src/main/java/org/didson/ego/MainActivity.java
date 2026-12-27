@@ -130,7 +130,8 @@ public class MainActivity extends Activity {
  final String failure=error;runOnUiThread(()->{downloading=false;if(isDestroyed())return;progress.dismiss();send.setEnabled(true);importModel.setEnabled(true);if(failure==null){memory.edit().putString("active_model",id).apply();modelStatus.setText("Активна: Qwen "+id+"B");}else Toast.makeText(this,failure,Toast.LENGTH_LONG).show();});
  }).start();
  }
-\n private native String nativeInspect(String path);
+
+ private native String nativeInspect(String path);
  private TextView modelStatus;
  private Button importModel;
  @Override protected void onActivityResult(int request,int result,android.content.Intent data){

@@ -70,3 +70,18 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_org_didson_ego_MainActivity_nativeG
  }
  return bytes(result.empty()?"Нет ответа":result);
 }
+
+extern "C" JNIEXPORT jfloatArray JNICALL Java_org_didson_ego_MainActivity_nativeEmbed(JNIEnv* env,jobject,jstring path,jbyteArray input,jint threads){
+ init_backend();std::lock_guard<std::mutex> guard(model_mutex);
+ const char* p=env->GetStringUTFChars(path,nullptr);if(!p)return nullptr;
+ if(!cached||cached_path!=p){cached.reset();auto mp=llama_model_default_params();mp.n_gpu_layers=0;cached.reset(llama_model_load_from_file(p,mp));cached_path=p;}
+ env->ReleaseStringUTFChars(path,p);if(!cached)return nullptr;
+ auto cp=llama_context_default_params();cp.n_ctx=512;cp.n_batch=512;cp.n_ubatch=512;cp.n_threads=threads;cp.n_threads_batch=threads;cp.embeddings=true;cp.pooling_type=LLAMA_POOLING_TYPE_NONE;
+ std::unique_ptr<llama_context,decltype(&llama_free)> ctx(llama_init_from_model(cached.get(),cp),llama_free);if(!ctx)return nullptr;
+ std::string s(env->GetArrayLength(input),' ');env->GetByteArrayRegion(input,0,s.size(),reinterpret_cast<jbyte*>(s.data()));
+ auto vocab=llama_model_get_vocab(cached.get());int n=llama_tokenize(vocab,s.data(),s.size(),nullptr,0,true,false);if(n>=0||-n>512)return nullptr;
+ std::vector<llama_token> tokens(-n);n=llama_tokenize(vocab,s.data(),s.size(),tokens.data(),tokens.size(),true,false);if(n<=0)return nullptr;
+ if(llama_decode(ctx.get(),llama_batch_get_one(tokens.data(),n)))return nullptr;
+ const float* e=llama_get_embeddings_ith(ctx.get(),-1);int dim=llama_model_n_embd(cached.get());if(!e||dim<=0)return nullptr;
+ auto out=env->NewFloatArray(dim);if(out)env->SetFloatArrayRegion(out,0,dim,e);return out;
+}

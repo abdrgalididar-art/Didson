@@ -1,0 +1,7 @@
+plugins { id 'com.android.application' }
+android { namespace 'org.didson.genesis'; compileSdk 35
+defaultConfig { applicationId 'org.didson.genesis'; minSdk 26; targetSdk 34; versionCode 1; versionName '0.6.1-alpha' }
+sourceSets { main { assets.srcDirs = ["${rootProject.buildDir}/gameAssets"] } }
+}
+tasks.register('copyGame', Copy) { from rootProject.file('index.html'); into "${rootProject.buildDir}/gameAssets" }
+tasks.named('preBuild').configure { dependsOn 'copyGame' }

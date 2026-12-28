@@ -1,9 +1,31 @@
 plugins { id 'com.android.application' }
-android { namespace 'org.didson.genesis'; compileSdk 35
-defaultConfig { applicationId 'org.didson.genesis'; minSdk 26; targetSdk 34; versionCode 20; versionName '0.23-alpha'; ndk { abiFilters 'arm64-v8a' } }
-ndkVersion '27.2.12479018'
-externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt'; version '3.22.1' } }
-sourceSets { main { assets.srcDirs = ["${rootProject.buildDir}/gameAssets"] } }
+
+android {
+    namespace 'org.didson.genesis'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'org.didson.genesis'
+        minSdk 26
+        targetSdk 34
+        versionCode 100
+        versionName '1.0'
+        ndk { abiFilters 'arm64-v8a' }
+    }
+    buildTypes {
+        release {
+            // Keep the original install identity. CI provisions and verifies the pinned Genesis key.
+            signingConfig signingConfigs.debug
+            debuggable false
+            minifyEnabled false
+        }
+    }
+    ndkVersion '27.2.12479018'
+    externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt'; version '3.22.1' } }
+    sourceSets { main { assets.srcDirs = ["${rootProject.buildDir}/gameAssets"] } }
 }
-tasks.register('copyGame', Copy) { from rootProject.file('index.html'); into "${rootProject.buildDir}/gameAssets" }
+
+tasks.register('copyGame', Sync) {
+    from(rootProject.projectDir) { include 'index.html', 'ui/**' }
+    into "${rootProject.buildDir}/gameAssets"
+}
 tasks.named('preBuild').configure { dependsOn 'copyGame' }

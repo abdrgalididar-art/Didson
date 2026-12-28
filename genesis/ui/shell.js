@@ -1,0 +1,353 @@
+// Offline shell. User names, model output and imported text are always rendered as text.
+(()=>{
+  'use strict';
+  const all=q=>[...document.querySelectorAll(q)];
+  const text=(id,v)=>{if($(id).textContent!==String(v))$(id).textContent=v};
+  function el(tag,value,cls){
+    const n=document.createElement(tag);
+    if(value!=null)n.textContent=value;
+    if(cls)n.className=cls;
+    return n;
+  }
+  function buttons(key,fn){all('[data-'+key+']').forEach(b=>b.onclick=()=>fn(b.dataset[key]))}
+  function select(key,v){all('[data-'+key+']').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[key]===String(v))))}
+  const art={
+    world:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2c6 5 6 15 0 20C6 17 6 7 12 2',
+    chat:'M5 18a8 8 0 0 1-3-6V9a6 6 0 0 1 6-6h8a6 6 0 0 1 6 6v3a6 6 0 0 1-6 6h-5l-6 4zM7 9h10M7 13h6',
+    mind:'M12 6a4 4 0 0 0-8 0v1a6 6 0 0 0 0 10v1a4 4 0 0 0 8 0V6a4 4 0 0 1 8 0v1a6 6 0 0 1 0 10v1a4 4 0 0 1-8 0M4 7l2 1M20 7l-2 1M12 10q0 4-4 4m4-4q0 4 4 4',
+    history:'M5 2h14a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5zM3 7h4M3 12h4M3 17h4M11 8h6M11 12h5',
+    tune:'M3 6h8m4 0h6M3 18h3m4 0h11M15 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M10 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+    info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v5m0-9v.5',
+    plus:'M12 4v16M4 12h16',chevron:'M9 5l7 7-7 7',step:'M5 5l10 7-10 7zM19 5v14',
+    down:'M12 3v13M6 10l6 6 6-6M3 17v4h18v-4',up:'M12 16V3M6 9l6-6 6 6M3 17v4h18v-4',
+    copy:'M8 8h13v13H8zM4 16H3V3h13v1',undo:'M3 4v6h6M3 10c5-10 18-7 18 2 0 7-7 11-14 7',
+    refresh:'M20 4v6h-6M4 20v-6h6M4 9a8.5 8.5 0 0 1 16 1M4 14a8.5 8.5 0 0 0 16 1',close:'M5 5l14 14M5 19 19 5',
+    play:'M6 4l13 8-13 8z',pause:'M8 5v14M16 5v14'
+  };
+  function icon(n,id){
+    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');
+    for(const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-linejoin':'round','stroke-linecap':'round','stroke-width':id==='pause'?3:1.8,'aria-hidden':true}))svg.setAttribute(k,v);
+    p.setAttribute('d',art[id]);svg.append(p);n.replaceChildren(svg);
+  }
+  all('[data-icon]').forEach(n=>icon(n,n.dataset.icon));
+  let tab='home',who='A',learner='A',mode='ask',kind='all',toastId,priorFocus=null;
+  const native=window.GenesisAI;
+  const agent=id=>projectAgent(s,id);
+  const display=id=>id==='user'?'Вы':agent(id).name;
+  const day=n=>1+Math.floor(n/120);
+  const optName=i=>types[i][1]+' '+types[i][0];
+  const wordText=e=>'«'+e.words.join(' ')+'»';
+  const exchange=e=>(e.kind==='teach'?'Вы':display(e.from))+' → '+display(e.to);
+  const story=e=>wordText(e)+' · '+({
+    show:'показан предмет',match:'верный выбор',repair:'исправлена ошибка',repeat:'повторение',teach:'новый урок',
+    request:'просьба найти',arrival:'маршрут пройден',timeout:'истекло время',lost:'предмет исчез',cancel:'просьба отменена',confused:'неоднозначно',unknown:'слово незнакомо'
+  })[e.kind]+(Number.isInteger(e.i)?' '+types[e.i][1]:'');
+  const trip=()=>{const j=s.speech.journey;return j?display(j.to)+' ищет '+optName(j.path[j.step])+' · '+(j.step+1)+' из '+j.words.length:''};
+  function notify(v){clearTimeout(toastId);text('snack',v);$('snack').hidden=false;toastId=setTimeout(()=>$('snack').hidden=true,3200)}
+  function metrics(id,values){
+    const key=JSON.stringify(values);if($(id).dataset.key===key)return;
+    $(id).dataset.key=key;$(id).replaceChildren();
+    for(const [num,name] of values){const d=el('div');d.append(el('strong',num),el('small',name));$(id).append(d)}
+  }
+  function go(dest){
+    closeSheet();tab=dest;
+    all('[data-view]').forEach(v=>v.hidden=v.dataset.view!==tab);
+    all('[data-tab]').forEach(n=>n.dataset.tab===tab?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current'));
+    window.scrollTo(0,0);render();
+  }
+  function sheet(id,title){
+    priorFocus=document.activeElement;
+    all('#sheet > [id]').forEach(n=>n.hidden=n.id!==id+'Sheet');
+    text('sheetTitle',title);$('veil').hidden=false;document.body.classList.add('open');
+    $('sheet').scrollTop=0;$('close').focus({preventScroll:true});
+  }
+  function closeSheet(){
+    if($('veil').hidden)return;
+    $('veil').hidden=true;document.body.classList.remove('open');priorFocus?.focus?.({preventScroll:true});
+  }
+  window.goBackGenesis=()=>{
+    if(!$('veil').hidden){closeSheet();return true}
+    if(tab!=='home'){go('home');return true}
+    return false;
+  };
+  $('close').onclick=closeSheet;
+  $('veil').onclick=e=>{if(e.target===$('veil'))closeSheet()};
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')window.goBackGenesis()});
+  buttons('tab',go);
+  $('openData').onclick=()=>go('data');$('openSpeech').onclick=()=>go('talk');$('openLog').onclick=()=>go('history');
+  $('mapInfo').onclick=()=>sheet('info','Как устроен мир');
+  buttons('profile',id=>{who=id;go('mind')});
+  buttons('speed',v=>{clockSpeed=Number(v);if(paused)paused=false;clock()});
+  $('pause').onclick=()=>{paused=!paused;clock();if(paused)persistWorld()};
+  $('single').onclick=()=>{if(paused){step(true);persistWorld()}};
+  function clock(){
+    select('speed',clockSpeed);$('single').hidden=!paused;
+    const label=paused?'Продолжить':'Пауза';$('pause').setAttribute('aria-label',label);
+    const i=el('i');i.dataset.icon=paused?'play':'pause';icon(i,i.dataset.icon);$('pause').replaceChildren(i);
+    $('mapNote').hidden=!paused&&s.objects.length>0;text('mapNote',paused?'На паузе':'Добавьте предметы на карту');
+  }
+  const needs=[['hunger','Голод'],['thirst','Жажда'],['fatigue','Усталость'],['curiosity','Любопытство']];
+  function meterSet(id){
+    return needs.map(([k,label])=>{
+      const outer=el('span'),line=el('span',null,'line'),track=el('span',null,'track'),n=el('strong'),bar=el('i');
+      line.append(el('span',label),n);track.append(bar);outer.append(line,track);$('needs'+id).append(outer);
+      return a=>{const value=Math.round(a[k]);n.textContent=value;bar.style.width=value+'%';bar.className=k!=='curiosity'&&value>=70?'high':''};
+    });
+  }
+  const meters={A:meterSet('A'),B:meterSet('B')};
+  function home(){
+    text('day','День '+day(s.tick));text('time','Такт '+(s.tick%120+1)+' из 120');
+    for(const id of projectPeople){
+      const a=agent(id);text('name'+id,a.name===id?'Существо':a.name);
+      const j=s.speech.journey;
+      const urgent=[['thirst','Ищет воду'],['hunger','Ищет еду'],['fatigue','Ищет отдых']].find(([k])=>a[k]>=68);
+      text('task'+id,urgent?urgent[1]:j?.to===id?'Просьба · '+types[j.path[j.step]][0]:planLabel(a.planning.active));
+      meters[id].forEach(f=>f(a));
+    }
+    const e=s.speech.records[0];
+    text('nowWho',e?exchange(e):'Язык существ');text('nowWhat',e?story(e):'Покажите предмет и дайте ему имя');
+    text('recentEvent',s.log[0]||'Коснитесь предмета, чтобы узнать его свойства');
+    $('tripHome').hidden=!s.speech.journey;text('tripHome',trip());
+    $('mapNote').hidden=!paused&&s.objects.length>0;text('mapNote',paused?'На паузе':'Добавьте предметы на карту');
+  }
+  function inventory(kind){
+    select('kind',kind);
+    const remove=kind==='remove',box=remove?$('removal'):$('controls');
+    $('controls').hidden=remove;$('removal').hidden=!remove;box.replaceChildren();
+    text('pickerHint',remove?(s.objects.length?'Выберите предмет для удаления.':'На карте нет предметов.'):'На карте '+s.objects.length+' из 40. Коснитесь предмета, чтобы добавить его.');
+    const list=remove?s.objects:types.map((_,i)=>({i}));
+    list.forEach(o=>{
+      const [label,symbol,group]=types[o.i];
+      if(kind==='life'&&group==='explore'||kind==='explore'&&group!=='explore')return;
+      const b=el('button');b.append(el('span',symbol),label);
+      b.onclick=()=>{
+        if(remove){
+          const n=s.objects.indexOf(o);
+          if(n===-1){notify('Этого предмета уже нет');inventory(kind);return}
+          if(!confirm('Убрать предмет «'+label+'» с карты?'))return;
+          s.objects.splice(n,1);note('Убран предмет «'+label+'»');
+        }else{
+          const p=availablePosition(s);
+          if(!placeObject(s,o.i,p.x,p.y)){notify('На карте уже 40 предметов');return}
+          note('Добавлен предмет «'+label+'»');
+        }
+        closeSheet();draw();notify((remove?'Убрано · ':'Добавлено · ')+label);
+      };
+      box.append(b);
+    });
+  }
+  buttons('kind',k=>{kind=k;inventory(kind)});
+  $('addObject').onclick=$('manageObjects').onclick=()=>{kind='all';inventory(kind);sheet('object','Предметы')};
+  window.inspectGenesis=o=>{
+    if(o.role){who=o.role;go('mind');return}
+    const p=properties[o.i],box=$('inspectSheet');
+    const facts=el('p',p.material+' · '+p.rarity+'\nТемпература '+p.temperature+' °C · масса '+p.mass+' · твёрдость '+p.hardness,'report');
+    const words=el('p',projectPeople.map(id=>display(id)+' — '+(chooseWord(agent(id),o.i)?.word||'нет названия')).join('\n'),'report');
+    const b=el('button','Научить слову','primary full');
+    b.onclick=()=>{
+      if(!s.objects.some(x=>x.i===o.i)){notify('Предмета уже нет на карте');closeSheet();return}
+      mode='show';$('phrase').value='';go('talk');$('referent').value=String(o.i);lessonHelp();
+    };
+    box.replaceChildren(facts,words,b);sheet('inspect',optName(o.i));
+  };
+  function lessonHelp(){
+    text('lessonHint',mode==='show'?'Одно слово до 16 букв. Можно использовать кириллицу или латиницу.':'Выберите знакомые слова или введите их через пробел. Порядок слов задаёт маршрут.');
+  }
+  let vocabKey='',sceneKey='',eventsKey='';
+  function fill(word){
+    const list=$('phrase').value.trim().split(/\s+/).filter(Boolean);
+    $('phrase').value=mode==='ask'&&list.length===1&&list[0]!==word?list[0]+' '+word:word;
+    lessonHelp();
+  }
+  function changeMode(next){
+    mode=next;$('phrase').value='';lessonHelp();talk();
+  }
+  buttons('mode',changeMode);
+  buttons('learner',id=>{learner=id;lessonHelp();talk()});
+  $('lexFilter').onchange=()=>talk();
+  $('phrase').oninput=lessonHelp;
+  $('cancelTrip').onclick=()=>{if(endJourney(s,'cancel')){draw();notify('Просьба отменена');lessonHelp()}};
+  function talk(){
+    const st=s.speech.stats,shared=sharedWords(s);
+    metrics('talkCounts',[[shared.length,'Общие слова'],[st.matches,'Узнавания'],[st.arrivals,'Маршруты']]);
+    select('learner',learner);select('mode',mode);
+    const show=mode==='show',ids=[...new Set(s.objects.map(o=>o.i))].sort((a,b)=>a-b);
+    $('referentRow').hidden=!show;
+    if(sceneKey!==String(ids)||!$('referent').options.length){
+      const sel=$('referent'),current=Number(sel.value);sceneKey=String(ids);sel.replaceChildren();
+      ids.forEach(i=>sel.add(new Option(optName(i),i)));
+      if(ids.includes(current))sel.value=String(current);
+      if(!ids.length)sel.add(new Option('На карте нет предметов',''));
+    }
+    text('speak',show?'Научить':'Найти');text('phraseLabel',show?'Как назвать предмет?':'Одно или два знакомых слова');
+    $('phrase').maxLength=show?16:33;$('speak').disabled=show?!ids.length:!!s.speech.journey;
+    $('tripTalk').hidden=!s.speech.journey;$('tripTalk').firstElementChild.textContent=trip();
+    const filter=$('lexFilter').value;
+    const key=JSON.stringify([filter,learner,mode,sceneKey,s.lexicon.items,s.peer.lexicon.items]);
+    if(key!==vocabKey){
+      vocabKey=key;
+      const entries=new Map(),hints=$('suggestions'),list=$('lexList');
+      list.replaceChildren();hints.replaceChildren();
+      for(const id of projectPeople)for(const e of agent(id).lexicon.items){
+        const k=e.word+'|'+e.i;
+        if(!entries.has(k))entries.set(k,{word:e.word,i:e.i,ids:[],hits:0,when:e.first});
+        const x=entries.get(k);x.hits+=e.hits;
+        if(interpretWord(agent(id),e.word)===e)x.ids.push(id);
+        x.shared=shared.some(v=>v.word===e.word&&v.i===e.i);
+      }
+      for(const e of [...entries.values()].sort((a,b)=>b.when-a.when)){
+        if(!show&&hints.childElementCount<5&&e.ids.includes(learner)&&ids.includes(e.i)){
+          const b=el('button',types[e.i][1]+' '+e.word);b.onclick=()=>fill(e.word);hints.append(b);
+        }
+        if(filter==='shared'&&!e.shared||['A','B'].includes(filter)&&!e.ids.includes(filter))continue;
+        const b=el('button'),name=el('span');
+        name.append(el('b',e.word),el('small',types[e.i][0]+' · верных выборов '+e.hits));
+        b.append(el('em',types[e.i][1]),name,el('small',e.shared?'Общее':e.ids.join(' + ')||'Спорное',e.shared?'shared':''));
+        b.onclick=()=>{
+          if(!e.ids.includes(learner)&&e.ids.length)learner=e.ids[0];
+          if(mode!=='ask')changeMode('ask');else talk();
+          fill(e.word);$('lessonForm').scrollIntoView({block:'center'});
+        };
+        list.append(b);
+      }
+      if(!list.childElementCount)list.append(el('p',entries.size?'Таких слов пока нет.':'Оба существа ещё учатся. Назовите первый предмет или дождитесь их встречи.','muted'));
+    }
+    const ek=JSON.stringify(s.speech.records);
+    if(eventsKey!==ek){
+      eventsKey=ek;const list=$('speechLog');list.replaceChildren();
+      s.speech.records.forEach(e=>{const row=el('div',story(e));row.append(el('small',exchange(e)+' · такт '+e.tick));list.append(row)});
+      if(!list.childElementCount)list.append(el('p','Разговоров пока нет.','muted'));
+    }
+  }
+  $('lessonForm').onsubmit=e=>{
+    e.preventDefault();
+    const words=$('phrase').value.trim().split(/\s+/).map(boundedWord);
+    const hint=v=>text('lessonHint',v);
+    if(!validPhrase(words)||mode==='show'&&words.length>1){hint('Введите '+(mode==='show'?'одно слово':'одно или два слова')+' без цифр и знаков, до 16 букв каждое.');return}
+    const a=agent(learner);
+    if(mode==='show'){
+      const i=Number($('referent').value);
+      if(!$('referent').value||!teachWord(s,learner,i,words[0])){hint('Предмет исчез. Выберите другой.');return}
+      hint(interpretWord(a,words[0])?.i===i?display(learner)+' теперь связывает «'+words[0]+'» с предметом «'+types[i][0]+'».':'Значение пока неоднозначно. Повторите урок.');
+      $('phrase').value='';
+    }else{
+      if(s.speech.journey){hint('Сначала завершите или отмените текущую просьбу.');return}
+      if(!askWords(s,'user',learner,words)){
+        const what=words.find(w=>!interpretWord(a,w)),missing=words.find(w=>!s.objects.some(o=>o.i===interpretWord(a,w)?.i));
+        hint(what?'Уточните значение слова «'+what+'» в разделе «Научить слову».':missing?'На карте нет предмета для «'+missing+'».':'Назовите два разных предмета.');
+        draw();return;
+      }
+      hint('Просьба принята. '+(paused?'Снимите мир с паузы.':'Сначала существо удовлетворит срочные потребности.'));
+      $('phrase').value='';
+    }
+    draw();
+  };
+  function mind(){
+    select('mind',who);
+    const a=agent(who);
+    all('[data-as]').forEach(n=>n.hidden=n.dataset.as!==who);
+    text('profileTitle',a.name===who?'Существо '+who:a.name);text('profileIcon',who);$('profileIcon').className='avatar '+who.toLowerCase();
+    text('mindState','Предпочтение · '+inclinations[a.inclination]+'\nДоверие к '+otherPerson(who)+' · '+Math.round(a.trust));
+    metrics('mindMetrics',[[a.completedGoals,'Цели'],[a.lexicon.items.length,'Значения'],[a.science.confirmed+a.science.refuted,'Проверки']]);
+    text('mindPlan',planLabel(a.planning.active)+(s.speech.journey?.to===who?'\n'+trip():''));
+    text('skills',Object.keys(a.skills).join(' · ')||'Пока нет открытых навыков');
+  }
+  buttons('mind',id=>{who=id;mind()});
+  $('editProfile').onclick=()=>{
+    $('actorName').value=display(who);$('inclination').value=agent(who).inclination;
+    sheet('profile','Существо '+who);
+  };
+  $('profileSheet').onsubmit=e=>{
+    e.preventDefault();const a=agent(who);
+    a.name=personName($('actorName').value,who);a.inclination=$('inclination').value;eventsKey='';
+    closeSheet();draw();notify('Профиль сохранён');
+  };
+  function journal(){
+    text('journalDay','День '+day(s.tick));text('journalTime','Всего тактов '+s.tick);
+    metrics('journalCounts',[[s.completedGoals+s.peer.completedGoals,'Цели'],[s.projects.stats.completed,'Проекты'],[s.speech.stats.arrivals,'Маршруты']]);
+    const days=s.habitat.days.slice().reverse(),k=$('plotKind').value;
+    const chart=$('chart'),values=days.map(d=>d[k]),key=k+':'+values;
+    if(chart.dataset.key===key)return;
+    chart.dataset.key=key;chart.replaceChildren();chart.hidden=!days.length;
+    const max=Math.max(1,...values);
+    days.forEach(d=>{
+      const bar=el('i');bar.style.height=(d[k]/max*100)+'%';bar.title='День '+(d.tick/120)+' · '+d[k];chart.append(bar);
+    });
+    chart.setAttribute('aria-label',values.join(', '));
+    text('chartText',days.length?'Итог к концу дня '+days[0].tick/120+' — '+values[0]+(days.length>1?' · к концу дня '+days[days.length-1].tick/120+' — '+values[values.length-1]:''):'Первый итог появится после 120 тактов.');
+    if(!s.log.length)$('log').append(el('p','Пока нет событий.','muted'));
+  }
+  $('plotKind').onchange=journal;
+  function data(){
+    text('saveState',saveProblem?'Ошибка':saveTick<0?'Ожидание':'Такт '+saveTick);
+    text('saveMeta',saveProblem||'Автосохранение на устройстве каждые 10 тактов. День '+day(s.tick)+'.');
+    $('checkpoint').disabled=protectedStorage;$('restore').disabled=!hasPrevious;
+    text('copyHint',hasPrevious?'Доступна копия · день '+day(previousTick)+' · такт '+previousTick:'Локальной копии пока нет.');
+    for(const k of ['renew','autoTalk'])$(k).checked=s.habitat[k];
+    text('objectCount','На карте '+s.objects.length+' из 40');
+  }
+  for(const k of ['renew','autoTalk'])$(k).onchange=()=>{
+    s.habitat[k]=$(k).checked;
+    if(k==='autoTalk'&&!s.habitat.autoTalk&&s.speech.journey&&s.speech.journey.from!=='user')endJourney(s,'cancel');
+    draw();
+  };
+  $('checkpoint').onclick=()=>{
+    if(hasPrevious&&!confirm('Заменить предыдущую локальную копию текущим миром?'))return;
+    notify(checkpoint()?'Копия сохранена':'Не удалось создать копию');render();
+  };
+  $('restore').onclick=()=>{
+    if(confirm('Открыть предыдущую копию? Текущий мир и копия поменяются местами.'))notify(openPrevious()?'Мир восстановлен':'Копия недоступна');
+  };
+  $('reset').onclick=()=>sheet('reset','Новый мир');
+  buttons('new',v=>{if(makeNewWorld(v)){go('home');notify('Новый мир готов')}else notify('Мир не изменён. Проверьте свободное место.')});
+  $('export').onclick=()=>{
+    if(native){native.exportBackup();return}
+    const file=new Blob([window.exportWorld()],{type:'application/json'});
+    if(file.size>backupLimit){notify('Размер мира превышает 2 МБ');return}
+    const a=el('a');a.href=URL.createObjectURL(file);a.download='genesis-'+s.tick+'.json';a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  };
+  $('import').onclick=()=>{
+    if(!confirm('Загрузить мир из файла? Текущий мир заменит предыдущую локальную копию.'))return;
+    if(native)native.importBackup();else $('jsonFile').click();
+  };
+  $('jsonFile').onchange=async e=>{
+    const file=e.target.files[0];e.target.value='';
+    if(!file)return;
+    try{
+      if(file.size>backupLimit)throw Error();
+      if(!window.importWorld(await file.text()))throw Error();
+      notify('Мир восстановлен');
+    }catch(_){notify('Копия отклонена. Нужен файл мира JSON до 2 МБ.')}
+  };
+  function model(){
+    const exists=native?.hasModel?.()||false,active=exists&&native.isModelEnabled();
+    $('androidModel').hidden=!native;$('modelOn').disabled=!exists;$('modelOn').checked=active;
+    text('modelFlag',active?'GGUF':'Локально');text('engineState',active?'GGUF':'Алгоритм');
+    text('modelStatus',!native?'Импорт GGUF доступен в приложении Android.':!exists?'Мир работает автономно. Для подсказок нейросети можно подключить свой файл GGUF.':active?'Модель подключена. Ответы проверяются перед применением.':'Модель сохранена и отключена.');
+    text('pickModel',exists?'Заменить GGUF':'Импорт GGUF');
+  }
+  $('modelOn').onchange=()=>{
+    native.setModelEnabled($('modelOn').checked);
+    if(!$('modelOn').checked)aiPending=null;
+    model();
+  };
+  $('pickModel').onclick=()=>{if(!native.hasModel()||confirm('Заменить сохранённую модель после проверки нового файла?'))native.pickModel()};
+  window.genesisStatus=(msg,quiet=false)=>{
+    model();text('modelStatus',msg);
+    if(!quiet)notify(msg);
+  };
+  function render(){
+    $('warning').hidden=!saveProblem;text('warning',saveProblem);
+    ({home,talk,mind,history:journal,data})[tab]();
+  }
+  window.onWorldFrame=render;
+  window.onWorldChanged=()=>{
+    closeSheet();vocabKey=sceneKey=eventsKey='';$('chart').dataset.key='';
+    $('phrase').value='';$('lexFilter').value='all';mode='ask';learner=who='A';
+    clock();lessonHelp();render();
+  };
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)persistWorld()});
+  window.addEventListener('pagehide',persistWorld);
+  window.onWorldChanged();model();draw();
+})();

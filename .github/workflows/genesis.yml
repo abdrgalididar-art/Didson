@@ -10,8 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Test Genesis memory, planning, reputation and social norms
-        run: node --test genesis/tests/*.test.cjs
+      - name: Test simulation, language, journeys and world recovery
+        run: |
+          node --check genesis/ui/shell.js
+          node --check genesis/ui/scene.js
+          node --test genesis/tests/*.test.cjs
       - name: Use consistent Android settings directory
         run: |
           mkdir -p "$HOME/.android"
@@ -40,19 +43,31 @@ jobs:
           printf '%s' "$GENESIS_KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > "$HOME/.android/debug.keystore"
           chmod 600 "$HOME/.android/debug.keystore"
           keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
-      - name: Diagnose Gradle signing location
-        run: gradle -p genesis :app:signingReport --no-daemon
-      - run: gradle -p genesis assembleDebug --no-daemon
-      - name: Verify APK signing certificate
+      - name: Build Genesis 1.0 release
+        run: gradle -p genesis :app:assembleRelease --no-daemon
+      - name: Verify Android identity, release configuration and offline assets
+        shell: bash
         run: |
-          APK=genesis/app/build/outputs/apk/debug/app-debug.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK"
-          expected=$(keytool -exportcert -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)
-          actual=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
-          echo "Expected certificate SHA-256: $expected"
+          set -euo pipefail
+          APK=genesis/app/build/outputs/apk/release/app-release.apk
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          signed=$("$TOOLS/apksigner" verify --print-certs "$APK")
+          actual=$(echo "$signed" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          expected=10498b611d7ba3a83fbab65fee839fb45af7d3b3adb457a60c4146b21876edae
           echo "Actual certificate SHA-256: $actual"
-          test "$expected" = "$actual"
+          test "$actual" = "$expected"
+          "$TOOLS/aapt" dump badging "$APK" > "$RUNNER_TEMP/genesis-badging"
+          grep -F "package: name='org.didson.genesis' versionCode='100' versionName='1.0'" "$RUNNER_TEMP/genesis-badging"
+          grep -F "native-code: 'arm64-v8a'" "$RUNNER_TEMP/genesis-badging"
+          if grep -E 'application-debuggable|android.permission.INTERNET' "$RUNNER_TEMP/genesis-badging"; then exit 1; fi
+          for asset in index.html ui/scene.js ui/shell.js ui/theme.css; do
+            unzip -p "$APK" "assets/$asset" | cmp - "genesis/$asset"
+          done
+          unzip -t "$APK" > /dev/null
+          cp "$APK" EGO-Genesis-1.0.apk
+          sha256sum EGO-Genesis-1.0.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Genesis-0.23-alpha
-          path: genesis/app/build/outputs/apk/debug/app-debug.apk
+          name: Genesis-1.0
+          path: EGO-Genesis-1.0.apk
+          if-no-files-found: error

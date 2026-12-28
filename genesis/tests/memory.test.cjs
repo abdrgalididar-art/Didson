@@ -1,0 +1,83 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const source=html.match(/<script>([\s\S]+)<\/script>/)[1];
+function load(storage=new Map()){
+  const nodes=new Map();
+  const noop=()=>{};
+  const canvas={clearRect:noop,fillText:noop,beginPath:noop,arc:noop,fill:noop,fillRect:noop};
+  const element=()=>({textContent:'',innerHTML:'',append:noop,getContext:()=>canvas});
+  let seed=0x12345678;const math=Object.create(Math);math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+  const ctx={Math:math,document:{getElementById(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id)},createElement:element},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},setInterval:noop,confirm:()=>true,console};
+  ctx.window=ctx;vm.createContext(ctx);vm.runInContext(source,ctx);
+  return {storage,run:(js)=>vm.runInContext(js,ctx),nodes};
+}
+test('persistent evidence is independent and survives episodic eviction and reopening',()=>{
+  const {run,storage,nodes}=load();
+  run("for(let i=0;i<10;i++){rememberObject(s,13,-12,i);rememberEpisode(s,i,'explore','Лёд')};for(let i=0;i<75;i++){rememberEpisode(s,i+10,'explore','Другой эпизод')};rememberEpisode(s,10,'skill','Навык');rememberObject(s.peer,13,10,10);draw()");
+  assert.equal(run('s.episodes.length'),60);
+  assert.equal(run('s.memory.objects[13].count'),10);
+  assert.equal(run('s.memory.objects[13].value'),-12);
+  assert.equal(run('s.peer.memory.objects[13].value'),10);
+  assert.ok(run('memoryBias(s,13)<0 && memoryBias(s.peer,13)>0'));
+  assert.equal(run('s.memory.events.length'),1);
+  assert.match(nodes.get('memoryA').textContent,/Кубик/);
+  assert.match(nodes.get('memoryB').textContent,/Кубик/);
+  const reopened=load(storage);
+  assert.equal(reopened.run('s.memory.objects[13].count'),10);
+  assert.equal(reopened.run('s.memory.events[0].text'),'Навык');
+  assert.equal(reopened.run('s.peer.memory.objects[13].value'),10);
+});
+test('0.12 backups gain memory without dropping experience or duplicating it on import',()=>{
+  const {run}=load();
+  run("for(let i=0;i<4;i++)learn(s,13,-12);s.experience[13]=4;s.tick=10;rememberEpisode(s,4,'explore','Кубик; исследование');rememberEpisode(s,6,'skill','Отражение света');rememberEpisode(s.peer,7,'social','A: Еда поблизости')");
+  const legacy=run("(()=>{const b=JSON.parse(exportWorld());delete b.world.memory;delete b.world.peer.memory;return JSON.stringify(b)})()");
+  assert.equal(run("importWorld("+JSON.stringify(legacy)+")"),true);
+  assert.equal(run('s.experience[13]'),4);
+  assert.equal(run('s.memory.objects[13].count'),4);
+  assert.equal(run('s.memory.objects[13].last'),4);
+  assert.equal(run('s.memory.objects[13].first'),null);
+  assert.equal(run('s.memory.events[0].count'),1);
+  assert.equal(run('s.peer.memory.events[0].count'),1);
+  const updated=run('exportWorld()');
+  assert.equal(run("importWorld("+JSON.stringify(updated)+")"),true);
+  assert.equal(run('s.memory.events[0].count'),1);
+  assert.equal(run('s.memory.objects[13].count'),4);
+});
+test('repeated contrary observations revise expected outcome; confidence grows with evidence',()=>{
+  const {run}=load();
+  run('rememberObject(s,7,15,1)');
+  const prior=run('memoryBias(s,7)');
+  run('for(let i=2;i<10;i++)rememberObject(s,7,15,i)');
+  assert.ok(run('memoryBias(s,7)')>prior);
+  assert.ok(run("identityModel(s).likes.includes('Мяч')"));
+  run('for(let i=10;i<60;i++)rememberObject(s,7,-15,i)');
+  assert.ok(run('memoryBias(s,7)')<0);
+  assert.ok(run("identityModel(s).avoids.includes('Мяч')"));
+});
+test('an experienced world still produces a bounded GGUF decision request',()=>{
+  const {run}=load();
+  run("for(let i=0;i<types.length;i++){for(let j=0;j<8;j++)rememberObject(s,i,i%2?12:-10,j);s.experience[i]=200;s.discoveries[i]='д'.repeat(120);s.skills['Навык '+i+'х'.repeat(100)]=i};for(let j=0;j<100;j++)rememberEpisode(s,j,'social','Контакт '+j+'с'.repeat(150));s.objects=[{i:1,x:50,y:50},{i:0,x:40,y:70}];s.thirst=95;s.tick=80;window.GenesisAI={ready:()=>true,decide:(id,body)=>{window.sent={id,body};return true}};requestAI()");
+  const body=run('window.sent.body');
+  assert.ok(body.length<=1500);
+  const parsed=JSON.parse(body);
+  assert.equal(parsed.urgent,'water');
+  assert.ok(parsed.memory.some(e=>e.object==='Вода'));
+  assert.ok(run('s.memory.events.length')<=64);
+  assert.equal(run('window.sent.id'),'A:1');
+  run("applyAI('A:1','FOOD','test')");
+  assert.equal(run('s.ai.choice'),'WATER');
+});
+test('simulation learns for both agents and retains old export format',()=>{
+  const {run}=load();
+  run("for(let i=0;i<types.length;i++)add(i);for(let j=0;j<450;j++){if(j%30===0&&s.objects.length<37){add(0);add(1)}step()};draw()");
+  assert.ok(run('Object.keys(s.memory.objects).length>0'));
+  assert.ok(run('Object.keys(s.peer.memory.objects).length>0'));
+  const exported=JSON.parse(run('exportWorld()'));
+  assert.equal(exported.format,'genesis-world-1');
+  assert.ok(Buffer.byteLength(JSON.stringify(exported),'utf8')<524288);
+  assert.equal(run("importWorld("+JSON.stringify(JSON.stringify(exported))+")"),true);
+});

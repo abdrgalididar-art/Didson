@@ -29,6 +29,8 @@ jobs:
           printf '%s' "$GENESIS_KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > "$HOME/.android/debug.keystore"
           chmod 600 "$HOME/.android/debug.keystore"
           keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
+      - name: Diagnose Gradle signing location
+        run: gradle -p genesis :app:signingReport --no-daemon
       - run: gradle -p genesis assembleDebug --no-daemon
       - name: Verify APK signing certificate
         run: |

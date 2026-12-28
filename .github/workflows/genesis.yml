@@ -26,7 +26,7 @@ jobs:
         run: |
           test -n "$GENESIS_KEYSTORE_B64" || { echo "Missing Genesis signing secret"; exit 1; }
           mkdir -p "$HOME/.android"
-          printf '%s' "$GENESIS_KEYSTORE_B64" | base64 --decode > "$HOME/.android/debug.keystore"
+          printf '%s' "$GENESIS_KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > "$HOME/.android/debug.keystore"
           chmod 600 "$HOME/.android/debug.keystore"
           keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
       - run: gradle -p genesis assembleDebug --no-daemon

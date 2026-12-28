@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Test Genesis memory, migration and autonomous planning
+      - name: Test Genesis memory, planning and neural decisions
         run: node --test genesis/tests/*.test.cjs
       - name: Use consistent Android settings directory
         run: |
@@ -20,6 +20,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Test local GGUF response protocol
+        run: |
+          mkdir -p "$RUNNER_TEMP/genesis-protocol"
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/genesis-protocol" genesis/app/src/main/java/org/didson/genesis/DecisionProtocol.java genesis/tests/DecisionProtocolTest.java
+          java -cp "$RUNNER_TEMP/genesis-protocol" org.didson.genesis.DecisionProtocolTest
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
@@ -49,5 +54,5 @@ jobs:
           test "$expected" = "$actual"
       - uses: actions/upload-artifact@v4
         with:
-          name: Genesis-0.14-alpha
+          name: Genesis-0.15-alpha
           path: genesis/app/build/outputs/apk/debug/app-debug.apk

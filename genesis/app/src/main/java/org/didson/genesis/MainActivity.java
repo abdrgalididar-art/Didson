@@ -31,7 +31,33 @@ public class MainActivity extends Activity {
  }
  public class Bridge {
  @JavascriptInterface public boolean ready(){return model().isFile()&&!closed;}
- @JavascriptInterface public boolean decide(String id,String snapshot){if(closed||!model().isFile()||snapshot==null||snapshot.length()>2400||!id.matches("[AB]:[0-9]{1,12}")||!busy.compareAndSet(false,true))return false;worker.execute(()->{String choice="",reason="";try{status("Нейросеть анализирует "+id);String prompt="<|im_start|>system\nReturn one line: ACTION|brief reason in Russian. ACTION must be FOOD, WATER, REST or EXPLORE. If urgent is not null choose that need. Otherwise choose an available action based on needs and experience. Reason maximum 12 words.<|im_end|>\n<|im_start|>user\n"+snapshot.replace("<|","[|")+"<|im_end|>\n<|im_start|>assistant\n";byte[] raw=nativeGenerate(model().getAbsolutePath(),prompt.getBytes(StandardCharsets.UTF_8),4);if(raw!=null){String t=new String(raw,StandardCharsets.UTF_8).trim();String[] parts=t.split(java.util.regex.Pattern.quote("|"),2);String action=parts[0].trim();if(action.matches("FOOD|WATER|REST|EXPLORE")){choice=action;if(parts.length==2){reason=parts[1].trim();if(reason.length()>160)reason=reason.substring(0,160);}}}status(choice.isEmpty()?"Решение отклонено; алгоритмический режим":"Стратегия "+id+": "+choice);}catch(Exception e){status("Ошибка модели");}finally{busy.set(false);String js="window.applyAI("+org.json.JSONObject.quote(id)+","+org.json.JSONObject.quote(choice)+","+org.json.JSONObject.quote(reason)+")";runOnUiThread(()->{if(!closed)web.evaluateJavascript(js,null);});}});return true;}
+ @JavascriptInterface public boolean decide(String id,String snapshot){return submit(DecisionProtocol.Mode.ACTION,id,snapshot);}
+ @JavascriptInterface public boolean chooseGoal(String id,String snapshot){return submit(DecisionProtocol.Mode.GOAL,id,snapshot);}
+ @JavascriptInterface public boolean reviewGoal(String id,String snapshot){return submit(DecisionProtocol.Mode.REVIEW,id,snapshot);}
+ private boolean submit(DecisionProtocol.Mode mode,String id,String snapshot){
+  if(closed||!model().isFile()||!DecisionProtocol.validRequest(id,snapshot)||!busy.compareAndSet(false,true))return false;
+  try{
+   worker.execute(()->{
+    String choice="",reason="";
+    String callback=mode==DecisionProtocol.Mode.GOAL?"applyGoalAI":mode==DecisionProtocol.Mode.REVIEW?"applyReviewAI":"applyAI";
+    String label=mode==DecisionProtocol.Mode.GOAL?"Цель":mode==DecisionProtocol.Mode.REVIEW?"Оценка":"Стратегия";
+    try{
+     status("Нейросеть: "+label.toLowerCase(java.util.Locale.ROOT)+" "+id);
+     String prompt=DecisionProtocol.prompt(mode,snapshot);
+     byte[] raw=nativeGenerate(model().getAbsolutePath(),prompt.getBytes(StandardCharsets.UTF_8),4);
+     DecisionProtocol.Result result=DecisionProtocol.parse(mode,raw==null?null:new String(raw,StandardCharsets.UTF_8));
+     choice=result.choice;reason=result.reason;
+     status(choice.isEmpty()?"Ответ отклонён; алгоритмический режим":label+" "+id+": "+choice);
+    }catch(Exception e){status("Ошибка модели");}
+    finally{
+     busy.set(false);
+     final String js="window."+callback+"("+org.json.JSONObject.quote(id)+","+org.json.JSONObject.quote(choice)+","+org.json.JSONObject.quote(reason)+")";
+     runOnUiThread(()->{if(!closed)web.evaluateJavascript(js,null);});
+    }
+   });
+   return true;
+  }catch(RuntimeException e){busy.set(false);return false;}
+ }
  }
  @Override protected void onPause(){super.onPause();web.onPause();web.pauseTimers();}
  @Override protected void onResume(){super.onResume();web.onResume();web.resumeTimers();}

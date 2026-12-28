@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Test Genesis memory, planning, joint projects and reputation
+      - name: Test Genesis memory, planning, reputation and social norms
         run: node --test genesis/tests/*.test.cjs
       - name: Use consistent Android settings directory
         run: |
@@ -54,5 +54,5 @@ jobs:
           test "$expected" = "$actual"
       - uses: actions/upload-artifact@v4
         with:
-          name: Genesis-0.22-alpha
+          name: Genesis-0.23-alpha
           path: genesis/app/build/outputs/apk/debug/app-debug.apk

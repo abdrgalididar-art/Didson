@@ -144,3 +144,23 @@ test('the bridge alternates successful requests between A and B',()=>{
   assert.equal(run('s.planning.neural.stats.accepted'),1);
   assert.equal(run('s.peer.planning.neural.stats.accepted'),1);
 });
+
+test('temporary low curiosity keeps a valid neural recommendation until attention returns',()=>{
+  const {run}=load();readyWorld(run);
+  run("requestAI();s.curiosity=3;applyGoalAI('A:1','G1','Цель после восстановления');s.tick++;updatePlanner(s,s.peer,null)");
+  const id=run('s.planning.neural.suggestion.id');
+  assert.ok(id);
+  assert.equal(run('s.planning.active'),null);
+  assert.equal(run('s.planning.neural.stats.discarded'),0);
+  run("s.curiosity=70;s.tick+=10;updatePlanner(s,s.peer,null)");
+  assert.equal(run('s.planning.active.id'),id);
+  assert.equal(run('s.planning.active.source'),'neural');
+});
+
+test('delayed model responses guide both agents in a long-running world',()=>{
+  const {run}=load();
+  run("window.queue=[];const reply=(mode,id,body)=>{queue.push({mode,id,body,tick:s.tick+8});return true};window.GenesisAI={ready:()=>true,decide:(id,b)=>reply('action',id,b),chooseGoal:(id,b)=>reply('goal',id,b),reviewGoal:(id,b)=>reply('review',id,b)};for(let i=0;i<types.length;i++)add(i);for(let j=0;j<1400;j++){if(j%30===0&&s.objects.length<37){add(0);add(1)}step();while(queue[0]?.tick<=s.tick){const q=queue.shift(),b=JSON.parse(q.body);if(q.mode==='goal')applyGoalAI(q.id,b.candidates[1].code,'Проверка альтернативы');else if(q.mode==='review')applyReviewAI(q.id,b.outcome==='completed'?'KEEP':'AVOID','Проверка результата');else applyAI(q.id,b.urgent?b.urgent.toUpperCase():b.available.includes('explore')?'EXPLORE':b.available[0]?.toUpperCase()||'','Проверка стратегии')}}");
+  assert.ok(run('s.planning.neural.stats.used>0&&s.peer.planning.neural.stats.used>0'));
+  assert.ok(run('s.planning.neural.stats.reviewed>0&&s.peer.planning.neural.stats.reviewed>0'));
+  assert.ok(run('s.planning.history.some(e=>e.source==="neural")&&s.peer.planning.history.some(e=>e.source==="neural")'));
+});

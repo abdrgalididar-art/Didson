@@ -30,7 +30,14 @@ jobs:
           chmod 600 "$HOME/.android/debug.keystore"
           keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
       - run: gradle -p genesis assembleDebug --no-daemon
+      - name: Verify APK signing certificate
+        run: |
+          APK=genesis/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK"
+          expected=$(keytool -exportcert -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)
+          actual=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          test "$expected" = "$actual"
       - uses: actions/upload-artifact@v4
         with:
-          name: Genesis-0.7.4-alpha
+          name: Genesis-0.7.5-alpha
           path: genesis/app/build/outputs/apk/debug/app-debug.apk

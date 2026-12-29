@@ -3869,7 +3869,7 @@ function restoreCraft(w){
     if(!validIds(t?.ids)||!validActor(t.creator)||scienceTick(t.tick,w.tick)===null||!Number.isFinite(t.x)||!Number.isFinite(t.y)||t.x<0||t.x>360||t.y<0||t.y>280||t.ids.some(id=>reserved.has(id)))continue;
     const parts=t.ids.map(id=>lifeMatch(w,id));if(parts.some(p=>!p))continue;
     const p=t.physical;if(!p||!['mass','stability','impact','abrasion'].every(k=>Number.isFinite(p[k])&&p[k]>=0)||p.stability>1||p.mass<=0)continue;
-    tools.push({ids:t.ids.slice(),types:parts.map(o=>o.i),creator:t.creator,tick:t.tick,x:t.x,y:t.y,physical:{mass:p.mass,stability:p.stability,impact:p.impact,abrasion:p.abrasion}});
+    tools.push({ids:t.ids.slice(),types:parts.map(o=>o.i),creator:t.creator,tick:t.tick,x:t.x,y:t.y,condition:Number.isFinite(t.condition)?Math.max(0,Math.min(1,t.condition)):1,physical:{mass:p.mass,stability:p.stability,impact:p.impact,abrasion:p.abrasion}});
     t.ids.forEach(id=>reserved.add(id));
   }
   w.craftTools=tools;
@@ -4190,8 +4190,12 @@ function craftUse(w,a,id){
     if(!Array.isArray(w.craftUses))w.craftUses=[];
     if(w.craftUses.some(e=>e.key===key))continue;
     const baseline=properties[parts[0].i].mass;
-    const improved=tool.physical.impact>baseline;
-    w.craftUses.unshift({key,tick:w.tick,actor:id,target:target.uid,baseline,impact:tool.physical.impact,improved});
+    const condition=Number.isFinite(tool.condition)?Math.max(0,Math.min(1,tool.condition)):1;
+    if(condition<=0)continue;
+    const effectiveImpact=tool.physical.impact*condition;
+    const improved=effectiveImpact>baseline;
+    w.craftUses.unshift({key,tick:w.tick,actor:id,target:target.uid,baseline,impact:effectiveImpact,improved});
+    tool.condition=Math.max(0,condition-.025*(1+properties[target.i].hardness/10));
     w.craftUses.length=Math.min(256,w.craftUses.length);
     a.fatigue=Math.min(100,a.fatigue+(improved?1:2));
     measureScience(a,target.i,'hardness',w.tick);
@@ -4204,6 +4208,7 @@ function craftUse(w,a,id){
 function craftOpportunity(w,a,id){
   const api=globalThis.GenesisCraft;
   if(!api||w.tick%24!==0||w.life.active||w.life.haul[id]||w.town.active)return false;
+  if(Array.isArray(w.craftTools))w.craftTools=w.craftTools.filter(t=>t.condition===undefined||t.condition>0);
   const reserved=new Set((Array.isArray(w.craftTools)?w.craftTools:[]).flatMap(t=>Array.isArray(t.ids)?t.ids:[]));
   const items=w.objects.filter(o=>lifeTool(o.i)&&o.uid&&!reserved.has(o.uid)&&lifeReach(a,o)&&w.life.seen[id].includes(o.uid)).map(o=>{
     const p=properties[o.i],m=p.material;

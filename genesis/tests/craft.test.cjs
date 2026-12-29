@@ -18,3 +18,16 @@ test('trial excludes repeated components',()=>assert.throws(()=>trial({ids:[1,1,
 test('record excludes duplicate trials',()=>{const e=trial(propose(items),items,1);assert.equal(record(record(notebook(),e),e).trials.length,1)});
 test('testimony requires independent verification',()=>{const e=trial(propose(items),items,1);const b=teach(notebook(),'A',e);assert.equal(expertise(b).tested,0);assert.equal(record(b,e).claims.length,0)});
 test('tested combination is not proposed again',()=>{const p=propose(items);assert.notDeepEqual(propose(items,[p]).ids,p.ids)});
+
+test('reported discovery guides an independent experiment without becoming evidence',()=>{
+  const unknown=items.map(x=>({...x,estimate:null}));
+  const claim={ids:[3,2,1],tick:1,result:{impact:4,abrasion:0}};
+  const book=teach(notebook(),'B',claim);
+  const p=propose(unknown,book.trials,.5,book.claims);
+  assert.deepEqual(p.ids,claim.ids);
+  assert.equal(p.prediction,null);
+  assert.equal(expertise(book).tested,0);
+  const verified=record(book,trial(p,unknown,2));
+  assert.equal(verified.claims.length,0);
+  assert.equal(verified.trials.length,1);
+});

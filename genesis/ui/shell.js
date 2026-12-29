@@ -14,6 +14,7 @@
   const art={
     world:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2c6 5 6 15 0 20C6 17 6 7 12 2',
     chat:'M5 18a8 8 0 0 1-3-6V9a6 6 0 0 1 6-6h8a6 6 0 0 1 6 6v3a6 6 0 0 1-6 6h-5l-6 4zM7 9h10M7 13h6',
+    lab:'M9 3h6M10 3v6l-6 10q-1 2 2 2h12q3 0 2-2L14 9V3M8 13h8M11 17h.5M14 15.8h.5',
     mind:'M12 6a4 4 0 0 0-8 0v1a6 6 0 0 0 0 10v1a4 4 0 0 0 8 0V6a4 4 0 0 1 8 0v1a6 6 0 0 1 0 10v1a4 4 0 0 1-8 0M4 7l2 1M20 7l-2 1M12 10q0 4-4 4m4-4q0 4 4 4',
     history:'M5 2h14a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5zM3 7h4M3 12h4M3 17h4M11 8h6M11 12h5',
     tune:'M3 6h8m4 0h6M3 18h3m4 0h11M15 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M10 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
@@ -79,6 +80,7 @@
   buttons('tab',go);
   $('openData').onclick=()=>go('data');$('openSpeech').onclick=()=>go('talk');$('openLog').onclick=()=>go('history');
   $('mapInfo').onclick=()=>sheet('info','Как устроен мир');
+  const observer=window.makeObserver({el,text,buttons,select,metrics,display,go,clock,icon,day});
   const town=window.makeTownView({el,text,all,buttons,select,metrics,display,go,clock,notify,icon});
   const chronicle=window.makeChronicle({el,text,buttons,select,metrics,display,go,clock,notify,icon,day});
   const thoughts=window.makeMindView({el,text,all,buttons,select,metrics,agent,display,who:()=>who,notify,go,clock});
@@ -152,21 +154,21 @@
   $('aidMap').onclick=()=>{if(paused){paused=false;clock()}go('home')};
   $('cancelAid').onclick=()=>{if(closeAid(s,'cancel')){draw();notify('Просьба отменена')}};
   function home(){
-    thoughts.dialogue.home();town.home();chronicle.home();
+    thoughts.dialogue.home();town.home();chronicle.home();observer.home();
     featured=(s.peer.intent.now?.started??-1)>(s.intent.now?.started??-1)?'B':'A';
     const a=agent(featured);
-    text('voicePreview',a.intent.now?.follow?'План '+display(featured)+' · '+intentLabel(a.intent.now.follow).replaceAll(': ',' · '):'Мысли '+display(featured)+' · '+intentHeading(s,featured));
+    text('voicePreview',lifeTask(s,featured)?display(featured)+' · '+lifeTask(s,featured):a.intent.now?.follow?'План '+display(featured)+' · '+intentLabel(a.intent.now.follow).replaceAll(': ',' · '):'Мысли '+display(featured)+' · '+intentHeading(s,featured));
     text('day','День '+day(s.tick));text('time','Такт '+(s.tick%120+1)+' из 120');
     for(const id of projectPeople){
       const a=agent(id);text('name'+id,a.name===id?'Существо':a.name);
       const j=s.speech.journey;
       const urgent=[['thirst','Ищет воду'],['hunger','Ищет еду'],['fatigue','Ищет отдых']].find(([k])=>a[k]>=68);
-      const ongoing=townJobText(s,id);
+      const ongoing=lifeTask(s,id)||townJobText(s,id);
       text('task'+id,s.aid.active?actionLabel(s.aid.active,id):ongoing||(urgent?urgent[1]:j?.to===id?'Просьба · '+types[j.path[j.step]][0]:planLabel(a.planning.active)));
       meters[id].forEach(f=>f(a));
     }
     const e=s.speech.records[0];
-    text('nowWho',e?exchange(e):'Язык существ');text('nowWhat',e?story(e):'Покажите предмет и дайте ему имя');
+    text('nowWho',e?exchange(e):'Язык существ');text('nowWhat',e?story(e):'A и B присматриваются друг к другу');
     text('recentEvent',s.log[0]||'Коснитесь предмета, чтобы узнать его свойства');
     const active=s.aid.active,recent=s.aid.history[0];
     if(active){
@@ -178,45 +180,32 @@
     $('mapNote').hidden=!paused&&s.objects.length>0;text('mapNote',paused?'На паузе':'Добавьте предметы на карту');
   }
   function inventory(kind){
+    if(kind==='remove')return;
     select('kind',kind);
-    const remove=kind==='remove',box=remove?$('removal'):$('controls');
-    $('controls').hidden=remove;$('removal').hidden=!remove;box.replaceChildren();
-    text('pickerHint',remove?(s.objects.length?'Выберите предмет для удаления.':'На карте нет предметов.'):'На карте '+s.objects.length+' из 40. Коснитесь предмета, чтобы добавить его.');
-    const list=remove?s.objects:types.map((_,i)=>({i}));
-    list.forEach(o=>{
-      const [label,symbol,group]=types[o.i];
+    const box=$('controls');
+    $('removal').hidden=true;box.replaceChildren();
+    text('pickerHint','На карте '+s.objects.length+' из 40. Предмет появится в свободном месте. A и B найдут его сами.');
+    types.forEach(([label,symbol,group],i)=>{
       if(kind==='life'&&group==='explore'||kind==='explore'&&group!=='explore')return;
       const b=el('button');b.append(el('span',symbol),label);
       b.onclick=()=>{
-        if(remove){
-          const n=s.objects.indexOf(o);
-          if(n===-1){notify('Этого предмета уже нет');inventory(kind);return}
-          if(!confirm('Убрать предмет «'+label+'» с карты?'))return;
-          if(aidResource(s)===o)closeAid(s,'gone');
-          s.objects.splice(n,1);questionTick(s);note('Убран предмет «'+label+'»');
-        }else{
-          const p=availablePosition(s);
-          if(!placeObject(s,o.i,p.x,p.y)){notify('На карте уже 40 предметов');return}
-          note('Добавлен предмет «'+label+'»');
-        }
-        closeSheet();draw();notify((remove?'Убрано · ':'Добавлено · ')+label);
+        const p=availablePosition(s);
+        if(!placeObject(s,i,p.x,p.y)){notify('На карте уже 40 предметов');return}
+        lifeObjectKeys(s);
+        note('На поляне появился подарок · '+label);
+        closeSheet();draw();notify('Добавлено · '+label);
       };
       box.append(b);
     });
   }
   buttons('kind',k=>{kind=k;inventory(kind)});
-  $('addObject').onclick=$('manageObjects').onclick=()=>{kind='all';inventory(kind);sheet('object','Предметы')};
+  $('addObject').onclick=()=>{kind='all';inventory(kind);sheet('object','Дать предмет')};
   window.inspectGenesis=o=>{
-    if(o.role){who=o.role;go('mind');return}
+    if(o.role){who=o.role;thoughts.open();go('mind');return}
     const p=properties[o.i],box=$('inspectSheet');
     const facts=el('p',p.material+' · '+p.rarity+'\nТемпература '+p.temperature+' °C · масса '+p.mass+' · твёрдость '+p.hardness,'report');
     const words=el('p',projectPeople.map(id=>display(id)+' — '+(chooseWord(agent(id),o.i)?.word||'нет названия')).join('\n'),'report');
-    const b=el('button','Научить слову','primary full');
-    b.onclick=()=>{
-      if(!s.objects.some(x=>x.i===o.i)){notify('Предмета уже нет на карте');closeSheet();return}
-      mode='show';$('phrase').value='';go('talk');$('referent').value=String(o.i);lessonHelp();
-    };
-    box.replaceChildren(facts,words,b);sheet('inspect',optName(o.i));
+    box.replaceChildren(facts,words);sheet('inspect',optName(o.i));
   };
   function lessonHelp(){
     text('lessonHint',mode==='show'?'Одно слово до 16 букв. Можно использовать кириллицу или латиницу.':'Выберите знакомые слова или введите их через пробел. Порядок слов задаёт маршрут.');
@@ -272,11 +261,7 @@
         const b=el('button'),name=el('span');
         name.append(el('b',e.word),el('small',types[e.i][0]+' · верных выборов '+e.hits));
         b.append(el('em',types[e.i][1]),name,el('small',e.shared?'Общее':e.ids.join(' + ')||'Спорное',e.shared?'shared':''));
-        b.onclick=()=>{
-          if(!e.ids.includes(learner)&&e.ids.length)learner=e.ids[0];
-          if(mode!=='ask')changeMode('ask');else talk();
-          fill(e.word);$('lessonForm').scrollIntoView({block:'center'});
-        };
+        b.disabled=true;
         list.append(b);
       }
       if(!list.childElementCount)list.append(el('p',entries.size?'Таких слов пока нет.':'Оба существа ещё учатся. Назовите первый предмет или дождитесь их встречи.','muted'));
@@ -398,7 +383,7 @@
     const exists=native?.hasModel?.()||false,active=exists&&native.isModelEnabled();
     $('androidModel').hidden=!native;$('modelOn').disabled=!exists;$('modelOn').checked=active;
     text('modelFlag',active?'GGUF':'Локально');text('engineState',active?'GGUF':'Алгоритм');
-    text('modelStatus',!native?'Импорт GGUF доступен в приложении Android.':!exists?'Мир работает автономно. Для подсказок нейросети можно подключить свой файл GGUF.':active?'Модель подключена. Для свободной беседы выбери «Разум» → «Диалог» → «GGUF».':'Модель сохранена и отключена.');
+    text('modelStatus',!native?'Импорт GGUF доступен в приложении Android.':!exists?'Мир работает автономно. Для подсказок нейросети можно подключить свой файл GGUF.':active?'Модель подключена. Она помогает выбирать цели в открытом мире.':'Модель сохранена и отключена.');
     text('pickModel',exists?'Заменить GGUF':'Импорт GGUF');
     thoughts.dialogue.modelChanged();
   }
@@ -414,11 +399,11 @@
   };
   function render(){
     $('warning').hidden=!saveProblem;text('warning',saveProblem);
-    ({home,town:town.render,span:chronicle.render,talk,mind,history:journal,data})[tab]();
+    ({home,lab:observer.render,town:town.render,span:chronicle.render,talk,mind,history:journal,data})[tab]();
   }
   window.onWorldFrame=render;
   window.onWorldChanged=()=>{
-    town.reset();thoughts.reset();chronicle.reset();
+    town.reset();thoughts.reset();chronicle.reset();observer.reset();
     closeSheet();vocabKey=sceneKey=eventsKey='';$('chart').dataset.key='';
     $('phrase').value='';$('lexFilter').value='all';mode='ask';learner=who=caller='A';lastAidError=previousAidKey='';
     clock();lessonHelp();render();

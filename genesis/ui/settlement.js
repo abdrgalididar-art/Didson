@@ -228,12 +228,10 @@ window.makeTownView=({el,text,all,buttons,select,metrics,display,go,clock,notify
     const pos={x:Math.round((e.clientX-rect.left)*360/rect.width),y:Math.round((e.clientY-rect.top)*280/rect.height)};
     const at=townSites(s).find(b=>townRange(pos,b)<23);
     if(at){kind=at.kind;spot=null;manual=false;render();return}
-    if(s.town.active||built(kind)){notify('Выбери свободный проект');return}
-    if(!townSpotOK(s,pos)){notify('Нужно свободное место чуть дальше от края и предметов');return}
-    spot=pos;manual=true;render();
+    return;
   });
   function drawMini(p){
-    const free=!p&&!s.town.active;
+    const free=false;
     if(free&&!manual&&(!spot||!townSpotOK(s,spot)))spot=townSpot(s);
     mc.setTransform(3,0,0,3,0,0);mc.drawImage($('world'),0,0,360,280);
     const o=p||(free?spot:null);
@@ -250,7 +248,7 @@ window.makeTownView=({el,text,all,buttons,select,metrics,display,go,clock,notify
     }
     $('smartPlace').hidden=!free;
     text('placeHint',p?(p.built===null?'Цветные линии показывают путь каждого.':'На карте выделено выбранное место.'):
-      free?(manual?'Место выбрано. Можно коснуться другой точки.':'Коснись поляны или оставь предложенное место.'):'Сейчас идёт другая стройка.');
+      s.town.active?'Сейчас идёт другая стройка.':'Место выберут сами A и B.');
   }
   function history(){
     const v=s.town,key=JSON.stringify(v.events);
@@ -304,7 +302,7 @@ window.makeTownView=({el,text,all,buttons,select,metrics,display,go,clock,notify
     }
     const need=missing();
     const problem=done?'':working?(need?'Ждём предмет «'+types[need.from[0]][0]+'».':''):
-      townCheck(s,kind)||(!townSpotOK(s,spot)?'Подбери свободную точку. Если места нет, убери лишний предмет с карты.':'');
+      need?'Нужен предмет «'+types[need.from[0]][0]+'».':'';
     $('townProblem').hidden=!problem;text('townProblem',problem);
     $('buildTown').hidden=!!p||!!v.active||!!need;$('buildTown').disabled=!!problem;
     $('followTown').hidden=!working;text('followTown',paused?'Продолжить на карте':'Наблюдать на карте');

@@ -111,7 +111,7 @@
   }
   window.paintWorld=w=>{
     ctx.setTransform(scale,0,0,scale,0,0);ctx.drawImage(base,0,0,360,280);
-    window.townArt.drawMap(ctx,w);
+    window.townArt.drawMap(ctx,w);window.lifeArt.land(ctx,w);
     const aid=w.aid.active,stock=aidResource(w);
     if(aid&&stock){
       const giver=otherPerson(aid.caller),a=projectAgent(w,giver);
@@ -132,6 +132,7 @@
     ctx.font=(w.objects.length>27?'19':'23')+'px "Noto Color Emoji","Apple Color Emoji",sans-serif';
     ctx.textAlign='center';ctx.textBaseline='middle';
     for(const o of w.objects){
+      if(w.life?.active?.stage==='carry'&&w.life.active.left===o.uid)continue;
       if(o===stock&&aid.phase==='carry')continue;
       oval(ctx,o.x,o.y+9,11,3.6,'#0a2a2b77');
       ctx.fillStyle='#fff';
@@ -140,7 +141,7 @@
     const close=Math.hypot(w.x-w.peer.x,w.y-w.peer.y)<29;
     const dx=close?(w.x<=w.peer.x?-13:13):0;
     hit=[pet(w,'A',dx),pet(w,'B',-dx)];
-    window.townArt.parcels(ctx,w,hit);
+    window.townArt.parcels(ctx,w,hit);window.lifeArt.parcels(ctx,w,hit);
     drawQuestion(w);
     if(aid&&stock&&aid.phase==='carry'){
       const carrier=hit.find(x=>x.role!==aid.caller);
@@ -157,5 +158,6 @@
     if(pick){window.inspectGenesis(pick);return}
     const site=townSites(s).find(o=>dist(o)<23);
     if(site)window.openTownSite(site.kind);
+    else if(lifeAnchors(s).some(p=>dist(p)<18))window.openGenesisLab(true);
   });
 })();

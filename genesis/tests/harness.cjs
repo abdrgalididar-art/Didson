@@ -5,13 +5,14 @@ const path=require('node:path');
 const vm=require('node:vm');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const source=html.match(/<script>([\s\S]+)<\/script>/)[1];
-function load(storage=new Map()){
+function load(storage=new Map(),observe=false){
   const nodes=new Map();
   const noop=()=>{};
   const canvas={clearRect:noop,fillText:noop,beginPath:noop,arc:noop,fill:noop,fillRect:noop};
   const element=()=>({textContent:'',innerHTML:'',append:noop,getContext:()=>canvas});
   let seed=0x12345678;const math=Object.create(Math);math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
   const ctx={Math:math,document:{getElementById(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id)},createElement:element},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},setInterval:noop,confirm:()=>true,console};
+  if(observe)ctx.document.documentElement={dataset:{start:'garden',mode:'observe'}};
   ctx.window=ctx;vm.createContext(ctx);vm.runInContext(source,ctx);
   return {storage,run:(js)=>vm.runInContext(js,ctx),nodes};
 }

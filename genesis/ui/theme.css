@@ -399,3 +399,57 @@ body.waiting{overflow:hidden}
 #spanDays button{flex:1;padding:0;min-height:36px;border-radius:11px;color:#c5d7e2;background:#1b2c35}
 #spanDays button[aria-pressed=true]{background:#c1d5fc;color:#142737}
 #spanDays small{padding-right:4px}
+
+/* The observer release keeps legacy records readable after an upgrade. */
+html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#cancelTown,#smartPlace,#spanSettings,#spanUndo,.spanConfig label,#aidOptions,#aidDirection,#helpCard [data-caller],#cancelAid,#aidHint,#talk .lesson,#editProfile,#askWhy,#tryBoth,#chatSetup,#chatModes,#chatModeInfo,#invitation,#nameForm,#questionForm,#prompts,#clearDialogue,#chatTrip,#reset,#manageObjects,[data-kind=remove],#removal,#noteList button,#chatNotes .row,#actionsChat,#data>.block>.toggle,#data>.block>label,#chatReceipt){display:none!important}
+#lexList button:disabled{opacity:1;cursor:default}
+#spanDays{max-width:100%;overflow:auto;padding-bottom:3px}
+#spanDays button{min-width:35px}
+#spanDays small{flex:none}
+#openLab,#labFocus{background:radial-gradient(ellipse at 15% 0,#26544d44,transparent 75%),linear-gradient(110deg,#193735,#17292e);border:1px solid #33554f}
+#openLab{margin-top:12px;min-height:72px;border-radius:16px;text-align:left;justify-content:flex-start;gap:12px;padding:9px 13px 9px 10px}
+.labPair{display:flex;align-items:center;justify-content:center;gap:7px}
+.labPair i{font-size:15px;font-weight:400;color:#a1c6b7;font-style:normal}
+.labPair span{display:grid;place-items:center;width:66px;height:66px;background:radial-gradient(circle at 45% 50%,#395e55,#183934);border:1px solid #63948466;border-radius:50%;font-size:34px;box-shadow:0 4px 10px #0c1c254a}
+#labBadge{gap:0;min-width:71px;flex:none;height:48px}
+#labBadge i{display:none}
+#labBadge span{width:39px;height:39px;font-size:22px}
+#labBadge span:first-child{margin:-5px -6px 0 0}
+#labBadge span:last-child{margin-top:7px}
+.labIntro{display:grid;gap:4px;line-height:1.28;font-weight:500;flex:1;min-width:0}
+.labIntro b{font-size:15px}
+.labIntro small{color:#b9d7cb;font-size:12px}
+#openLab [data-icon]{color:var(--mint)}
+.labTop{margin:2px 0 18px}
+.labTop h1{margin:0}
+#labFocus{position:relative;overflow:hidden;text-align:center;border-radius:21px;background:radial-gradient(ellipse at 50% 35%,#2d5e575c,transparent 75%),linear-gradient(150deg,#173737,#14272d)}
+#labFocus .line{font-size:14px;color:var(--mint)}
+#labPair{margin:16px 0 12px;gap:14px}
+#labFocus h2{font-size:22px}
+#labDoing{margin:6px auto 16px;color:#d1e4e1;font-size:15px}
+#labGuess{font-size:13px;color:var(--gold);font-weight:500}
+.labSteps{display:flex;gap:5px;margin:10px auto 13px;max-width:300px}
+.labSteps i{height:4px;flex:1;border-radius:5px;background:#385355}
+.labSteps i.reached{background:var(--mint)}
+#stockNow{margin-left:5px}
+#stockList{font-size:14px;margin-top:12px}
+#stockEvents>div{display:grid;grid-template-columns:84px 1fr;gap:6px;padding:9px 0;border-top:1px solid var(--hair);font-size:14px}
+#labFilters{margin:10px 0 14px;gap:3px}
+#labFilters button{flex:1;padding:5px;min-height:36px;font-size:13px}
+#observations{margin-bottom:16px}
+.trialRow{background:var(--panel);border:1px solid var(--hair);border-radius:17px;margin-bottom:10px;padding:12px 14px}
+.trialRow summary{display:flex;align-items:center;gap:11px;line-height:1.35}
+.trialRow summary div{display:grid;flex:1;gap:4px;min-width:0;font-size:15px}
+.trialRow summary div span,.trialRow summary small{font-size:13px;font-weight:400}
+.trialRow .sample{font-size:22px;background:#0d2025;padding:9px 5px;border-radius:14px}
+.trialRow p{font-size:14px;margin-bottom:5px}
+.trialRow .confirmed{color:var(--mint)}
+.trialRow .surprise{color:var(--gold)}
+@media(min-width:840px){#research{max-width:980px}.labGrid{display:grid;grid-template-columns:1fr 1.1fr;gap:24px}.labGrid>div{min-width:0}.labGrid .titlebar{margin-top:0}}
+@media(max-width:380px){#addObject [data-icon]{display:none}#addObject{padding:7px;font-size:13px}.trialRow{padding:10px}.trialRow .sample{font-size:19px}#labFilters button{font-size:12px}#labTotals>div{padding-left:6px}}
+@media(max-width:344px){#addObject{font-size:12px;max-width:80px}#labTotals small{font-size:12px}#openLab{gap:8px}#labFocus h2{font-size:19px}}
+
+#helpCard .choices{display:none}
+#labClock svg{width:21px;height:21px}
+#addObject{padding-inline:10px}
+@media(max-width:414px){#single:not([hidden])+#addObject [data-icon]{display:none}}

@@ -2,7 +2,7 @@
 // A local observatory for time jumps. The replay reads only recorded positions.
 window.makeChronicle=({el,text,buttons,select,metrics,display,go,clock,notify,icon,day})=>{
   const list=()=>s.chronicle?.records||[];
-  const length=n=>n===1?'1 день':n<=4?n+' дня':n+' дней';
+  const length=n=>n%10===1&&n!==11?n+' день':n%10>=2&&n%10<=4&&(n<10||n>=20)?n+' дня':n+' дней';
   const map=$('spanMap'),c=map.getContext('2d'),seek=$('spanSeek');
   let index=0,days=1,rate=1,record=null,frame=0,playing=false,anim=null,start=0,from=0;
   let oldPause=null,oldList=undefined,timer=null,focus=null,goal=0;
@@ -75,7 +75,7 @@ window.makeChronicle=({el,text,buttons,select,metrics,display,go,clock,notify,ic
   function home(){
     const r=list()[0];
     text('spanTitle',r?.mode==='away'?'Пока тебя не было':'Хроника');
-    text('spanLine',r?length(r.days)+' · Смотреть':spanEnabled?'Учту время отсутствия':'Прожить день вместе');
+    text('spanLine',r?length(r.days)+' · Смотреть':'Запись появится через '+intentDuration(Math.max(1,(lifeDays.get(s)?.end??s.tick+120)-s.tick)));
   }
   const activity=()=>!$('chronicle').hidden&&!document.hidden;
   function stop(){
@@ -167,8 +167,8 @@ window.makeChronicle=({el,text,buttons,select,metrics,display,go,clock,notify,ic
     const words=$('spanWords'),delta=$('spanDelta'),timeline=$('spanEvents');
     words.replaceChildren();delta.replaceChildren();timeline.replaceChildren();
     for(const id of projectPeople){
-      const row=el('div',null,'spanQuote '+id),btn=el('button','К диалогу ›','minor');
-      btn.onclick=()=>window.openGenesisDialogue(id);
+      const row=el('div',null,'spanQuote '+id),btn=el('button','К мыслям ›','minor');
+      btn.onclick=()=>window.inspectGenesis({role:id});
       const top=el('div',null,'line');
       top.append(el('b','Существо '+id+(display(id)===id?'':' · '+display(id))),btn);
       row.append(top,el('p',spanVoice(r,id)));words.append(row);
@@ -196,7 +196,7 @@ window.makeChronicle=({el,text,buttons,select,metrics,display,go,clock,notify,ic
     text('spanJournalLabel','Лента событий · '+r.events.length);
     show(r.path.length-1);
   }
-  $('spanArchive').onchange=()=>{index=Number($('spanArchive').value);read(list()[index]);render()};
+  $('spanArchive').onchange=()=>{index=Number($('spanArchive').value);read((oldList||list())[index]);render()};
   $('spanBack').onclick=()=>go('home');
   $('spanClock').onclick=()=>{paused=!paused;clock();persistWorld();render()};
   function choose(n){days=n;select('days',days);text('spanGo',n===1?'Прожить день':'Прожить '+length(n))}
@@ -228,11 +228,12 @@ window.makeChronicle=({el,text,buttons,select,metrics,display,go,clock,notify,ic
     $('spanGo').disabled=$('spanEnabled').disabled=protectedStorage;
     $('spanEnabled').checked=spanEnabled;
     const archive=s.chronicle?.records||null;
-    if(oldList!==archive){
+    // Pin the archive while it is being read. Reopen to see newly completed days.
+    if(oldList!==archive&&(!oldList||!record)){
       oldList=archive;
       const selector=$('spanArchive');selector.replaceChildren();
       for(const [i,r] of list().entries()){
-        const option=el('option',today(r.start)+'–'+day(r.end));option.value=String(i);selector.append(option);
+        const option=el('option',(r.mode==='away'?'В отсутствие · ':'')+today(r.start)+'–'+day(r.end));option.value=String(i);selector.append(option);
       }
       selector.hidden=list().length<2;selector.value=String(index);read(list()[index]);
     }
@@ -253,7 +254,7 @@ window.makeChronicle=({el,text,buttons,select,metrics,display,go,clock,notify,ic
   }
   $('spanStop').onclick=()=>spanCancel();
   window.onSpanProgress=(stage,pct,r)=>{
-    if(stage==='blocked'){notify('Дождись ответа модели. В хронике можно прожить дни вручную.');return}
+    if(stage==='blocked'){notify('Не удалось учесть время отсутствия. Мир продолжает жить с сохранённого такта.');return}
     if(stage==='start'){
       stop();curtain(true);goal=spanJob;
       text('spanBusyTitle',r.mode==='away'?'Пока тебя не было':'Мир живёт');

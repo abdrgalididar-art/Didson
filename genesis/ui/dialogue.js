@@ -93,7 +93,7 @@ window.makeDialogue=({el,text,all,buttons,select,agent,display,who,notify,go,clo
       listKey=memoryKey=questionKey='';
     }
     const a=agent(id),c=s.dialogue[id],wait=pending?.actor===id;
-    text('chatTitle','Диалог · '+display(id));
+    text('chatTitle','Архив · '+display(id));
     invitation(id,c);showNotes(id,c.notes);
     $('thinking').hidden=!wait;
     if(wait)text('replyWait','GGUF · Готовлю ответ…');
@@ -117,7 +117,7 @@ window.makeDialogue=({el,text,all,buttons,select,agent,display,who,notify,go,clo
     if(listKey===key)return;
     listKey=key;
     const box=$('conversation');box.replaceChildren();
-    if(!a.intent.talk.length&&!wait&&!c.pending)box.append(el('div','Спроси меня о цели или напиши «Запомни, меня зовут …».','reply'));
+    if(!a.intent.talk.length&&!wait&&!c.pending)box.append(el('div','Сохранённых диалогов пока нет.','reply'));
     for(const m of a.intent.talk){
       const answer=el('div',m.answer,'reply');
       answer.append(el('small',id+' · '+(sources[m.source]||'Мир')+' · такт '+m.tick));

@@ -38,7 +38,7 @@ window.makeMindView=({el,text,all,buttons,select,metrics,agent,display,who,notif
     const same=p&&v.title===planLabel(p);
     $('voiceStep').hidden=!same;
     if(same)text('voiceStep','Шаг '+(p.stage+1)+' из '+planDefinition(p.id).steps.length+' · '+v.step);
-    $('intentMeter').hidden=!x;
+    $('intentMeter').hidden=!x||!same;
     if(x){
       const elapsed=s.tick-x.started+1;
       text('timeValue',elapsed+' / '+x.estimate+' такт.');

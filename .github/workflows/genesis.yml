@@ -40,7 +40,7 @@ jobs:
           gradle-version: '8.9'
       - uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-35 build-tools;35.0.0 ndk;27.2.12479018 cmake;3.22.1"
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0 ndk;27.3.12479018 cmake;3.22.1"
       - name: Restore permanent Genesis signing key
         env:
           GENESIS_KEYSTORE_B64: ${{ secrets.GENESIS_KEYSTORE_B64 }}
@@ -50,7 +50,7 @@ jobs:
           printf '%s' "$GENESIS_KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > "$HOME/.android/debug.keystore"
           chmod 600 "$HOME/.android/debug.keystore"
           keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
-      - name: Build Genesis 7.2 release
+      - name: Build Genesis 7.3 release
         run: gradle -p genesis :app:assembleRelease --no-daemon
       - name: Verify Android identity, release configuration and offline assets
         shell: bash
@@ -64,17 +64,17 @@ jobs:
           echo "Actual certificate SHA-256: $actual"
           test "$actual" = "$expected"
           "$TOOLS/aapt" dump badging "$APK" > "$RUNNER_TEMP/genesis-badging"
-          grep -F "package: name='org.didson.genesis' versionCode='702' versionName='7.2'" "$RUNNER_TEMP/genesis-badging"
+          grep -F "package: name='org.didson.genesis' versionCode='703' versionName='7.3'" "$RUNNER_TEMP/genesis-badging"
           grep -F "native-code: 'arm64-v8a'" "$RUNNER_TEMP/genesis-badging"
           if grep -E 'application-debuggable|android.permission.INTERNET' "$RUNNER_TEMP/genesis-badging"; then exit 1; fi
           for asset in index.html ui/craft.js ui/observer.js ui/chronicle.js ui/settlement.js ui/scene.js ui/mind.js ui/dialogue.js ui/shell.js ui/theme.css; do
             unzip -p "$APK" "assets/$asset" | cmp - "genesis/$asset"
           done
           unzip -t "$APK" > /dev/null
-          cp "$APK" EGO-Genesis-7.2.apk
-          sha256sum EGO-Genesis-7.2.apk
+          cp "$APK" EGO-Genesis-7.3.apk
+          sha256sum EGO-Genesis-7.3.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Genesis-7.2
-          path: EGO-Genesis-7.2.apk
+          name: Genesis-7.3
+          path: EGO-Genesis-7.3.apk
           if-no-files-found: error

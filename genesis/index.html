@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 15.0</title>
+<title>EGO Genesis 15.1</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
@@ -26,7 +26,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">15.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">15.1</small></div>
   <button class="status subtle" id="openData" aria-label="Модель и сохранения"><i class="dot"></i><span id="modelFlag">Локально</span><i data-icon="tune"></i></button>
 </div></header>
 <main>
@@ -46,6 +46,7 @@
         <div class="lifeStatus" id="lifeBirth"></div>
         <div class="lifeMetrics"><span id="lifeStock"></span><span id="lifeWork"></span></div>
         <div class="lifeStatus" id="lifeTasks"></div>
+        <details class="workshopStatus" id="workshopDetails"><summary>Почему сейчас не изобретают?<span id="workshopHeadline"></span></summary><p id="workshopDiagnostic"></p></details>
         <details id="lifeTimeline"><summary>Последние события <span id="lifeLatest"></span></summary><div id="lifeEvents"></div></details>
       </section>
       <div id="arena"><canvas id="world" width="360" height="280" aria-label="Карта с предметами и существами A и B" role="img"></canvas>
@@ -429,7 +430,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 15.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 15.1 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -3957,15 +3958,17 @@ function restoreCraft(w){
 const productionTypes=[3,25,30];
 const productionPlace={3:'spring',25:'grove',30:'grove'};
 function productionRestore(w,old){
-  const p={stock:{},next:{},jobs:{A:null,B:null},delivered:planNumber(old?.delivered),made:planNumber(old?.made)};
+  const p={stock:{},next:{},jobs:{A:null,B:null},delivered:planNumber(old?.delivered),made:planNumber(old?.made),trials:planNumber(old?.trials),failed:planNumber(old?.failed),lastTrial:null};
+  const last=old?.lastTrial;
+  if(last&&validActor(last.actor)&&scienceTick(last.tick,w.tick)!==null&&Array.isArray(last.types)&&last.types.length===3&&last.types.every(validThing)&&['built','unstable','no-benefit','unassembled'].includes(last.result))p.lastTrial={actor:last.actor,tick:last.tick,types:last.types.slice(),result:last.result};
   for(const i of productionTypes){
     p.stock[i]=old?planNumber(old.stock?.[i],2):2;
     p.next[i]=Number.isSafeInteger(old?.next?.[i])?intentClip(old.next[i],0,w.tick+180):w.tick+120;
   }
   for(const id of projectPeople){
     const j=old?.jobs?.[id];
-    if(j?.stage==='practice'&&scienceTick(j.start,w.tick)!==null&&w.tick-j.start<=120){
-      p.jobs[id]={stage:'practice',start:j.start};continue;
+    if(['practice','assemble'].includes(j?.stage)&&scienceTick(j.start,w.tick)!==null&&w.tick-j.start<=(j.stage==='practice'?120:600)){
+      p.jobs[id]={stage:j.stage,start:j.start};continue;
     }
     if(!j||!productionTypes.includes(j.i)||!['get','bring'].includes(j.stage)||scienceTick(j.start,w.tick)===null||w.tick-j.start>600)continue;
     if(j.stage==='bring'&&(!Number.isInteger(j.uid)||lifeMatch(w,j.uid)?.i!==j.i))continue;
@@ -4012,41 +4015,64 @@ function practicePlan(w,id,reserved){
     .sort((a,b)=>townRange(v.camp,a)-townRange(v.camp,b))[0];
   return stone?{stage:'bring',i:3,uid:stone.uid,start:w.tick}:null;
 }
+// A full gift map is not a prerequisite for a pre-existing tool. Commit to a real
+// workshop delivery first; only use a small natural-material reserve for missing samples.
+function workshopPlan(w,id){
+  if(!globalThis.GenesisCraft)return null;
+  const v=w.life,p=v.production,a=projectAgent(w,id),other=p.jobs[otherPerson(id)],reserved=lifeReserved(w);
+  if(p.jobs[id]||v.haul[id]||w.town.active||w.aid.active||w.norms.active||w.speech.journey?.to===id||Math.max(a.hunger,a.thirst,a.fatigue)>55)return null;
+  if(v.active&&lifeDestination(w,id))return null;
+  const free=o=>lifeTool(o.i)&&!reserved.has(o.uid);
+  const near=i=>w.objects.some(o=>o.i===i&&free(o)&&townRange(o,v.camp)<11);
+  const untested=w.craftTools?.some(t=>t.uses===0&&townRange(t,v.camp)<=11);
+  if(untested){const practice=practicePlan(w,id,reserved);if(practice)return practice;}
+  if(productionTypes.every(near)&&other?.stage!=='assemble')return {stage:'assemble',start:w.tick};
+  for(const i of productionTypes){
+    if(near(i)||other?.i===i)continue;
+    const candidate=w.objects.filter(o=>o.i===i&&free(o)&&v.seen[id].includes(o.uid)&&o.x>=15&&o.x<=345&&o.y>=15&&o.y<=265)
+      .sort((x,y)=>townRange(a,x)+townRange(x,v.camp)-townRange(a,y)-townRange(y,v.camp))[0];
+    if(candidate)return {i,stage:'bring',uid:candidate.uid,start:w.tick};
+    if(p.stock[i]>0&&w.objects.length<46)return {i,stage:'get',uid:null,start:w.tick};
+  }
+  return practicePlan(w,id,reserved);
+}
 function productionAction(w,a,id){
   const p=w.life.production;if(!p||!globalThis.GenesisCraft)return false;
   let j=p.jobs[id];
   if(!j){
     const loose=loosePart(w,id);
     if(loose){carryPart(a,loose.item,loose.tool);return true}
-    const reserved=lifeReserved(w);
-    const ready=productionTypes.every(i=>w.objects.some(o=>o.i===i&&townRange(o,w.life.camp)<11&&!reserved.has(o.uid)));
-    if(ready&&!w.life.active&&!w.life.haul[id]&&!w.town.active){
-      if(townRange(a,w.life.camp)>6){moveToPlan(a,w.life.camp.x,w.life.camp.y,5);return true}
-      // Observe actual components before testing them; all must be physically reachable.
-      for(const o of w.objects.filter(o=>lifeReach(a,o)&&productionTypes.includes(o.i)))if(!w.life.seen[id].includes(o.uid))w.life.seen[id].push(o.uid);
-      return craftOpportunity(w,a,id);
+    if(w.tick%12!==0)return false;
+    j=p.jobs[id]=workshopPlan(w,id);
+    if(!j)return false;
+  }
+  if(j.stage==='assemble'){
+    const camp=w.life.camp;
+    if(townRange(a,camp)>3){moveToPlan(a,camp.x,camp.y,0);return true}
+    const reserved=lifeReserved(w),parts=productionTypes.map(i=>w.objects.find(o=>o.i===i&&lifeReach(a,o)&&!reserved.has(o.uid)));
+    if(parts.some(o=>!o)){p.jobs[id]=null;return false}
+    if(w.tick%24!==0)return true;
+    // Actual contact supplies the material observations; no prediction receives knowledge remotely.
+    for(const o of parts){
+      if(!w.life.seen[id].includes(o.uid))w.life.seen[id].push(o.uid);
+      if(!experienceCount(a,o.i)){observeScience(a,o.i,w.tick);a.experience[o.i]=1}
     }
-    if(w.tick%36!==0||w.life.active||w.life.haul[id]||w.town.active)return false;
-    if(w.objects.length>=36){
-      j=p.jobs[id]=practicePlan(w,id,reserved);
-      if(!j)return false;
-    }else{
-      const i=productionTypes.find(i=>p.stock[i]>0&&!w.objects.some(o=>o.i===i&&townRange(o,w.life.camp)<11&&!reserved.has(o.uid))&&p.jobs[otherPerson(id)]?.i!==i);
-      if(i===undefined)return false;
-      j=p.jobs[id]={i,stage:'get',uid:null,start:w.tick};
-    }
+    const count=w.craftTools.length;
+    const tested=craftOpportunity(w,a,id);
+    if(w.craftTools.length>count||!tested)p.jobs[id]=null;
+    return tested;
   }
   if(j.stage==='practice'){
     const camp=w.life.camp;
     if(townRange(a,camp)>1)moveToPlan(a,camp.x,camp.y,0);
-    else if(w.tick%18===0)p.jobs[id]=null;
+    else if(w.tick%18===0){const used=craftUse(w,a,id);p.jobs[id]=null;return used}
     return true;
   }
   if(j.stage==='get'){
     const point=w.life[productionPlace[j.i]];
     if(!lifeReach(a,point)){moveToPlan(a,point.x,point.y,5);return true}
-    if(p.stock[j.i]<=0||w.objects.length>=40){p.jobs[id]=null;return false}
-    if(!placeObject(w,j.i,a.x,a.y))return false;
+    if(p.stock[j.i]<=0||w.objects.length>=46){p.jobs[id]=null;return false}
+    if(!placeObject(w,j.i,a.x,a.y,true))return false;
     lifeObjectKeys(w);const item=w.objects.at(-1);j.uid=item.uid;j.stage='bring';p.stock[j.i]--;
     return true;
   }
@@ -4054,7 +4080,7 @@ function productionAction(w,a,id){
   const slot=productionTypes.indexOf(item.i);
   if(!carryPart(a,item,{x:w.life.camp.x+(slot-1)*5,y:w.life.camp.y}))return true;
   if(!w.life.seen[id].includes(item.uid))w.life.seen[id].push(item.uid);
-  w.life.seen[id]=w.life.seen[id].slice(-40);
+  w.life.seen[id]=w.life.seen[id].slice(-46);
   p.delivered=planNumber(p.delivered)+1;p.jobs[id]=null;
   rememberEpisode(a,w.tick,'skill','Доставил сырьё · '+types[item.i][0]);note(id+' · Доставил сырьё · '+types[item.i][0]);return true;
 }
@@ -4139,7 +4165,7 @@ function lifeSelect(w){
   let best=null;
   for(const id of projectPeople){
     const a=projectAgent(w,id);
-    if(v.haul[id]||w.speech.journey?.to===id||Math.max(a.hunger,a.thirst,a.fatigue)>70)continue;
+    if(v.haul[id]||v.production?.jobs[id]||w.speech.journey?.to===id||Math.max(a.hunger,a.thirst,a.fatigue)>70)continue;
     const items=w.objects.filter(o=>lifeTool(o.i)&&v.seen[id].includes(o.uid)&&!reserved.has(o.uid));
     const practice=v.book.filter(r=>r.lead===id).slice(0,5).length;
     for(const y of items)for(const x of items){
@@ -4262,14 +4288,14 @@ function lifeRoute(w,id){
   const job=v?.production?.jobs[id];
   if(h)return lifeSeeking(h)?v[h.kind]:h.stage==='get'?(h.kind==='food'?v.grove:v.spring):h.kind==='farm'?lifeGarden(w):v.camp;
   if(job?.stage==='get')return v[productionPlace[job.i]];
-  if(job?.stage==='practice')return v.camp;
+  if(['practice','assemble'].includes(job?.stage))return v.camp;
   const loose=!job&&loosePart(w,id),item=job?lifeMatch(w,job.uid):loose?.item;
   if(item)return townRange(projectAgent(w,id),item)>5?item:(loose?.tool||v.camp);
   return null;
 }
 function lifeStockPlan(w,id){
   const v=w.life,a=projectAgent(w,id),other=v.haul[otherPerson(id)];
-  if(v.haul[id]||lifeDestination(w,id)||w.town.active||w.aid.active||w.norms.active||
+  if(v.haul[id]||v.production?.jobs[id]||lifeDestination(w,id)||w.town.active||w.aid.active||w.norms.active||
     w.speech.journey?.to===id||Math.max(a.hunger,a.thirst,a.fatigue)>55)return;
   let kind=null;
   if(lifeGarden(w)&&!v.planted&&v.stock.food.length<2&&v.spring.supply>1&&other?.kind!=='farm')kind='farm';
@@ -4364,7 +4390,9 @@ function lifeBefore(w){
   if(w.tick%6===0){lifeObjectKeys(w);lifeObserve(w)}
   const t=v.active;
   if(t&&(!lifeMatch(w,t.left)||!lifeMatch(w,t.right)||w.tick-t.start>=720))lifeEnd(w);
+  // A pending workshop is an independent commitment, not discarded whenever a new pair experiment starts.
   if(!v.active&&w.tick>=v.next){
+    if(globalThis.GenesisCraft&&w.tick%12===0)for(const id of projectPeople)if(!v.production.jobs[id])v.production.jobs[id]=workshopPlan(w,id);
     if(!lifeSelect(w))v.next=w.tick+12;
   }
   for(const id of projectPeople){
@@ -4430,7 +4458,7 @@ function craftRepair(w,a,id){
 }
 function craftOpportunity(w,a,id){
   const api=globalThis.GenesisCraft;
-  if(!api||w.tick%24!==0||w.life.active||w.life.haul[id]||w.town.active)return false;
+  if(!api||w.tick%24!==0||(w.life.active&&w.life.production?.jobs[id]?.stage!=='assemble')||w.life.haul[id]||w.town.active)return false;
   if(Array.isArray(w.craftTools))w.craftTools=w.craftTools.filter(t=>t.condition===undefined||t.condition>0);
   const reserved=lifeReserved(w);
   const items=w.objects.filter(o=>lifeTool(o.i)&&o.uid&&!reserved.has(o.uid)&&lifeReach(a,o)&&w.life.seen[id].includes(o.uid)).map(o=>{
@@ -4443,6 +4471,9 @@ function craftOpportunity(w,a,id){
   if(!proposal)return false;
   const result=api.trial(proposal,items,w.tick);
   a.craft=api.record(book,result);
+  const p=w.life?.production;
+  if(p){p.trials=planNumber(p.trials)+1;p.lastTrial={actor:id,tick:w.tick,types:result.ids.map(uid=>lifeMatch(w,uid)?.i),result:result.composite.stability<.5?'unstable':result.result.impact<=0?'no-benefit':'unassembled'};}
+  let built=false;
   // A successful assembly reserves its components; failed trials leave them intact.
   if(result.result.impact>0&&result.composite.stability>=.5){
     const parts=result.ids.map(uid=>w.objects.find(o=>o.uid===uid));
@@ -4450,10 +4481,12 @@ function craftOpportunity(w,a,id){
       const tools=Array.isArray(w.craftTools)?w.craftTools:[];
       if(tools.length<40&&!tools.some(t=>t.ids.some(uid=>result.ids.includes(uid)))){
         if(w.life.production)w.life.production.made=planNumber(w.life.production.made)+1;
+        built=true;
         w.craftTools=tools.concat({ids:result.ids.slice(),types:parts.map(o=>o.i),creator:id,tick:w.tick,x:a.x,y:a.y,condition:1,repairs:0,uses:0,successes:0,physical:result.composite});
       }
     }
   }
+  if(p){if(built)p.lastTrial.result='built';else p.failed=planNumber(p.failed)+1;}
   a.fatigue=Math.min(100,a.fatigue+2);
   rememberEpisode(a,w.tick,'skill',result.result.impact>0?'Испытал составную конструкцию: удар эффективнее':'Испытал составную конструкцию: улучшение удара не подтверждено');
   return true;
@@ -4464,6 +4497,7 @@ function lifeAction(w,a,urgent){
   if(lifeRelief(w,a,id))return true;
   if(urgent||Math.max(a.hunger,a.thirst,a.fatigue)>=62||w.aid.active||w.norms.active||w.speech.journey?.to===id)return false;
   if(w.town.active&&w.town.active[id].placed===null)return false;
+  if(v.production?.jobs[id]&&productionAction(w,a,id))return true;
   if(!lifeDestination(w,id)&&townService(w,a,urgent))return false;
   if(lifeWork(w,a,id))return true;
   if(craftRepair(w,a,id))return true;
@@ -4493,6 +4527,18 @@ function lifeAfter(w){
   const t=v.active;
   if(t?.stage==='carry'&&!lifeReach(projectAgent(w,t.lead),lifeMatch(w,t.left)))t.stage='seek';
 }
+function workshopStatus(w){
+  const v=w.life,p=v?.production;if(!p)return {headline:'Мастерская не открыта',detail:'Модель ещё не загружена.'};
+  const reserved=lifeReserved(w),free=o=>!reserved.has(o.uid),ready=productionTypes.filter(i=>w.objects.some(o=>o.i===i&&free(o)&&townRange(o,v.camp)<11));
+  const jobs=projectPeople.flatMap(id=>{const j=p.jobs[id];if(!j)return [];return [id+' · '+(j.stage==='assemble'?'сборка и испытание':j.stage==='practice'?'проверка инструмента':j.stage==='get'?'добыча '+types[j.i][0]:'перенос '+types[j.i][0])];});
+  const blockers=projectPeople.map(id=>{const a=projectAgent(w,id);if(Math.max(a.hunger,a.thirst,a.fatigue)>=62)return id+' · потребности';if(v.haul[id])return id+' · несёт припасы';if(v.active&&lifeDestination(w,id))return id+' · завершает опыт';if(w.town.active)return id+' · строит';if(w.aid.active||w.norms.active||w.speech.journey?.to===id)return id+' · взаимодействует';return id+' · свободен для мастерской';});
+  const missing=productionTypes.filter(i=>!ready.includes(i)).map(i=>types[i][0]);
+  const absent=productionTypes.filter(i=>!w.objects.some(o=>o.i===i&&free(o))&&p.stock[i]===0).map(i=>types[i][0]);
+  const last=p.lastTrial,labels={built:'собрано',unstable:'неустойчива', 'no-benefit':'польза не подтверждена',unassembled:'не собрана'};
+  const recent=last?'Последняя попытка: '+last.actor+' · '+last.types.map(i=>types[i][0]).join(' + ')+' · '+labels[last.result]+' · такт '+last.tick:'Попытки мастерской после обновления ещё не записаны.';
+  const summary=jobs.length?jobs.join(' / '):missing.length?'Нужно доставить '+missing.join(', '):'Материалы у мастерской; ждут свободного существа';
+  return {headline:summary,detail:[jobs.length?'Рабочий маршрут: '+jobs.join('; '):'Нет текущей доставки.', 'Свободные материалы у мастерской: '+ready.map(i=>types[i][0]).join(', ')+' ('+ready.length+'/3).',absent.length?'Источники временно исчерпаны: '+absent.join(', '):'Источник сырья восстанавливается естественно.',w.objects.length>=40?'Поляна заполнена подарками; сырьё использует ограниченный резерв до 46 предметов.':'Предметы на поляне '+w.objects.length+'/46.',blockers.join(' · '),recent,'Реальные попытки '+p.trials+' · неудачи '+p.failed+' · собрано '+p.made+' · использовано '+(w.craftUses?.length||0)+' (журнал последних применений).'].join('\n')};
+}
 function lifeTask(w,id){
   const v=w.life;if(!v)return '';
   const a=projectAgent(w,id);
@@ -4509,6 +4555,7 @@ function lifeTask(w,id){
   const h=v.haul[id];
   const p=v.production?.jobs[id];
   if(!h&&p?.stage==='practice')return 'Иду испытать инструмент';
+  if(!h&&p?.stage==='assemble')return 'Иду собирать и испытывать конструкцию';
   if(p&&!h)return (p.stage==='get'?'Добываю сырьё':lifeRoute(w,id)===v.camp?'Несу сырьё в мастерскую':'Возвращаюсь за грузом')+' · '+types[p.i][0];
   if(!h&&loosePart(w,id))return 'Возвращаю деталь инструмента';
   if(lifeSeeking(h))return h.kind==='grove'?'Ищу образцы в роще':'Ищу образцы у родника';
@@ -4543,9 +4590,12 @@ function seedHabitat(w){
   w.dialogue.A.next=0;questionTick(w);w.town.auto=true;
   return true;
 }
-function placeObject(w,i,x,y){
-  if(!validThing(i)||!Number.isFinite(x)||!Number.isFinite(y)||w.objects.length>=40)return false;
-  w.objects.push(itemPoint(i,Math.max(17,Math.min(343,x)),Math.max(18,Math.min(261,y))));return true;
+function placeObject(w,i,x,y,workshop=false){
+  const raw=workshop&&productionTypes.includes(i);
+  if(!validThing(i)||!Number.isFinite(x)||!Number.isFinite(y)||w.objects.length>=46||(!raw&&w.objects.filter(o=>o.workshopRaw!==true).length>=40))return false;
+  const item=itemPoint(i,Math.max(17,Math.min(343,x)),Math.max(18,Math.min(261,y)));
+  if(raw)item.workshopRaw=true;
+  w.objects.push(item);return true;
 }
 function availablePosition(w){
   let best=null,clearance=-1;
@@ -4575,7 +4625,7 @@ function recordDay(w){
 }
 function validateWorld(w){
   if(!w||!validAgent(w)||!validAgent(w.peer)||w.peer.peer!==undefined||!Number.isSafeInteger(w.tick)||w.tick<0||w.tick>Number.MAX_SAFE_INTEGER-10000||!Number.isFinite(w.socialAt))return false;
-  if(!Array.isArray(w.objects)||w.objects.length>40||!w.objects.every(o=>o&&validThing(o.i)&&Number.isFinite(o.x)&&Number.isFinite(o.y)&&o.x>=0&&o.x<=360&&o.y>=0&&o.y<=280))return false;
+  if(!Array.isArray(w.objects)||w.objects.length>46||w.objects.filter(o=>o?.workshopRaw!==true).length>40||!w.objects.every(o=>o&&(!o.workshopRaw||o.workshopRaw===true&&productionTypes.includes(o.i))&&validThing(o.i)&&Number.isFinite(o.x)&&Number.isFinite(o.y)&&o.x>=0&&o.x<=360&&o.y>=0&&o.y<=280))return false;
   if(![w.log,w.audit].every(arr=>Array.isArray(arr)&&arr.length<=40&&arr.every(x=>typeof x==='string')))return false;
   if(!Array.isArray(w.signals)||w.signals.length>30||!w.signals.every(x=>x&&typeof x.text==='string'&&typeof x.from==='string'&&typeof x.to==='string'))return false;
   for(const a of [w,w.peer]){

@@ -1,0 +1,41 @@
+const {load,test,assert}=require('./harness.cjs');
+const garden=()=>load(new Map(),true,true,true,true,true,true,true,true,true,true);
+test('crowded old world with no tool transfers actual existing materials and builds its first usable tool',()=>{
+ const {run}=garden();
+ run(`s.tick=37985;s.life.since=120;s.life.active=null;s.town.active=null;s.life.haul={A:null,B:null};s.life.production.jobs={A:null,B:null};s.objects=[];
+ const gifts=[3,25,30,3,4,5,8,6,9,10,11,14,13,12,19,15,16,17,18,26,27,28,29,39,36,35,7,31,37,4,5,6,8,9,10,12,2,24];
+ for(let i=0;i<gifts.length;i++)placeObject(s,gifts[i],45+(i*37)%270,75+(i*41)%170);
+ lifeObjectKeys(s);for(const id of projectPeople)s.life.seen[id]=s.objects.filter(o=>o.uid).map(o=>o.uid);
+ s.hunger=s.peer.hunger=20;s.thirst=s.peer.thirst=20;s.fatigue=s.peer.fatigue=15;s.life.stock.food=['A'];s.life.stock.water=['B'];`);
+ assert.equal(run('importWorld(exportWorld())'),true);
+ assert.ok(run('s.objects.length===38&&s.craftTools.length===0&&s.life.production.made===0'));
+ const before=run('exportWorld()');run('workshopStatus(s)');assert.equal(run('exportWorld()'),before);
+ run('window.onWorldFrame=()=>{};batching=true;for(let i=0;i<5000;i++)step(true)');
+ assert.ok(run('s.life.production.delivered>0&&s.life.production.made>0&&s.craftTools.length>0&&s.craftUses.some(e=>e.improved)'));
+ assert.ok(run('s.objects.length<=46&&s.craftTools.every(t=>t.ids.every(uid=>!!lifeMatch(s,uid)))'));
+ assert.equal(run('importWorld(exportWorld())'),true);
+});
+test('full map without a needed material acquires only real natural stock and preserves gifts',()=>{
+ const {run}=garden();
+ run(`s.tick=120;s.life.active=null;s.town.active=null;s.life.haul={A:null,B:null};s.life.production.jobs={A:null,B:null};s.objects=[];s.craftTools=[];
+ placeObject(s,3,s.life.camp.x,s.life.camp.y);placeObject(s,25,s.life.camp.x,s.life.camp.y);
+ for(let i=0;i<38;i++)placeObject(s,4,60+i%10,70+i%12);
+ lifeObjectKeys(s);s.life.seen.A=s.objects.map(o=>o.uid);s.hunger=s.thirst=s.fatigue=0;s.x=s.life.grove.x;s.y=s.life.grove.y;
+ const gifts=s.objects.map(o=>o.uid);const oldStock=s.life.production.stock[30];`);
+ assert.ok(run('s.objects.length===40&&workshopPlan(s,"A").stage==="get"&&workshopPlan(s,"A").i===30'));
+ assert.equal(run('productionAction(s,s,"A")'),true);
+ assert.ok(run('s.objects.length===41&&s.objects.at(-1).workshopRaw===true&&s.life.production.stock[30]===oldStock-1&&gifts.every(uid=>!!lifeMatch(s,uid))'));
+ assert.equal(run('placeObject(s,5,100,100)'),false);
+ assert.equal(run('importWorld(exportWorld())'),true);
+ assert.ok(run('s.objects.length===41&&s.life.production.jobs.A.stage==="bring"&&gifts.every(uid=>!!lifeMatch(s,uid))'));
+});
+test('committed production route protects raw samples and diagnostics name actual blockers',()=>{
+ const {run}=garden();
+ run(`s.tick=120;s.objects=[];s.life.active=null;s.town.active=null;s.life.haul={A:null,B:null};s.hunger=s.thirst=s.fatigue=0;
+ placeObject(s,25,55,60);placeObject(s,3,70,60);placeObject(s,30,80,85);lifeObjectKeys(s);s.life.seen.A=s.objects.map(o=>o.uid);s.life.seen.B=s.objects.map(o=>o.uid);
+ s.life.production.jobs.A=workshopPlan(s,'A');`);
+ assert.ok(run('s.life.production.jobs.A.stage==="bring"&&lifeReserved(s).has(s.life.production.jobs.A.uid)'));
+ assert.ok(run('workshopStatus(s).headline.includes("перенос")&&workshopStatus(s).detail.includes("Свободные материалы")'));
+ const before=run('exportWorld()');run('workshopStatus(s)');assert.equal(run('exportWorld()'),before);
+ run('lifeSelect(s)');assert.ok(run('!s.life.active||s.life.active.lead!=="A"'));
+});

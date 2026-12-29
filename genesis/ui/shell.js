@@ -166,6 +166,7 @@
     text('lifeWork',live.work);
     text('lifeTasks',live.tasks);
     text('lifeLatest',live.events[0]?.label||'Пока нет событий');
+    const workshop=workshopStatus(s);text('workshopHeadline',' · '+workshop.headline);text('workshopDiagnostic',workshop.detail);
     const list=$('lifeEvents'),key=JSON.stringify(live.events);
     if(list.dataset.key!==key){
       list.dataset.key=key;list.replaceChildren();
@@ -200,13 +201,13 @@
     select('kind',kind);
     const box=$('controls');
     $('removal').hidden=true;box.replaceChildren();
-    text('pickerHint','На карте '+s.objects.length+' из 40. Предмет появится в свободном месте. A и B найдут его сами.');
+    text('pickerHint','Подарки и обычные предметы: '+s.objects.filter(o=>o.workshopRaw!==true).length+'/40. Всего '+s.objects.length+'/46, включая добытое сырьё. Предмет появится в свободном месте.');
     types.forEach(([label,symbol,group],i)=>{
       if(kind==='life'&&group==='explore'||kind==='explore'&&group!=='explore')return;
       const b=el('button');b.append(el('span',symbol),label);
       b.onclick=()=>{
         const p=availablePosition(s);
-        if(!placeObject(s,i,p.x,p.y)){notify('На карте уже 40 предметов');return}
+        if(!placeObject(s,i,p.x,p.y)){notify('На поляне нет свободного места для подарка');return}
         lifeObjectKeys(s);
         note('На поляне появился подарок · '+label);
         closeSheet();draw();notify('Добавлено · '+label);

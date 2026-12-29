@@ -38,7 +38,25 @@ function trial(proposal,items,tick){
   const composite=combine(...physical);
   return {ids:proposal.ids.slice(),tick,prediction:Number.isFinite(proposal.prediction)?proposal.prediction:null,result:compare(composite,physical[0]),composite};
 }
-const api=Object.freeze({combine,compare,propose,trial});
+// Personal notebooks: testimony never counts as an independent experiment.
+function notebook(){return {trials:[],claims:[]};}
+function record(book,entry){
+  if(!entry||!Array.isArray(entry.ids)||entry.ids.length!==3||new Set(entry.ids).size!==3||!Number.isSafeInteger(entry.tick)||entry.tick<0||!Number.isFinite(entry.result?.impact)||!Number.isFinite(entry.result?.abrasion))throw new TypeError('Invalid evidence');
+  const key=JSON.stringify(entry.ids);
+  const evidence={ids:entry.ids.slice(),tick:entry.tick,prediction:Number.isFinite(entry.prediction)?entry.prediction:null,result:{impact:entry.result.impact,abrasion:entry.result.abrasion}};
+  return {trials:[evidence,...book.trials.filter(x=>JSON.stringify(x.ids)!==key)].slice(0,256),claims:book.claims.filter(x=>JSON.stringify(x.ids)!==key)};
+}
+function teach(book,source,entry){
+  if(typeof source!=='string'||!source)throw new TypeError('Invalid source');
+  const evidence=record(notebook(),entry).trials[0],key=JSON.stringify(evidence.ids);
+  if(book.trials.some(x=>JSON.stringify(x.ids)===key))return book;
+  return {trials:book.trials.slice(),claims:[{...evidence,source},...book.claims.filter(x=>JSON.stringify(x.ids)!==key||x.source!==source)].slice(0,128)};
+}
+function expertise(book){
+  const n=book.trials.length;
+  return {tested:n,successful:book.trials.filter(x=>x.result.impact>0||x.result.abrasion>0).length,reported:book.claims.length,meanError:n?book.trials.reduce((s,x)=>s+(x.prediction===null?0:Math.abs(x.prediction-x.result.impact)),0)/Math.max(1,book.trials.filter(x=>x.prediction!==null).length):0};
+}
+const api=Object.freeze({combine,compare,propose,trial,notebook,record,teach,expertise});
 if(typeof module==='object'&&module.exports)module.exports=api;
 else root.GenesisCraft=api;
 })(typeof globalThis==='object'?globalThis:this);

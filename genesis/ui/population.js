@@ -1,0 +1,73 @@
+/* Genesis 8.0: bounded, modelled asexual lineages; founders retain their original minds. */
+(function(root){
+'use strict';
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+const num=(v,lo,hi,fallback=lo)=>Number.isFinite(v)?clamp(v,lo,hi):fallback;
+const count=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,1000000):0;
+const lineage=id=>id==='A'||id==='B'||/^C[1-9][0-9]{0,5}$/.test(id);
+const traits=['curiosity','caution'];
+const maxPopulation=6;
+const safeTraits=t=>Object.fromEntries(traits.map(k=>[k,num(t?.[k],.5,1.5,1)]));
+function restore(old,tick){
+  const p={serial:count(old?.serial),births:count(old?.births),deaths:count(old?.deaths),next:Math.round(num(old?.next,0,tick+1200,tick+600)),members:[],history:[],founderBirths:{A:Math.round(num(old?.founderBirths?.A,0,tick)),B:Math.round(num(old?.founderBirths?.B,0,tick))}};
+  const seen=new Set();
+  for(const c of (Array.isArray(old?.members)?old.members.slice(0,maxPopulation):[])){
+    if(!c||!/^C[1-9][0-9]{0,5}$/.test(c.id)||seen.has(c.id)||!lineage(c.parent)||c.id===c.parent||!Number.isSafeInteger(c.born)||c.born<0||c.born>tick)continue;
+    seen.add(c.id);p.serial=Math.max(p.serial,Number(c.id.slice(1)));
+    p.members.push({id:c.id,parent:c.parent,generation:Math.max(1,count(c.generation)),born:c.born,x:num(c.x,15,345,180),y:num(c.y,15,265,140),
+      hunger:num(c.hunger,0,100,20),thirst:num(c.thirst,0,100,20),fatigue:num(c.fatigue,0,100,10),health:num(c.health,0,100,100),
+      traits:safeTraits(c.traits),goal:['food','water','rest','explore','gather'].includes(c.goal)?c.goal:'explore',lastBirth:Math.round(num(c.lastBirth,0,tick,c.born)),
+      food:count(c.food),water:count(c.water),observations:count(c.observations)});
+  }
+  for(const e of (Array.isArray(old?.history)?old.history.slice(0,48):[])){
+    if(e&&['birth','death'].includes(e.kind)&&lineage(e.id)&&lineage(e.parent)&&Number.isSafeInteger(e.tick)&&e.tick>=0&&e.tick<=tick)p.history.push({kind:e.kind,id:e.id,parent:e.parent,tick:e.tick,generation:Math.max(1,count(e.generation))});
+  }
+  return p;
+}
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function walk(c,point){
+  const d=distance(c,point);
+  if(d<=7)return true;
+  const step=Math.min(d,3.2);c.x+=step*(point.x-c.x)/d;c.y+=step*(point.y-c.y)/d;return false;
+}
+function event(p,kind,c,tick){
+  p.history.unshift({kind,id:c.id,parent:c.parent,generation:c.generation,tick});p.history.length=Math.min(48,p.history.length);
+}
+function birth(w,p,parents){
+  if(w.tick<p.next||p.members.length>=maxPopulation||!w.life.stock.food.length||!w.life.stock.water.length||p.serial>=999999)return;
+  const camp=w.life.camp;
+  const parent=parents.filter(a=>distance(a,camp)<20&&Math.max(a.hunger,a.thirst,a.fatigue)<50&&(a.health??100)>75&&w.tick-(a.lastBirth??0)>=600&&w.tick-(a.born??0)>=360).sort((a,b)=>(a.lastBirth??0)-(b.lastBirth??0))[0];
+  if(!parent)return;
+  w.life.stock.food.shift();w.life.stock.water.shift();
+  const id='C'+(++p.serial), inherited=safeTraits(parent.traits);
+  for(const k of traits)inherited[k]=clamp(inherited[k]+((p.serial%3)-1)*.05,.5,1.5);
+  const c={id,parent:parent.id,generation:(parent.generation||0)+1,born:w.tick,x:clamp(parent.x+8,15,345),y:clamp(parent.y+8,15,265),hunger:20,thirst:20,fatigue:10,health:100,traits:inherited,goal:'explore',lastBirth:w.tick,food:0,water:0,observations:0};
+  if(parent.generation)parent.lastBirth=w.tick;else p.founderBirths[parent.id]=w.tick;
+  p.members.push(c);p.births++;p.next=w.tick+600;event(p,'birth',c,w.tick);
+}
+function tick(w){
+  if(!w.life?.population)return;
+  const p=w.life.population, v=w.life;
+  for(const c of p.members){
+    c.hunger=clamp(c.hunger+.12,0,100);c.thirst=clamp(c.thirst+.18,0,100);c.fatigue=clamp(c.fatigue+.10,0,100);
+    if(Math.max(c.hunger,c.thirst,c.fatigue)>=93)c.health=Math.max(0,c.health-.22);
+    else if(Math.max(c.hunger,c.thirst,c.fatigue)<45)c.health=Math.min(100,c.health+.1);
+    const needs=[['food',c.hunger,v.grove],['water',c.thirst,v.spring],['rest',c.fatigue,v.camp]].sort((a,b)=>b[1]-a[1]);
+    const [kind,level,source]=needs[0];
+    if(level>=48){
+      c.goal=kind;
+      if(walk(c,source)){
+        if(kind==='rest')c.fatigue=Math.max(0,c.fatigue-55);
+        else if(source.supply>1){source.supply--;if(kind==='food'){c.hunger=Math.max(0,c.hunger-55);c.food++}else{c.thirst=Math.max(0,c.thirst-55);c.water++}}
+      }
+    }else{
+      c.goal='explore';
+      const i=Math.floor((w.tick+c.born)/75)%3,point=[v.camp,v.grove,v.spring][i];
+      if(walk(c,point)&&w.tick%75===0)c.observations++;
+    }
+  }
+  p.members=p.members.filter(c=>{if(c.health>0&&w.tick-c.born<9000)return true;p.deaths++;event(p,'death',c,w.tick);return false});
+  birth(w,p,[{id:'A',lastBirth:p.founderBirths.A,x:w.x,y:w.y,hunger:w.hunger,thirst:w.thirst,fatigue:w.fatigue,traits:w.traits},{id:'B',lastBirth:p.founderBirths.B,x:w.peer.x,y:w.peer.y,hunger:w.peer.hunger,thirst:w.peer.thirst,fatigue:w.peer.fatigue,traits:w.peer.traits},...p.members]);
+}
+const api={restore,tick,maxPopulation};root.GenesisPopulation=api;if(typeof module!=='undefined')module.exports=api;
+})(globalThis);

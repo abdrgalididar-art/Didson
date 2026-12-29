@@ -143,6 +143,10 @@
       ctx.save();oval(ctx,tool.x,tool.y,10,10,'#102c30');ring(ctx,tool.x,tool.y,10,'#f4d18a',1.5);
       ctx.font='14px sans-serif';ctx.fillStyle='#fff';ctx.fillText('⚒',tool.x,tool.y);ctx.restore();
     }
+    for(const c of (w.life?.population?.members||[])){
+      ctx.save();oval(ctx,c.x,c.y,8,8,c.generation%2?'#7eb8dc':'#c39cdd');ring(ctx,c.x,c.y,8,'#f3eedc',1);
+      ctx.font='8px sans-serif';ctx.fillStyle='#112529';ctx.fillText(c.id,c.x,c.y);ctx.restore();
+    }
     const close=Math.hypot(w.x-w.peer.x,w.y-w.peer.y)<29;
     const dx=close?(w.x<=w.peer.x?-13:13):0;
     hit=[pet(w,'A',dx),pet(w,'B',-dx)];
@@ -159,6 +163,8 @@
     const r=map.getBoundingClientRect(),x=(e.clientX-r.left)*360/r.width,y=(e.clientY-r.top)*280/r.height;
     const dist=o=>Math.hypot(o.x-x,o.y-y);
     if(inquiry&&dist(inquiry)<12){window.openGenesisDialogue(inquiry.id);return}
+    const child=(s.life?.population?.members||[]).find(c=>dist(c)<9);
+    if(child){window.alert([child.id+' · поколение '+child.generation,'Родитель: '+child.parent,'Возраст: '+(s.tick-child.born)+' тактов','Здоровье: '+Math.round(child.health),'Голод: '+Math.round(child.hunger),'Жажда: '+Math.round(child.thirst),'Усталость: '+Math.round(child.fatigue),'Цель: '+({food:'Еда',water:'Вода',rest:'Отдых',explore:'Исследование',gather:'Сбор'})[child.goal]].join('\n'));return;}
     const tool=(Array.isArray(s.craftTools)?s.craftTools:[]).find(t=>dist(t)<10);
     if(tool){
       const p=tool.physical||{};

@@ -9,3 +9,12 @@ test('weak binding reduces stability',()=>assert.ok(combine(head,handle,{...bind
 test('flexible handle reduces impact',()=>assert.ok(combine(head,{...handle,flexibility:4},binding).impact<combine(head,handle,binding).impact));
 test('invalid materials rejected',()=>assert.throws(()=>combine({...head,mass:0},handle,binding),TypeError));
 test('mass conserved',()=>assert.equal(combine(head,handle,binding).mass,3.1));
+
+const {propose,trial,notebook,record,teach,expertise}=require('../ui/craft.js');
+const items=[head,handle,binding].map((physical,i)=>({id:i+1,physical,estimate:physical}));
+test('proposal selects strongest measured combination',()=>assert.deepEqual(propose(items).ids,[1,2,3]));
+test('unknown observations do not expose physical truth',()=>assert.equal(propose(items.map(x=>({...x,estimate:null}))).prediction,null));
+test('trial excludes repeated components',()=>assert.throws(()=>trial({ids:[1,1,2]},items,1),TypeError));
+test('record excludes duplicate trials',()=>{const e=trial(propose(items),items,1);assert.equal(record(record(notebook(),e),e).trials.length,1)});
+test('testimony requires independent verification',()=>{const e=trial(propose(items),items,1);const b=teach(notebook(),'A',e);assert.equal(expertise(b).tested,0);assert.equal(record(b,e).claims.length,0)});
+test('tested combination is not proposed again',()=>{const p=propose(items);assert.notDeepEqual(propose(items,[p]).ids,p.ids)});

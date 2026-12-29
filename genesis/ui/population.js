@@ -25,6 +25,7 @@ function restore(old,tick){
   }
   if(root.GenesisCivilization)p.civic=root.GenesisCivilization.restore(old?.civic,tick,p.members);
   if(root.GenesisEconomy)p.community=root.GenesisEconomy.restore(old?.community,tick,p.members,p.civic?.buildings.some(b=>b.kind==='store')?6:4);
+  if(root.GenesisInvention)p.invention=root.GenesisInvention.restore(old?.invention,tick,p.members);
   return p;
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -72,6 +73,7 @@ function tick(w){
     c.hunger=clamp(c.hunger+.12,0,100);c.thirst=clamp(c.thirst+.18,0,100);c.fatigue=clamp(c.fatigue+.10,0,100);
     if(Math.max(c.hunger,c.thirst,c.fatigue)>=93)c.health=Math.max(0,c.health-.22);
     else if(Math.max(c.hunger,c.thirst,c.fatigue)<45)c.health=Math.min(100,c.health+.1);
+    if(p.invention&&root.GenesisInvention.action(w,p,c,walk))continue;
     if(p.community&&root.GenesisEconomy.action(w,p,c,walk))continue;
     const needs=[['food',c.hunger,v.grove],['water',c.thirst,v.spring],['rest',c.fatigue,v.camp]].sort((a,b)=>b[1]-a[1]);
     const [kind,level,source]=needs[0];
@@ -93,6 +95,7 @@ function tick(w){
   birth(w,p);
   if(p.community)root.GenesisEconomy.after(w,p);
   if(p.civic)root.GenesisCivilization.tick(w,p);
+  if(p.invention)root.GenesisInvention.after(w,p);
 }
 const api={restore,tick,maxPopulation,birthStatus};root.GenesisPopulation=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

@@ -11,7 +11,7 @@ function snapshot(w,status,founders=[]){
   const gen=p.members.length?Math.max(...p.members.map(x=>x.generation)):0;
   const birth=conditions[status.state]+' · поколение '+gen+' · родилось '+p.births;
   const stock='Фонд: '+e.stock.food.length+' еды / '+e.stock.water.length+' воды · помощь '+e.received;
-  const work='Сырьё '+prod.delivered+' · собрано '+prod.made+' · ремонт построек '+c.maintained;
+  const work='Сырьё '+prod.delivered+' · собрано '+prod.made+' · ремонт построек '+c.maintained+(p.invention?' · опытов потомков '+p.invention.completed+' · ошибок '+p.invention.incorrect+' · улучшений '+p.invention.improved:'');
   const kids=p.members.map(x=>x.id+' '+action[x.goal]);
   const tasks=[...founders.map(x=>x.id+' '+x.task),...kids].join(' · ');
   const events=[];

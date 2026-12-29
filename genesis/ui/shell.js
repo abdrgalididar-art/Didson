@@ -236,11 +236,12 @@
           'Голод '+Math.round(x.hunger)+' · Жажда '+Math.round(x.thirst)+' · Усталость '+Math.round(x.fatigue),
           'Доставлено еды '+work.food+' · воды '+work.water+' · ремонтов '+work.repair]);
       }else if(p.members.includes(x)){
-        const a=p.community.accounts[x.id]||{},skills=Object.keys(p.community.culture[x.id]||{}).map(k=>lifeLabels[k].toLowerCase());
+        const a=p.community.accounts[x.id]||{},book=p.invention?.books[x.id],skills=Object.keys(p.community.culture[x.id]||{}).map(k=>lifeLabels[k].toLowerCase());
         entry(x.id+' · поколение '+x.generation,actions[x.goal],[
           'Родитель '+x.parent+' · '+GenesisLifeBoard.age(s.tick-x.born)+' · возраст в тактах '+(s.tick-x.born),
           'Здоровье '+Math.round(x.health)+' · Голод '+Math.round(x.hunger)+' · Жажда '+Math.round(x.thirst)+' · Усталость '+Math.round(x.fatigue),
           'Вклад в фонд — еды '+(a.food||0)+', воды '+(a.water||0)+'. Получено помощи — '+(a.received||0)+'.',
+          ...(p.invention?['Свои опыты: '+(book?.trials.length||0)+' · наблюдения '+Object.keys(book?.observed||{}).length,'Лучший измеренный прототип: '+(book?.bestStability==null?'ещё нет':Math.round(book.bestStability*100)+'%')]:[]),
           skills.length?'Усвоенные советы — '+skills.join(', '):'Пока учится самостоятельно',
           ...(x.mind?['Личность: любопытство '+Math.round(x.mind.temperament.curiosity*100)+' · осторожность '+Math.round(x.mind.temperament.caution*100)+' · общительность '+Math.round(x.mind.temperament.sociability*100),'Интересы: '+Object.entries(x.mind.interests).map(([k,v])=>({nature:'природа',objects:'предметы',camp:'дом',social:'общение'})[k]+' '+Math.round(v)).join(' · '),'Личная цель: '+(x.mind.plan?.key||'удовлетворяет потребности'),'Память: '+x.mind.facts.length+' мест и наблюдений · целей '+x.mind.completed+' · неудач '+x.mind.failed,...x.mind.memory.slice(0,4).map(e=>'Такт '+e.tick+' · '+({observe:'наблюдал',relief:'утолил потребность',blocked:'не удалось',complete:'достиг цели',work:'вклад в фонд',meet:'встреча'})[e.kind]+' '+e.key)]:[])]);
       }else if(s.craftTools.includes(x)){

@@ -4017,6 +4017,7 @@ function practicePlan(w,id,reserved){
 }
 // A full gift map is not a prerequisite for a pre-existing tool. Commit to a real
 // workshop delivery first; only use a small natural-material reserve for missing samples.
+function workshopCapacity(w){return w.objects.filter(o=>o.workshopRaw!==true).length>=36?46:40}
 function workshopPlan(w,id){
   if(!globalThis.GenesisCraft)return null;
   const v=w.life,p=v.production,a=projectAgent(w,id),other=p.jobs[otherPerson(id)],reserved=lifeReserved(w);
@@ -4032,7 +4033,7 @@ function workshopPlan(w,id){
     const candidate=w.objects.filter(o=>o.i===i&&free(o)&&v.seen[id].includes(o.uid)&&o.x>=15&&o.x<=345&&o.y>=15&&o.y<=265)
       .sort((x,y)=>townRange(a,x)+townRange(x,v.camp)-townRange(a,y)-townRange(y,v.camp))[0];
     if(candidate)return {i,stage:'bring',uid:candidate.uid,start:w.tick};
-    if(p.stock[i]>0&&w.objects.length<46)return {i,stage:'get',uid:null,start:w.tick};
+    if(p.stock[i]>0&&w.objects.length<workshopCapacity(w))return {i,stage:'get',uid:null,start:w.tick};
   }
   return practicePlan(w,id,reserved);
 }
@@ -4071,7 +4072,7 @@ function productionAction(w,a,id){
   if(j.stage==='get'){
     const point=w.life[productionPlace[j.i]];
     if(!lifeReach(a,point)){moveToPlan(a,point.x,point.y,5);return true}
-    if(p.stock[j.i]<=0||w.objects.length>=46){p.jobs[id]=null;return false}
+    if(p.stock[j.i]<=0||w.objects.length>=workshopCapacity(w)){p.jobs[id]=null;return false}
     if(!placeObject(w,j.i,a.x,a.y,true))return false;
     lifeObjectKeys(w);const item=w.objects.at(-1);j.uid=item.uid;j.stage='bring';p.stock[j.i]--;
     return true;
@@ -4592,7 +4593,7 @@ function seedHabitat(w){
 }
 function placeObject(w,i,x,y,workshop=false){
   const raw=workshop&&productionTypes.includes(i);
-  if(!validThing(i)||!Number.isFinite(x)||!Number.isFinite(y)||w.objects.length>=46||(!raw&&w.objects.filter(o=>o.workshopRaw!==true).length>=40))return false;
+  if(!validThing(i)||!Number.isFinite(x)||!Number.isFinite(y)||w.objects.length>=workshopCapacity(w)||(!raw&&w.objects.filter(o=>o.workshopRaw!==true).length>=40))return false;
   const item=itemPoint(i,Math.max(17,Math.min(343,x)),Math.max(18,Math.min(261,y)));
   if(raw)item.workshopRaw=true;
   w.objects.push(item);return true;

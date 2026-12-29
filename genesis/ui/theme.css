@@ -161,3 +161,12 @@ details[open] summary{margin-bottom:12px;color:var(--mint)}
 @media(min-width:910px){.creature{padding:19px 18px}.meters{gap:14px}.meters .line{font-size:14px}.now{margin-top:18px}.toolbar{margin-top:18px}.task{margin:14px 0}.clock h1{font-size:28px}}
 .meters .line{justify-content:space-between}
 #pause [data-icon] svg{width:20px;height:20px}
+.mutual{background:linear-gradient(122deg,#18312e,#14252d);border-color:#27433f}
+.mutual p{margin:10px 0}
+.mutual .row button{background:#234239;color:#b8f1d5;padding:9px 5px;font-size:13px}
+.mutual .row button+button{background:#203d4e;color:#b5e4fc}
+.mutual summary{font-size:14px;color:var(--mint);padding-top:10px;border-top:1px solid #325047}
+.mutual .list{padding:0 2px}
+.mutual .list>div{padding:9px 0}
+.mutual #aidStatus{font-size:14px}
+@media(max-width:365px){.mutual .row button{font-size:12px}}

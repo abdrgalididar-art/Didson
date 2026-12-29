@@ -84,6 +84,14 @@
   let hit=[];
   window.paintWorld=w=>{
     ctx.setTransform(scale,0,0,scale,0,0);ctx.drawImage(base,0,0,360,280);
+    const aid=w.aid.active,stock=aidResource(w);
+    if(aid&&stock){
+      const giver=otherPerson(aid.caller),a=projectAgent(w,giver);
+      const end=aid.phase==='carry'?projectAgent(w,aid.caller):stock;
+      ctx.save();ctx.lineCap='round';ctx.strokeStyle=faces[giver][1];ctx.lineWidth=2;
+      ctx.setLineDash([1,5]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(end.x,end.y);ctx.stroke();
+      ctx.restore();ring(ctx,end.x,end.y,20,faces[giver][1],1.5);
+    }
     const j=w.speech.journey;
     if(j){
       const a=projectAgent(w,j.to),o=closestPlanObject(a,j.path[j.step],w.objects);
@@ -96,6 +104,7 @@
     ctx.font=(w.objects.length>27?'19':'23')+'px "Noto Color Emoji","Apple Color Emoji",sans-serif';
     ctx.textAlign='center';ctx.textBaseline='middle';
     for(const o of w.objects){
+      if(o===stock&&aid.phase==='carry')continue;
       oval(ctx,o.x,o.y+9,11,3.6,'#0a2a2b77');
       ctx.fillStyle='#fff';
       ctx.fillText(types[o.i][1],o.x,o.y);
@@ -103,6 +112,12 @@
     const close=Math.hypot(w.x-w.peer.x,w.y-w.peer.y)<29;
     const dx=close?(w.x<=w.peer.x?-13:13):0;
     hit=[pet(w,'A',dx),pet(w,'B',-dx)];
+    if(aid&&stock&&aid.phase==='carry'){
+      const carrier=hit.find(x=>x.role!==aid.caller);
+      const x=carrier.x+(carrier.x>320?-16:16),y=Math.max(13,carrier.y-16);
+      oval(ctx,x,y,11,11,'#0b2226');ring(ctx,x,y,11,faces[carrier.role][1]);
+      ctx.save();ctx.fillStyle='#fff';ctx.font='14px "Noto Color Emoji",sans-serif';ctx.fillText(types[stock.i][1],x,y);ctx.restore();
+    }
   };
   map.addEventListener('click',e=>{
     const r=map.getBoundingClientRect(),x=(e.clientX-r.left)*360/r.width,y=(e.clientY-r.top)*280/r.height;

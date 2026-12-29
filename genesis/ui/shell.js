@@ -95,18 +95,70 @@
     });
   }
   const meters={A:meterSet('A'),B:meterSet('B')};
+  let caller='A',lastAidError='',previousAidKey='';
+  const actionLabel=(t,id)=>id===t.caller?'Идёт навстречу '+display(otherPerson(id)):
+    (t.phase==='carry'?'Несёт · ':'Берёт · ')+types[t.i][0];
+  const aidSpeech=t=>t.word?'«'+t.word+'»':'Жест';
+  const aidDetail=t=>t.result==='served'?(supplyKey(t.i)==='hunger'?'Голод':'Жажда')+' '+Math.round(t.before)+' → '+Math.round(t.after):aidLabels[t.result];
+  const aidTitle=t=>display(otherPerson(t.caller))+' → '+display(t.caller)+' · '+optName(t.i);
+  const aidLive=t=>display(otherPerson(t.caller))+(t.phase==='carry'?' несёт ':' ищет ')+optName(t.i)+' для '+display(t.caller);
+  function aidPanel(){
+    const v=s.aid,t=v.active,recent=v.history[0];
+    const id=t?.caller||caller,recipient=agent(id);
+    select('caller',id);
+    all('[data-caller]').forEach(b=>b.disabled=!!t);
+    text('aidDirection',display(id)+' просит '+display(otherPerson(id))+' · голод '+Math.round(recipient.hunger)+' · жажда '+Math.round(recipient.thirst));
+    $('aidOptions').hidden=!!t;$('aidRunning').hidden=!t;
+    if(t){
+      text('aidStatus',aidSpeech(t)+' · '+aidLive(t));
+      text('aidMap',paused?'На карту и продолжить':'Показать на карте');
+      text('aidHint',paused?'Мир на паузе.':'Оба идут к месту встречи. Запас расходуется при передаче.');
+    }else{
+      const reason=lastAidError&&aidOption(s,caller,lastAidError,true).error;
+      if(!reason)lastAidError='';
+      text('aidHint',reason||(recent&&s.tick-recent.tick<48?aidTitle(recent)+' · '+aidDetail(recent):
+        'Выберите, кто просит. Для просьбы на расстоянии нужно общее слово. Вблизи достаточно жеста.'));
+    }
+    $('aidDetails').hidden=!v.history.length;
+    const key=JSON.stringify([s.name,s.peer.name,v.history]);
+    if(key!==previousAidKey){
+      previousAidKey=key;
+      text('aidCount',' · выполнено '+v.history.filter(x=>x.result==='served').length+' из '+v.history.length);
+      const list=$('aidHistory');list.replaceChildren();
+      for(const x of v.history){
+        const line=el('div');
+        line.append(el('b',aidTitle(x)),el('small',aidDetail(x),x.result==='served'?'shared':''),
+          el('small',aidSpeech(x)+' · '+(x.manual?'по вашей просьбе':'самостоятельно')+' · такт '+x.tick));
+        list.append(line);
+      }
+    }
+  }
+  buttons('caller',id=>{caller=id;lastAidError='';aidPanel()});
+  buttons('aid',kind=>{
+    clearTimeout(toastId);$('snack').hidden=true;
+    if(!requestAid(s,caller,kind,true)){lastAidError=kind;aidPanel();return}
+    lastAidError='';draw();
+  });
+  $('aidMap').onclick=()=>{if(paused){paused=false;clock()}go('home')};
+  $('cancelAid').onclick=()=>{if(closeAid(s,'cancel')){draw();notify('Просьба отменена')}};
   function home(){
     text('day','День '+day(s.tick));text('time','Такт '+(s.tick%120+1)+' из 120');
     for(const id of projectPeople){
       const a=agent(id);text('name'+id,a.name===id?'Существо':a.name);
       const j=s.speech.journey;
       const urgent=[['thirst','Ищет воду'],['hunger','Ищет еду'],['fatigue','Ищет отдых']].find(([k])=>a[k]>=68);
-      text('task'+id,urgent?urgent[1]:j?.to===id?'Просьба · '+types[j.path[j.step]][0]:planLabel(a.planning.active));
+      text('task'+id,s.aid.active?actionLabel(s.aid.active,id):urgent?urgent[1]:j?.to===id?'Просьба · '+types[j.path[j.step]][0]:planLabel(a.planning.active));
       meters[id].forEach(f=>f(a));
     }
     const e=s.speech.records[0];
     text('nowWho',e?exchange(e):'Язык существ');text('nowWhat',e?story(e):'Покажите предмет и дайте ему имя');
     text('recentEvent',s.log[0]||'Коснитесь предмета, чтобы узнать его свойства');
+    const active=s.aid.active,recent=s.aid.history[0];
+    if(active){
+      text('nowWho','Взаимопомощь · '+aidSpeech(active));text('nowWhat',aidLive(active));
+    }else if(recent&&s.tick-recent.tick<18){
+      text('nowWho',aidTitle(recent));text('nowWhat',aidDetail(recent));
+    }
     $('tripHome').hidden=!s.speech.journey;text('tripHome',trip());
     $('mapNote').hidden=!paused&&s.objects.length>0;text('mapNote',paused?'На паузе':'Добавьте предметы на карту');
   }
@@ -125,6 +177,7 @@
           const n=s.objects.indexOf(o);
           if(n===-1){notify('Этого предмета уже нет');inventory(kind);return}
           if(!confirm('Убрать предмет «'+label+'» с карты?'))return;
+          if(aidResource(s)===o)closeAid(s,'gone');
           s.objects.splice(n,1);note('Убран предмет «'+label+'»');
         }else{
           const p=availablePosition(s);
@@ -168,6 +221,7 @@
   $('phrase').oninput=lessonHelp;
   $('cancelTrip').onclick=()=>{if(endJourney(s,'cancel')){draw();notify('Просьба отменена');lessonHelp()}};
   function talk(){
+    aidPanel();
     const st=s.speech.stats,shared=sharedWords(s);
     metrics('talkCounts',[[shared.length,'Общие слова'],[st.matches,'Узнавания'],[st.arrivals,'Маршруты']]);
     select('learner',learner);select('mode',mode);
@@ -231,6 +285,7 @@
       hint(interpretWord(a,words[0])?.i===i?display(learner)+' теперь связывает «'+words[0]+'» с предметом «'+types[i][0]+'».':'Значение пока неоднозначно. Повторите урок.');
       $('phrase').value='';
     }else{
+      if(s.aid.active){hint('Сначала завершите или отмените помощь.');return}
       if(s.speech.journey){hint('Сначала завершите или отмените текущую просьбу.');return}
       if(!askWords(s,'user',learner,words)){
         const what=words.find(w=>!interpretWord(a,w)),missing=words.find(w=>!s.objects.some(o=>o.i===interpretWord(a,w)?.i));
@@ -249,7 +304,7 @@
     text('profileTitle',a.name===who?'Существо '+who:a.name);text('profileIcon',who);$('profileIcon').className='avatar '+who.toLowerCase();
     text('mindState','Предпочтение · '+inclinations[a.inclination]+'\nДоверие к '+otherPerson(who)+' · '+Math.round(a.trust));
     metrics('mindMetrics',[[a.completedGoals,'Цели'],[a.lexicon.items.length,'Значения'],[a.science.confirmed+a.science.refuted,'Проверки']]);
-    text('mindPlan',planLabel(a.planning.active)+(s.speech.journey?.to===who?'\n'+trip():''));
+    text('mindPlan',s.aid.active?actionLabel(s.aid.active,who):planLabel(a.planning.active)+(s.speech.journey?.to===who?'\n'+trip():''));
     text('skills',Object.keys(a.skills).join(' · ')||'Пока нет открытых навыков');
   }
   buttons('mind',id=>{who=id;mind()});
@@ -288,6 +343,7 @@
   }
   for(const k of ['renew','autoTalk'])$(k).onchange=()=>{
     s.habitat[k]=$(k).checked;
+    if(k==='autoTalk'&&!s.habitat.autoTalk&&s.aid.active&&!s.aid.active.manual)closeAid(s,'cancel');
     if(k==='autoTalk'&&!s.habitat.autoTalk&&s.speech.journey&&s.speech.journey.from!=='user')endJourney(s,'cancel');
     draw();
   };
@@ -344,7 +400,7 @@
   window.onWorldFrame=render;
   window.onWorldChanged=()=>{
     closeSheet();vocabKey=sceneKey=eventsKey='';$('chart').dataset.key='';
-    $('phrase').value='';$('lexFilter').value='all';mode='ask';learner=who='A';
+    $('phrase').value='';$('lexFilter').value='all';mode='ask';learner=who=caller='A';lastAidError=previousAidKey='';
     clock();lessonHelp();render();
   };
   document.addEventListener('visibilitychange',()=>{if(document.hidden)persistWorld()});

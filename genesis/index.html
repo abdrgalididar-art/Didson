@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 1.0</title>
+<title>EGO Genesis 1.1</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script defer src="ui/scene.js"></script>
 <script defer src="ui/shell.js"></script>
@@ -45,6 +45,20 @@
 <section id="talk" class="view" data-view="talk" hidden>
   <h1>Язык</h1>
   <div class="metricstrip" id="talkCounts"></div>
+  <div class="block mutual" id="helpCard">
+    <div class="line"><h2>Взаимопомощь</h2><div class="choices" role="group" aria-label="Кто просит"><button data-caller="A">A</button><button data-caller="B">B</button></div></div>
+    <p class="muted" id="aidDirection"></p>
+    <div class="row" id="aidOptions">
+      <button data-aid="food">🍎 Попросить еду</button>
+      <button data-aid="water">💧 Попросить воду</button>
+    </div>
+    <div id="aidRunning" hidden>
+      <div class="line notice"><span id="aidStatus"></span><button id="cancelAid" class="minor">Отменить</button></div>
+      <button id="aidMap" class="primary full">На карту</button>
+    </div>
+    <p id="aidHint" class="muted" role="status"></p>
+    <details id="aidDetails"><summary>История помощи <small id="aidCount"></small></summary><div id="aidHistory" class="list"></div></details>
+  </div>
   <div class="block lesson">
     <div class="line"><h2>Обратиться к</h2><div class="choices" id="listener"><button data-learner="A">A</button><button data-learner="B">B</button></div></div>
     <div class="choices wide" id="mode"><button data-mode="ask">Попросить найти</button><button data-mode="show">Научить слову</button></div>
@@ -117,7 +131,7 @@
   <div class="block">
     <h2>Условия мира</h2>
     <label class="toggle"><span>Возобновлять запасы<small>Еда, вода и место для отдыха</small></span><input type="checkbox" id="renew"></label>
-    <label class="toggle"><span>Просьбы между существами<small>Маршруты по выученным словам</small></span><input type="checkbox" id="autoTalk"></label>
+    <label class="toggle"><span>Просьбы между существами<small>Помощь и маршруты по словам</small></span><input type="checkbox" id="autoTalk"></label>
     <div class="line"><span id="objectCount"></span><button class="minor" id="manageObjects">Предметы</button></div>
     <button id="reset" class="linkline danger">Новый мир<i data-icon="refresh"></i></button>
   </div>
@@ -132,7 +146,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 1.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 1.1 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -164,6 +178,7 @@
       <p>Следите за A и B. Касание существа открывает его профиль. Коснитесь предмета, чтобы узнать свойства или показать его одному из существ.</p>
       <p>Высокие значения голода, жажды и усталости означают, что скоро понадобится помощь. Когда запасы возобновляются, еда и вода появляются сами, пока на карте есть место.</p>
       <p>Один день длится 120 тактов. В обычном темпе это минута. На паузе можно двигаться по одному такту.</p>
+      <p>В разделе «Язык» → «Взаимопомощь» выберите, кто попросит принести еду или воду. При передаче запас исчезнет с карты, а в истории появится изменение голода или жажды.</p>
       <p>На вкладке «Язык» дайте имя предмету, затем попросите найти его. Два слова через пробел задают порядок посещения.</p>
     </div>
   </div>
@@ -171,7 +186,177 @@
 <div id="snack" role="status" hidden></div>
 <script>
 const types=[['Яблоко','🍎','food'],['Вода','💧','water'],['Кровать','🛏️','rest'],['Камень','🪨','explore'],['Зеркало','🪞','explore'],['Книга','📕','explore'],['Цветок','🌷','explore'],['Мяч','⚽','explore'],['Дерево','🌳','explore'],['Кристалл','💎','explore'],['Перо','🪶','explore'],['Ракушка','🐚','explore'],['Фонарь','🏮','explore'],['Кубик','🧊','explore'],['Колокол','🔔','explore'],['Гриб','🍄','explore'],['Ключ','🔑','explore'],['Часы','⌚','explore'],['Песок','🏖️','explore'],['Магнит','🧲','explore'],['Груша','🍐','food'],['Хлеб','🍞','food'],['Кокос','🥥','food'],['Чай','🍵','water'],['Подушка','🛋️','rest'],['Деревянный куб','🟫','explore'],['Металлический шар','⚙️','explore'],['Глина','🟤','explore'],['Стекло','🔍','explore'],['Губка','🧽','explore'],['Верёвка','🪢','explore'],['Бумага','📄','explore'],['Снег','❄️','explore'],['Тёплый камень','🪨','explore'],['Барабан','🥁','explore'],['Свисток','🎵','explore'],['Лист','🍃','explore'],['Янтарь','🟠','explore'],['Серебро','⚪','explore'],['Компас','🧭','explore']];const materialRows=[['органика',20,1,2],['вода',15,1,0],['ткань',20,8,1],['камень',18,5,8],['стекло',20,2,7],['бумага',20,1,2],['органика',20,1,1],['резина',20,1,3],['дерево',20,20,5],['кристалл',18,2,9],['органика',20,.1,1],['минерал',20,.2,6],['металл',25,2,6],['лёд',-5,1,3],['металл',20,2,7],['органика',20,.2,1],['металл',20,.1,7],['металл',20,.2,6],['песок',20,2,2],['металл',20,1,7],['органика',20,.2,2],['органика',20,.3,2],['органика',20,1,6],['вода',40,.3,0],['ткань',20,1,1],['дерево',20,1,5],['металл',20,3,8],['глина',20,1,2],['стекло',20,1,7],['пена',20,.1,1],['волокно',20,.3,2],['бумага',20,.1,1],['снег',-3,.5,1],['камень',40,2,8],['дерево',20,3,5],['металл',20,.1,6],['органика',20,.1,1],['смола',20,.2,3],['металл',20,1,6],['металл',20,.3,6]];const properties=materialRows.map(([material,temperature,mass,hardness],i)=>({material,temperature,mass,hardness,rarity:[9,37,38,39].includes(i)?'редкий':'обычный'}));function objectReward(i){const p=properties[i];return p.temperature<0?-12:i===7?15:p.temperature>=35?10:5}
-const $=id=>document.getElementById(id), fresh=()=>({x:180,y:140,hunger:20,thirst:20,fatigue:10,curiosity:60,objects:[],experience:{},log:[],tick:0});let s;function traits(){return {curiosity:0.7+Math.random()*.6,caution:0.7+Math.random()*.6}}function migrate(){s.traits=s.traits||traits();s.values=s.values||{};s.discoveries=s.discoveries||{};s.cooldowns=s.cooldowns||{};s.skills=s.skills||{};s.goal=s.goal||null;s.completedGoals=s.completedGoals||0}function second(){return {x:70,y:70,hunger:25,thirst:20,fatigue:15,curiosity:55,experience:{},values:{},discoveries:{},cooldowns:{},skills:{},goal:null,completedGoals:0,traits:traits(),trust:0,socialAt:0}}const emotionKeys=['fear','pleasure','frustration','attachment','loneliness'];function clampEmotion(v){return Math.max(0,Math.min(100,v))}const temperamentKeys=['sensitivity','sociability','risk','resilience'];function initTemperament(a){const old=a.temperament||{};a.temperament=Object.fromEntries(temperamentKeys.map(k=>[k,Number.isFinite(old[k])?Math.max(.5,Math.min(1.5,old[k])):.7+Math.random()*.6]))}function adapt(a,k,d){a.temperament[k]=Math.max(.5,Math.min(1.5,a.temperament[k]+d))}function initLearning(a){const old=a.learning||{};a.learning={};for(let i=0;i<types.length;i++){const v=old[i];if(v&&Number.isFinite(v.value)&&Number.isSafeInteger(v.count)&&v.count>0)a.learning[i]={value:Math.max(-100,Math.min(100,v.value)),count:Math.min(1000000,v.count)}}}function learn(a,i,reward){const v=a.learning[i]||{value:0,count:0};v.value+=.25*(Math.max(-100,Math.min(100,reward))-v.value);v.count=Math.min(1000000,v.count+1);a.learning[i]=v}function learnedBonus(a,i){const v=a.learning[i];return v?Math.max(-25,Math.min(25,v.value*.35)):0}function initRelationship(a){const old=a.relationship||{};a.relationship={helped:Number.isSafeInteger(old.helped)&&old.helped>=0?old.helped:0,received:Number.isSafeInteger(old.received)&&old.received>=0?old.received:0,conflicts:Number.isSafeInteger(old.conflicts)&&old.conflicts>=0?old.conflicts:0,lastHelp:Number.isSafeInteger(old.lastHelp)?old.lastHelp:-100,history:Array.isArray(old.history)?old.history.filter(e=>e&&Number.isSafeInteger(e.tick)&&['help','received','conflict','contact'].includes(e.kind)).slice(0,30).map(e=>({tick:e.tick,kind:e.kind})):[]}}function relationshipEvent(a,tick,kind){a.relationship.history.unshift({tick,kind});a.relationship.history=a.relationship.history.slice(0,30);recordPermanentEvent(a,tick,'social',socialMemoryLabel(kind));recordWorldview(a,kind,tick);if(kind==='contact'||kind==='help')recordMilestone(a,kind+':'+tick,tick)}function offerHelp(w,a,b,from,to){if(w.tick-a.relationship.lastHelp<40||a.trust<10||a.hunger>45||b.hunger<65||Math.hypot(a.x-b.x,a.y-b.y)>65)return false;const food=w.objects.find(o=>types[o.i][2]==='food'&&Math.hypot(a.x-o.x,a.y-o.y)<=12);if(!food)return false;food.x=b.x;food.y=b.y;a.relationship.lastHelp=w.tick;a.relationship.helped++;b.relationship.received++;relationshipEvent(a,w.tick,'help');relationshipEvent(b,w.tick,'received');b.trust=Math.min(100,b.trust+6);affect(a,'pleasure',4);rememberEpisode(b,w.tick,'social',from+' поделился едой');note(from+' предложил еду '+to);return true}
+const $=id=>document.getElementById(id), fresh=()=>({x:180,y:140,hunger:20,thirst:20,fatigue:10,curiosity:60,objects:[],experience:{},log:[],tick:0});let s;function traits(){return {curiosity:0.7+Math.random()*.6,caution:0.7+Math.random()*.6}}function migrate(){s.traits=s.traits||traits();s.values=s.values||{};s.discoveries=s.discoveries||{};s.cooldowns=s.cooldowns||{};s.skills=s.skills||{};s.goal=s.goal||null;s.completedGoals=s.completedGoals||0}function second(){return {x:70,y:70,hunger:25,thirst:20,fatigue:15,curiosity:55,experience:{},values:{},discoveries:{},cooldowns:{},skills:{},goal:null,completedGoals:0,traits:traits(),trust:0,socialAt:0}}const emotionKeys=['fear','pleasure','frustration','attachment','loneliness'];function clampEmotion(v){return Math.max(0,Math.min(100,v))}const temperamentKeys=['sensitivity','sociability','risk','resilience'];function initTemperament(a){const old=a.temperament||{};a.temperament=Object.fromEntries(temperamentKeys.map(k=>[k,Number.isFinite(old[k])?Math.max(.5,Math.min(1.5,old[k])):.7+Math.random()*.6]))}function adapt(a,k,d){a.temperament[k]=Math.max(.5,Math.min(1.5,a.temperament[k]+d))}function initLearning(a){const old=a.learning||{};a.learning={};for(let i=0;i<types.length;i++){const v=old[i];if(v&&Number.isFinite(v.value)&&Number.isSafeInteger(v.count)&&v.count>0)a.learning[i]={value:Math.max(-100,Math.min(100,v.value)),count:Math.min(1000000,v.count)}}}function learn(a,i,reward){const v=a.learning[i]||{value:0,count:0};v.value+=.25*(Math.max(-100,Math.min(100,reward))-v.value);v.count=Math.min(1000000,v.count+1);a.learning[i]=v}function learnedBonus(a,i){const v=a.learning[i];return v?Math.max(-25,Math.min(25,v.value*.35)):0}function initRelationship(a){const old=a.relationship||{};a.relationship={helped:Number.isSafeInteger(old.helped)&&old.helped>=0?old.helped:0,received:Number.isSafeInteger(old.received)&&old.received>=0?old.received:0,conflicts:Number.isSafeInteger(old.conflicts)&&old.conflicts>=0?old.conflicts:0,lastHelp:Number.isSafeInteger(old.lastHelp)?old.lastHelp:-100,history:Array.isArray(old.history)?old.history.filter(e=>e&&Number.isSafeInteger(e.tick)&&['help','received','conflict','contact'].includes(e.kind)).slice(0,30).map(e=>({tick:e.tick,kind:e.kind})):[]}}function relationshipEvent(a,tick,kind){a.relationship.history.unshift({tick,kind});a.relationship.history=a.relationship.history.slice(0,30);recordPermanentEvent(a,tick,'social',socialMemoryLabel(kind));recordWorldview(a,kind,tick);if(kind==='contact'||kind==='help')recordMilestone(a,kind+':'+tick,tick)}
+// Mutual aid is resolved by a transfer of one particular object at a meeting.
+// In memory we hold the real object, not a lookup by category. A save uses its exact coordinates.
+const aidObjects=new WeakMap(),aidWindow=64,aidLimit=24;
+const aidLabels={served:'Передано',cancel:'Отменено',gone:'Предмет исчез',timeout:'Время вышло',urgent:'Срочная потребность',busy:'Другое обязательство',changed:'Помощь больше не нужна'};
+const supplyKey=i=>types[i]?.[2]==='water'?'thirst':types[i]?.[2]==='food'?'hunger':null;
+const aidDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function aidEntry(w,x){
+  if(!validActor(x?.caller)||!validThing(x.i)||!supplyKey(x.i)||scienceTick(x.start,w.tick)===null)return null;
+  return {caller:x.caller,i:x.i,start:x.start,word:boundedWord(x.word),manual:x.manual===true};
+}
+function initAid(w){
+  const old=w.aid,v=w.aid={version:1,active:null,next:0,history:[]};
+  if(old?.version!==1)return;
+  v.next=Number.isSafeInteger(old.next)?Math.max(0,Math.min(w.tick+80,old.next)):0;
+  for(const x of Array.isArray(old.history)?old.history.slice(0,aidLimit):[]){
+    const e=aidEntry(w,x);
+    if(!e||scienceTick(x.tick,w.tick)===null||x.tick<e.start||!Object.prototype.hasOwnProperty.call(aidLabels,x.result))continue;
+    if(x.result==='served'){
+      if(!Number.isFinite(x.before)||x.before<=0||x.before>100||x.after!==Math.max(0,x.before-65)||x.tick-e.start>aidWindow)continue;
+      e.before=x.before;e.after=x.after;
+    }
+    v.history.push({...e,tick:x.tick,result:x.result});
+  }
+  const cur=old.active,c=aidEntry(w,cur);
+  if(!c||typeof cur.word!=='string'||cur.word!==c.word||(c.word&&!sharedWords(w).some(e=>e.word===c.word&&e.i===c.i))||w.tick-c.start>aidWindow||!['fetch','carry'].includes(cur.phase)||w.speech.journey||
+     (!c.manual&&!w.habitat.autoTalk))return;
+  const matches=w.objects.filter(o=>o.i===c.i&&o.x===cur.x&&o.y===cur.y);
+  if(matches.length!==1)return;
+  const o=matches[0],helper=projectAgent(w,otherPerson(c.caller));
+  if(cur.phase==='carry'&&aidDistance(helper,o)>0.001)return;
+  if(cur.phase==='fetch'&&aidDistance(helper,o)>180)return;
+  v.active={...c,phase:cur.phase,x:o.x,y:o.y};
+  aidObjects.set(v.active,o);
+}
+function aidResource(w){
+  const task=w.aid?.active,o=aidObjects.get(task);
+  return o&&w.objects.includes(o)&&o.i===task.i&&o.x===task.x&&o.y===task.y?o:null;
+}
+function aidObligation(w){
+  return !!(w.norms?.active||w.projects?.active?.agreement||w.speech?.journey);
+}
+function aidUrgency(w,caller,key){
+  const receiver=projectAgent(w,caller),helper=projectAgent(w,otherPerson(caller));
+  return Math.max(helper.hunger,helper.thirst,helper.fatigue)>=68||
+    Math.max(receiver.fatigue,receiver[key==='hunger'?'thirst':'hunger'])>=69||
+    receiver[key]>=85||safetyFocus(helper,w.objects);
+}
+function aidOption(w,caller,kind,manual=false){
+  if(!validActor(caller)||!['food','water'].includes(kind))return {error:'Нужна еда или вода'};
+  if(w.aid.active)return {error:'Просьба уже выполняется'};
+  if(aidObligation(w))return {error:'Сначала нужно завершить текущее дело'};
+  const helper=projectAgent(w,otherPerson(caller)),receiver=projectAgent(w,caller);
+  const key=kind==='water'?'thirst':'hunger';
+  if(receiver[key]<(manual?10:50))return {error:kind==='water'?'Жажда пока невелика':'Голод пока невелик'};
+  if(aidUrgency(w,caller,key))return {error:'Сейчас важнее срочная потребность'};
+  if(helper.trust< -15)return {error:'Недостаточно доверия'};
+  if(!manual&&(helper[key]>45||receiver[key]-helper[key]<14))return {error:'Обоим нужен запас'};
+  const all=w.objects.filter(o=>types[o.i][2]===kind);
+  if(!all.length)return {error:kind==='water'?'На карте нет воды':'На карте нет еды'};
+  const spoken=sharedWords(w);
+  const choices=all.map(o=>({o,word:spoken.find(e=>e.i===o.i)?.word||'',d:aidDistance(o,helper)}))
+    .sort((a,b)=>a.d-b.d);
+  // When a name is not yet shared, the requester must see and point to the object.
+  const distance=aidDistance(receiver,helper);
+  const visible=choices.filter(x=>x.d<=(manual?180:80)&&
+    (x.word?distance<=180:distance<=118&&aidDistance(receiver,x.o)<=(manual?180:145)));
+  if(!visible.length)return {error:'Подождите, пока существа и запас окажутся ближе'};
+  const choice=visible[0];
+  if(!manual&&Math.min(...all.map(o=>aidDistance(receiver,o)))<=choice.d+18)return {error:'Проще взять запас самостоятельно'};
+  return choice;
+}
+function requestAid(w,caller,kind,manual=false){
+  if(!manual&&(!w.habitat.autoTalk||w.tick<w.aid.next))return false;
+  const opt=aidOption(w,caller,kind,manual);
+  if(opt.error)return false;
+  const {o,word}=opt;
+  const t=w.aid.active={caller,i:o.i,start:w.tick,word,manual,phase:'fetch',x:o.x,y:o.y};
+  aidObjects.set(t,o);
+  projectSignal(w,caller,otherPerson(caller),'Прошу принести '+(word?'«'+word+'»':'по жесту')+' · '+types[o.i][0]);
+  return true;
+}
+function closeAid(w,result,before,after){
+  const v=w.aid,t=v.active;
+  if(!t||!Object.prototype.hasOwnProperty.call(aidLabels,result))return false;
+  if(result==='served'&&!(Number.isFinite(before)&&before>0&&before<=100&&after===Math.max(0,before-65)))return false;
+  const entry=aidEntry(w,t);
+  if(result==='served'){entry.before=before;entry.after=after}
+  v.history.unshift({...entry,tick:w.tick,result});v.history.length=Math.min(v.history.length,aidLimit);
+  v.active=null;v.next=w.tick+48;
+  note(otherPerson(t.caller)+' → '+t.caller+' · '+types[t.i][0]+' · '+aidLabels[result]+
+    (result==='served'?' · '+Math.round(before)+' → '+Math.round(after):''));
+  return true;
+}
+function aidBeforeStep(w){
+  const v=w.aid,t=v.active;
+  if(t){
+    if(!aidResource(w))return closeAid(w,'gone');
+    if(w.tick-t.start>aidWindow)return closeAid(w,'timeout');
+    if(!w.habitat.autoTalk&&!t.manual)return closeAid(w,'cancel');
+    if(aidObligation(w))return closeAid(w,'busy');
+    const key=supplyKey(t.i);
+    if(aidUrgency(w,t.caller,key))return closeAid(w,'urgent');
+    if(projectAgent(w,t.caller)[key]<10)return closeAid(w,'changed');
+    return;
+  }
+  if(!w.habitat.autoTalk||w.tick%4||w.tick<v.next||aidObligation(w))return;
+  const options=[];
+  for(const caller of projectPeople){
+    const a=projectAgent(w,caller);
+    if(a.hunger>=50)options.push({caller,kind:'food',need:a.hunger});
+    if(a.thirst>=50)options.push({caller,kind:'water',need:a.thirst});
+  }
+  for(const x of options.sort((a,b)=>b.need-a.need))if(requestAid(w,x.caller,x.kind))break;
+}
+function aidAction(w,a){
+  const t=w.aid?.active;if(!t)return false;
+  const o=aidResource(w);if(!o)return false;
+  const helper=projectAgent(w,otherPerson(t.caller)),receiver=projectAgent(w,t.caller);
+  if(a===helper){
+    if(t.phase==='fetch'){
+      moveToPlan(helper,o.x,o.y,0);
+      if(aidDistance(helper,o)<=5)t.phase='carry';
+    }else moveToPlan(helper,receiver.x,receiver.y,4);
+    if(t.phase==='carry'){
+      o.x=t.x=helper.x;o.y=t.y=helper.y;
+    }
+  }else if(a===receiver){
+    // The recipient comes to meet the carrier and does not spend a turn on a second task.
+    if(t.phase==='carry')moveToPlan(receiver,helper.x,helper.y,5);
+    else if(aidDistance(receiver,o)>14)moveToPlan(receiver,o.x,o.y,14);
+  }
+  return true;
+}
+function shareSupply(w,helper,receiver,o,from,to){
+  const index=w.objects.indexOf(o),key=supplyKey(o?.i);
+  if(!key||index<0||from===to||!validActor(from)||!validActor(to)||
+     helper!==projectAgent(w,from)||receiver!==projectAgent(w,to)||
+     !nearThing(helper,o,6)||!nearThing(receiver,o,8)||receiver[key]<10)return false;
+  const before=receiver[key],kind=types[o.i][2],item=types[o.i][0];
+  w.objects.splice(index,1);receiver[key]=Math.max(0,before-65);
+  const relief=before-receiver[key];
+  receiver.experience[o.i]=(receiver.experience[o.i]||0)+1;
+  learn(receiver,o.i,relief);rememberObject(receiver,o.i,relief,w.tick);
+  recordWorldview(receiver,'relief',w.tick,item);
+  if(relief>=25)recordMilestone(receiver,kind,w.tick);
+  emotionalExperience(receiver,o.i,kind);
+  helper.relationship.lastHelp=w.tick;helper.relationship.helped++;receiver.relationship.received++;
+  relationshipEvent(helper,w.tick,'help');relationshipEvent(receiver,w.tick,'received');
+  receiver.trust=Math.min(100,receiver.trust+6);affect(helper,'pleasure',4);
+  rememberEpisode(receiver,w.tick,'social',from+' помог · '+item);
+  rememberEpisode(helper,w.tick,'social','Передал '+to+' · '+item);
+  if(w.aid.active)closeAid(w,'served',before,receiver[key]);
+  else note(from+' передал '+to+' · '+item);
+  return true;
+}
+function aidAfterStep(w){
+  const t=w.aid.active;
+  if(!t||t.phase!=='carry')return;
+  const o=aidResource(w);if(!o)return closeAid(w,'gone');
+  const from=otherPerson(t.caller);
+  return shareSupply(w,projectAgent(w,from),projectAgent(w,t.caller),o,from,t.caller);
+}
+// An immediate offer is possible only if both creatures are already next to the food.
+function offerHelp(w,a,b,from,to){
+  if(w.aid.active||!w.habitat.autoTalk||aidObligation(w)||w.tick<w.aid.next||
+    w.tick-a.relationship.lastHelp<40||a.trust<10||a.hunger>45||b.hunger<65||
+    Math.max(a.fatigue,a.thirst)>=68||Math.max(b.fatigue,b.thirst)>=70)return false;
+  const food=w.objects.find(o=>types[o.i][2]==='food'&&nearThing(a,o,6)&&nearThing(b,o,8));
+  return !!food&&shareSupply(w,a,b,food,from,to);
+}
 const memoryKinds=['social','skill','goal','hypothesis','testimony'];
 const cleanMemoryText=x=>typeof x==='string'?x.replace(/[\r\n\t]+/g,' ').trim().slice(0,120):'';
 const memoryTick=v=>Number.isSafeInteger(v)&&v>=0?v:null;
@@ -204,7 +389,7 @@ function initLongMemory(a){
     for(const e of (a.relationship?.history||[]).slice(0,30).reverse())recordPermanentEvent(a,e.tick,'social',socialMemoryLabel(e.kind));
   }
 }
-function socialMemoryLabel(kind){return {help:'Поделился едой',received:'Получил помощь',conflict:'Конфликт из-за еды',contact:'Спокойный контакт'}[kind]||''}
+function socialMemoryLabel(kind){return {help:'Поделился запасом',received:'Получил помощь',conflict:'Конфликт из-за еды',contact:'Спокойный контакт'}[kind]||''}
 function recordPermanentEvent(a,tick,kind,text){
   const t=cleanMemoryText(text), n=memoryTick(tick);
   if(!t||!memoryKinds.includes(kind)||n===null)return;
@@ -1101,7 +1286,7 @@ function normBeforeStep(w){
     if(!decision.accept){closeNorm(w,'refused',decision.reason);return}
     c.accepted=w.tick;normStat(w,'agreed');return;
   }
-  if(w.tick<v.nextAt||w.tick-v.since<600)return;
+  if(w.aid?.active||w.tick<v.nextAt||w.tick-v.since<600)return;
   v.nextAt=w.tick+4;
   if([w,w.peer].some(a=>a.hunger<38||a.hunger>=68||urgentNeed(a,w.objects))||Math.hypot(w.x-w.peer.x,w.y-w.peer.y)>85)return;
   const food=w.objects.filter(o=>types[o.i][2]==='food');
@@ -1269,7 +1454,7 @@ function teachWord(w,who,i,raw){
 }
 function askWords(w,from,to,words){
   const v=w.speech;
-  if(!validActor(to)||!(from==='user'||from===otherPerson(to))||!validPhrase(words)||v.journey)return false;
+  if(!validActor(to)||!(from==='user'||from===otherPerson(to))||!validPhrase(words)||v.journey||w.aid?.active)return false;
   if(from!=='user'&&!nearThing(w,w.peer,118))return false;
   const listener=projectAgent(w,to);
   const path=words.map(word=>interpretWord(listener,word)?.i??null);
@@ -1319,7 +1504,7 @@ function speechTick(w){
   };
   const focus=scene.slice().sort((x,y)=>rank(x)-rank(y))[0];
   namingGame(w,who,focus.i);
-  if(!w.habitat?.autoTalk||v.journey||w.tick<v.cooldown||w.norms.active||w.projects.active?.agreement)return;
+  if(!w.habitat?.autoTalk||w.aid?.active||v.journey||w.tick<v.cooldown||w.norms.active||w.projects.active?.agreement)return;
   const listener=projectAgent(w,to);
   if(listener.planning.active||Math.max(listener.thirst,listener.hunger,listener.fatigue)>58)return;
   const choices=a.lexicon.items.filter(e=>e.hits&&interpretWord(a,e.word)===e&&
@@ -1496,7 +1681,7 @@ function finishJointProject(w){
 }
 function projectTick(w){
   const v=w.projects,p=v.active;
-  if(!p){if(w.tick%24===0)proposeProject(w);return}
+  if(!p){if(!w.aid?.active&&w.tick%24===0)proposeProject(w);return}
   if(p.accepted===null){
     if(w.tick-p.offered>60){archiveProject(w,'expired','Ответ не получен');return}
     if(w.tick<=p.offered||Math.hypot(w.x-w.peer.x,w.y-w.peer.y)>85)return;
@@ -2062,7 +2247,7 @@ function experiment(){
   s.values[r.a]=(s.values[r.a]||0)+r.reward*.3;s.values[r.b]=(s.values[r.b]||0)+r.reward*.3;
   recordWorldview(s,'skill',s.tick,r.name);rememberEpisode(s,s.tick,'skill',r.name);note('Новый навык: '+r.name+' — '+r.effect);return true;
 }
-function rememberEpisode(a,tick,kind,text){a.episodes.unshift({tick,kind,text});a.episodes=a.episodes.slice(0,60);recordPermanentEvent(a,tick,kind,text)}function recall(a){const need=a.thirst>=a.hunger&&a.thirst>=a.fatigue?'water':a.hunger>=a.fatigue?'food':'rest';return a.episodes.map((e,i)=>({e,score:(e.kind===need?100:0)+(e.kind==='skill'?30:0)-i})).sort((a,b)=>b.score-a.score).slice(0,4).map(x=>x.e.text)}function agentStep(other,world=s.peer?s:other){for(const [k,v] of [['hunger',.35],['thirst',.5],['fatigue',.25],['curiosity',.4]])s[k]=Math.min(100,s[k]+v);emotionalTick(s);const urgent=urgentNeed(s,s.objects),norm=normDirective(world,s,urgent);if(!norm?.target&&spokenAction(world,s,urgent)){aspirationUrgency(s,null,s.tick);expireSuggestion(s,s.tick);target=null;return}if(!norm?.target&&projectAction(world,s,other,urgent)){aspirationUrgency(s,null,s.tick);expireSuggestion(s,s.tick);target=null;return}updatePlanner(s,other,urgent);if(!norm?.target&&!urgent&&directPlanAction(s,other)){target=null;return}const focus=!urgent&&!s.planning.active?safetyFocus(s,s.objects):null;if(focus&&target&&types[target.i][2]!==focus)target=null;if(!norm?.target&&!urgent&&!s.planning.active&&!focus&&other&&socialMove(s,other)){target=null;return}const ordinaryPlan=!urgent?plannedTarget(s):null;const planned=norm?.target||(ordinaryPlan===norm?.avoid?null:ordinaryPlan);const hold=!urgent&&!planned&&(!!s.planning.active||!!s.planning.neural.suggestion);const score=o=>{if(o===norm?.avoid)return -1000;let k=types[o.i][2],n=s.experience[o.i]||0;if(urgent)return k===urgent?1000-Math.hypot(o.x-s.x,o.y-s.y): -1000;if((hold&&k==='explore')||(s.cooldowns[o.i]||0)>s.tick)return -1000;return (k==='food'?s.hunger:k==='water'?s.thirst:k==='rest'?s.fatigue:s.curiosity*s.traits.curiosity/(1+n*.3)+(s.values[o.i]||0)*s.traits.caution)-Math.hypot(o.x-s.x,o.y-s.y)*.08+learnedBonus(s,o.i)+(k==='explore'?memoryBias(s,o.i):0)+(k==='explore'?(s.emotionalMemory[o.i]||0)*(1+s.emotions.fear/100)-s.emotions.fear*.15/s.temperament.risk-s.emotions.frustration*.1:0)+(s.ai?.until>=s.tick&&Math.max(s.hunger,s.thirst,s.fatigue)<70&&s.ai.choice.toLowerCase()===k?25:0)+(k==='food'&&s.heard?.food?.until>=s.tick&&Math.hypot(o.x-s.heard.food.x,o.y-s.heard.food.y)<10?20:0)+(s.heard?.['knowledge:'+o.i]&&!s.experience[o.i]?10:0)+(focus===k?25:0)};if(planned){target=planned}else if(!target||!s.objects.includes(target)||score(target)<8||s.tick%10===0){target=s.objects.slice().sort((a,b)=>score(b)-score(a))[0];if(target&&score(target)<8)target=null}if(target){let dx=target.x-s.x,dy=target.y-s.y,d=Math.hypot(dx,dy);if(d>6){s.x+=dx/d*5;s.y+=dy/d*5}else{let k=types[target.i][2];const before=s.hunger+s.thirst+s.fatigue;const novelty=!s.experience[target.i];s.experience[target.i]=(s.experience[target.i]||0)+1;if(k==='food'||k==='water'){const beforeHunger=s.hunger;s[k==='food'?'hunger':'thirst']=Math.max(0,s[k==='food'?'hunger':'thirst']-65);s.objects.splice(s.objects.indexOf(target),1);if(k==='food')normFoodConsumed(world,s,target,beforeHunger,s.hunger)}else if(k==='rest')s.fatigue=Math.max(0,s.fatigue-65);else {s.curiosity=Math.max(0,s.curiosity-35);const reward=objectReward(target.i);s.values[target.i]=.7*(s.values[target.i]||0)+.3*reward;s.traits.curiosity=Math.max(.5,Math.min(1.5,s.traits.curiosity+reward*.001));s.traits.caution=Math.max(.5,Math.min(1.5,s.traits.caution-reward*.001));s.cooldowns[target.i]=s.tick+20;observeScience(s,target.i,s.tick);const discoveries={3:'Твёрдость камня',4:'Отражение',5:'Символы',7:'Качение',13:'Холод',19:'Магнетизм'};if(discoveries[target.i]&&!s.discoveries[target.i]){s.discoveries[target.i]=discoveries[target.i];note('Открытие: '+discoveries[target.i])}if(reward<0)note('Неприятный опыт: холод');}const outcome=k==='explore'?objectReward(target.i):before-s.hunger-s.thirst-s.fatigue;learn(s,target.i,outcome+(k==='explore'&&novelty?8:0));rememberObject(s,target.i,outcome,s.tick);if(k==='explore'){recordWorldview(s,outcome<0?'danger':novelty?'novelty':'repeat',s.tick,types[target.i][0]);if(novelty)recordMilestone(s,'discover:'+target.i,s.tick)}else if(outcome>0){recordWorldview(s,'relief',s.tick,types[target.i][0]);if(outcome>=25)recordMilestone(s,k,s.tick)}emotionalExperience(s,target.i,k);rememberEpisode(s,s.tick,k,types[target.i][0]+'; '+(k==='food'?'голод '+Math.round(s.hunger):k==='water'?'жажда '+Math.round(s.thirst):k==='rest'?'усталость '+Math.round(s.fatigue):'исследование'));note((k==='food'?'Съел ':k==='water'?'Выпил ':k==='rest'?'Отдохнул: ':'Исследовал: ')+types[target.i][0]);target=null;if(s.planning.active&&planDone(s,s.planning.active))finishPlan(s,'completed','Подтверждено действием')}}else{s.x=Math.max(15,Math.min(345,s.x+(Math.random()-.5)*8));s.y=Math.max(15,Math.min(265,s.y+(Math.random()-.5)*8))} }function communicate(w,p){if(w.tick%24!==0||Math.hypot(w.x-p.x,w.y-p.y)>65)return;const pairs=[[w,p,'A','B'],[p,w,'B','A']];for(const [a,b,from,to] of pairs){if(b.trust< -20)continue;let msg=null;const unknown=Object.keys(a.discoveries).find(k=>!b.discoveries[k]&&!b.heard['knowledge:'+k]);const food=w.objects.find(o=>types[o.i][2]==='food'&&Math.hypot(a.x-o.x,a.y-o.y)<80);if(a.values[13]<0&&!b.heard.cold){b.heard.cold=true;b.values[13]=Math.min(b.values[13]||0,-3);msg='Предупреждение: холод'}else if(unknown!==undefined){b.heard['knowledge:'+unknown]=a.discoveries[unknown];msg='Знание: '+a.discoveries[unknown]}else if(food&&b.hunger>40){b.heard.food={x:food.x,y:food.y,until:w.tick+40};msg='Еда поблизости'}else if(a.trust>=15){msg='Приглашение к контакту';b.trust=Math.min(100,b.trust+1)}if(msg){rememberEpisode(b,w.tick,'social',from+': '+msg);w.signals.unshift({from,to,text:msg,tick:w.tick});w.signals=w.signals.slice(0,30);note(from+' → '+to+': '+msg)}}}function urgentNeed(a,objects){const available=new Set(objects.map(o=>types[o.i][2]));return [['water',a.thirst],['food',a.hunger],['rest',a.fatigue]].filter(([k,v])=>v>=70&&available.has(k)).sort((a,b)=>b[1]-a[1])[0]?.[0]||null}function audit(t){s.audit.unshift('Такт '+s.tick+': '+t);s.audit=s.audit.slice(0,40)}
+function rememberEpisode(a,tick,kind,text){a.episodes.unshift({tick,kind,text});a.episodes=a.episodes.slice(0,60);recordPermanentEvent(a,tick,kind,text)}function recall(a){const need=a.thirst>=a.hunger&&a.thirst>=a.fatigue?'water':a.hunger>=a.fatigue?'food':'rest';return a.episodes.map((e,i)=>({e,score:(e.kind===need?100:0)+(e.kind==='skill'?30:0)-i})).sort((a,b)=>b.score-a.score).slice(0,4).map(x=>x.e.text)}function agentStep(other,world=s.peer?s:other){for(const [k,v] of [['hunger',.35],['thirst',.5],['fatigue',.25],['curiosity',.4]])s[k]=Math.min(100,s[k]+v);emotionalTick(s);const urgent=urgentNeed(s,s.objects),norm=normDirective(world,s,urgent);if(!norm?.target&&(aidAction(world,s)||spokenAction(world,s,urgent))){aspirationUrgency(s,null,s.tick);expireSuggestion(s,s.tick);target=null;return}if(!norm?.target&&projectAction(world,s,other,urgent)){aspirationUrgency(s,null,s.tick);expireSuggestion(s,s.tick);target=null;return}updatePlanner(s,other,urgent);if(!norm?.target&&!urgent&&directPlanAction(s,other)){target=null;return}const focus=!urgent&&!s.planning.active?safetyFocus(s,s.objects):null;if(focus&&target&&types[target.i][2]!==focus)target=null;if(!norm?.target&&!urgent&&!s.planning.active&&!focus&&other&&socialMove(s,other)){target=null;return}const ordinaryPlan=!urgent?plannedTarget(s):null;const planned=norm?.target||(ordinaryPlan===norm?.avoid?null:ordinaryPlan);const hold=!urgent&&!planned&&(!!s.planning.active||!!s.planning.neural.suggestion);const score=o=>{if(o===norm?.avoid)return -1000;let k=types[o.i][2],n=s.experience[o.i]||0;if(urgent)return k===urgent?1000-Math.hypot(o.x-s.x,o.y-s.y): -1000;if((hold&&k==='explore')||(s.cooldowns[o.i]||0)>s.tick)return -1000;return (k==='food'?s.hunger:k==='water'?s.thirst:k==='rest'?s.fatigue:s.curiosity*s.traits.curiosity/(1+n*.3)+(s.values[o.i]||0)*s.traits.caution)-Math.hypot(o.x-s.x,o.y-s.y)*.08+learnedBonus(s,o.i)+(k==='explore'?memoryBias(s,o.i):0)+(k==='explore'?(s.emotionalMemory[o.i]||0)*(1+s.emotions.fear/100)-s.emotions.fear*.15/s.temperament.risk-s.emotions.frustration*.1:0)+(s.ai?.until>=s.tick&&Math.max(s.hunger,s.thirst,s.fatigue)<70&&s.ai.choice.toLowerCase()===k?25:0)+(k==='food'&&s.heard?.food?.until>=s.tick&&Math.hypot(o.x-s.heard.food.x,o.y-s.heard.food.y)<10?20:0)+(s.heard?.['knowledge:'+o.i]&&!s.experience[o.i]?10:0)+(focus===k?25:0)};if(planned){target=planned}else if(!target||!s.objects.includes(target)||score(target)<8||s.tick%10===0){target=s.objects.slice().sort((a,b)=>score(b)-score(a))[0];if(target&&score(target)<8)target=null}if(target){let dx=target.x-s.x,dy=target.y-s.y,d=Math.hypot(dx,dy);if(d>6){s.x+=dx/d*5;s.y+=dy/d*5}else{let k=types[target.i][2];const before=s.hunger+s.thirst+s.fatigue;const novelty=!s.experience[target.i];s.experience[target.i]=(s.experience[target.i]||0)+1;if(k==='food'||k==='water'){const beforeHunger=s.hunger;s[k==='food'?'hunger':'thirst']=Math.max(0,s[k==='food'?'hunger':'thirst']-65);s.objects.splice(s.objects.indexOf(target),1);if(k==='food')normFoodConsumed(world,s,target,beforeHunger,s.hunger)}else if(k==='rest')s.fatigue=Math.max(0,s.fatigue-65);else {s.curiosity=Math.max(0,s.curiosity-35);const reward=objectReward(target.i);s.values[target.i]=.7*(s.values[target.i]||0)+.3*reward;s.traits.curiosity=Math.max(.5,Math.min(1.5,s.traits.curiosity+reward*.001));s.traits.caution=Math.max(.5,Math.min(1.5,s.traits.caution-reward*.001));s.cooldowns[target.i]=s.tick+20;observeScience(s,target.i,s.tick);const discoveries={3:'Твёрдость камня',4:'Отражение',5:'Символы',7:'Качение',13:'Холод',19:'Магнетизм'};if(discoveries[target.i]&&!s.discoveries[target.i]){s.discoveries[target.i]=discoveries[target.i];note('Открытие: '+discoveries[target.i])}if(reward<0)note('Неприятный опыт: холод');}const outcome=k==='explore'?objectReward(target.i):before-s.hunger-s.thirst-s.fatigue;learn(s,target.i,outcome+(k==='explore'&&novelty?8:0));rememberObject(s,target.i,outcome,s.tick);if(k==='explore'){recordWorldview(s,outcome<0?'danger':novelty?'novelty':'repeat',s.tick,types[target.i][0]);if(novelty)recordMilestone(s,'discover:'+target.i,s.tick)}else if(outcome>0){recordWorldview(s,'relief',s.tick,types[target.i][0]);if(outcome>=25)recordMilestone(s,k,s.tick)}emotionalExperience(s,target.i,k);rememberEpisode(s,s.tick,k,types[target.i][0]+'; '+(k==='food'?'голод '+Math.round(s.hunger):k==='water'?'жажда '+Math.round(s.thirst):k==='rest'?'усталость '+Math.round(s.fatigue):'исследование'));note((k==='food'?'Съел ':k==='water'?'Выпил ':k==='rest'?'Отдохнул: ':'Исследовал: ')+types[target.i][0]);target=null;if(s.planning.active&&planDone(s,s.planning.active))finishPlan(s,'completed','Подтверждено действием')}}else{s.x=Math.max(15,Math.min(345,s.x+(Math.random()-.5)*8));s.y=Math.max(15,Math.min(265,s.y+(Math.random()-.5)*8))} }function communicate(w,p){if(w.tick%24!==0||Math.hypot(w.x-p.x,w.y-p.y)>65)return;const pairs=[[w,p,'A','B'],[p,w,'B','A']];for(const [a,b,from,to] of pairs){if(b.trust< -20)continue;let msg=null;const unknown=Object.keys(a.discoveries).find(k=>!b.discoveries[k]&&!b.heard['knowledge:'+k]);const food=w.objects.find(o=>types[o.i][2]==='food'&&Math.hypot(a.x-o.x,a.y-o.y)<80);if(a.values[13]<0&&!b.heard.cold){b.heard.cold=true;b.values[13]=Math.min(b.values[13]||0,-3);msg='Предупреждение: холод'}else if(unknown!==undefined){b.heard['knowledge:'+unknown]=a.discoveries[unknown];msg='Знание: '+a.discoveries[unknown]}else if(food&&b.hunger>40){b.heard.food={x:food.x,y:food.y,until:w.tick+40};msg='Еда поблизости'}else if(a.trust>=15){msg='Приглашение к контакту';b.trust=Math.min(100,b.trust+1)}if(msg){rememberEpisode(b,w.tick,'social',from+': '+msg);w.signals.unshift({from,to,text:msg,tick:w.tick});w.signals=w.signals.slice(0,30);note(from+' → '+to+': '+msg)}}}function urgentNeed(a,objects){const available=new Set(objects.map(o=>types[o.i][2]));return [['water',a.thirst],['food',a.hunger],['rest',a.fatigue]].filter(([k,v])=>v>=70&&available.has(k)).sort((a,b)=>b[1]-a[1])[0]?.[0]||null}function audit(t){s.audit.unshift('Такт '+s.tick+': '+t);s.audit=s.audit.slice(0,40)}
 function takePending(id,mode){
   if(!aiPending||aiPending.id!==id||aiPending.mode!==mode)return null;
   const pending=aiPending;aiPending=null;
@@ -2130,7 +2315,7 @@ function requestAI(){
     }
   }catch(e){aiPending=null;}
 }
-function step(force=false){if(paused&&!force)return;const world=s;world.tick++;refillHabitat(world);normBeforeStep(world);agentStep(world.peer,world);const firstTarget=target;const p=world.peer;p.objects=world.objects;p.log=world.log;p.tick=world.tick;s=p;target=peerTarget;try{agentStep(world,world);peerTarget=target;world.log=p.log}finally{delete p.objects;delete p.log;delete p.tick;s=world;target=firstTarget}for(const a of [world,p]){const near=Math.hypot(world.x-p.x,world.y-p.y)<65;affect(a,'loneliness',near?-.6:.25);if(!near)affect(a,'attachment',-.015)}if(world.tick-world.socialAt>=20&&Math.hypot(world.x-p.x,world.y-p.y)<35){world.socialAt=world.tick;const scarce=world.objects.filter(o=>types[o.i][2]==='food').length<2&&world.hunger>65&&p.hunger>65;const delta=scarce?-5:3;for(const a of [world,p]){relationshipEvent(a,world.tick,scarce?'conflict':'contact');if(scarce)a.relationship.conflicts++}for(const a of [world,p]){affect(a,'attachment',scarce?-3:4);adapt(a,'sociability',scarce?-.008:.004);affect(a,scarce?'frustration':'pleasure',5)}world.trust=Math.max(-100,Math.min(100,world.trust+delta));p.trust=Math.max(-100,Math.min(100,p.trust+delta));note(scarce?'A и B: напряжение из-за нехватки еды':'A и B: спокойный социальный контакт')}offerHelp(world,world,p,'A','B');offerHelp(world,p,world,'B','A');communicate(world,p);scienceCommunicate(world,p);projectTick(world);normAfterStep(world);speechTick(world);recordDay(world);requestAI();draw(true)}
+function step(force=false){if(paused&&!force)return;const world=s;world.tick++;refillHabitat(world);normBeforeStep(world);aidBeforeStep(world);agentStep(world.peer,world);const firstTarget=target;const p=world.peer;p.objects=world.objects;p.log=world.log;p.tick=world.tick;s=p;target=peerTarget;try{agentStep(world,world);peerTarget=target;world.log=p.log}finally{delete p.objects;delete p.log;delete p.tick;s=world;target=firstTarget}for(const a of [world,p]){const near=Math.hypot(world.x-p.x,world.y-p.y)<65;affect(a,'loneliness',near?-.6:.25);if(!near)affect(a,'attachment',-.015)}if(world.tick-world.socialAt>=20&&Math.hypot(world.x-p.x,world.y-p.y)<35){world.socialAt=world.tick;const scarce=world.objects.filter(o=>types[o.i][2]==='food').length<2&&world.hunger>65&&p.hunger>65;const delta=scarce?-5:3;for(const a of [world,p]){relationshipEvent(a,world.tick,scarce?'conflict':'contact');if(scarce)a.relationship.conflicts++}for(const a of [world,p]){affect(a,'attachment',scarce?-3:4);adapt(a,'sociability',scarce?-.008:.004);affect(a,scarce?'frustration':'pleasure',5)}world.trust=Math.max(-100,Math.min(100,world.trust+delta));p.trust=Math.max(-100,Math.min(100,p.trust+delta));note(scarce?'A и B: напряжение из-за нехватки еды':'A и B: спокойный социальный контакт')}aidAfterStep(world);offerHelp(world,world,p,'A','B');offerHelp(world,p,world,'B','A');communicate(world,p);scienceCommunicate(world,p);projectTick(world);normAfterStep(world);speechTick(world);recordDay(world);requestAI();draw(true)}
 function validAgent(a){const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);return obj(a)&&['x','y','hunger','thirst','fatigue','curiosity','trust','completedGoals'].every(k=>Number.isFinite(a[k]))&&a.x>=0&&a.x<=360&&a.y>=0&&a.y<=280&&['hunger','thirst','fatigue','curiosity'].every(k=>a[k]>=0&&a[k]<=100)&&['experience','values','discoveries','cooldowns','skills','heard','traits'].every(k=>obj(a[k]))&&Number.isFinite(a.traits.curiosity)&&Number.isFinite(a.traits.caution)&&Array.isArray(a.episodes)&&a.episodes.length<=60&&a.episodes.every(e=>obj(e)&&typeof e.text==='string'&&typeof e.kind==='string'&&Number.isFinite(e.tick))&&(!a.goal||(obj(a.goal)&&typeof a.goal.name==='string'&&Number.isInteger(a.goal.a)&&Number.isInteger(a.goal.b)))&&(!a.ai||(obj(a.ai)&&['FOOD','WATER','REST','EXPLORE'].includes(a.ai.choice)&&Number.isFinite(a.ai.until)))}
 // The UI creates a populated habitat only on first launch or explicit reset.
 // Upgrading keeps the map and its object positions intact.
@@ -2145,6 +2330,7 @@ function personName(raw,role){
 function initHabitat(w){
   const old=w.habitat?.version===1?w.habitat:{};
   w.habitat={version:1,renew:old.renew===true,autoTalk:old.autoTalk!==false,refills:planNumber(old.refills),days:[]};
+  initAid(w);
   for(const who of projectPeople){
     const a=projectAgent(w,who);a.name=personName(a.name,who);
     if(!Object.prototype.hasOwnProperty.call(inclinations,a.inclination))a.inclination='free';

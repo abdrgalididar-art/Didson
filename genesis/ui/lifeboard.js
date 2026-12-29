@@ -11,7 +11,7 @@ function snapshot(w,status,founders=[]){
   const gen=p.members.length?Math.max(...p.members.map(x=>x.generation)):0;
   const birth=conditions[status.state]+' · поколение '+gen+' · родилось '+p.births+(p.culture?' · слов '+p.culture.coined+' · наследовано '+p.culture.inherited:'');
   const stock='Фонд: '+e.stock.food.length+' еды / '+e.stock.water.length+' воды · помощь '+e.received+(p.social?' · споров '+p.social.contests+' · соглашений '+p.social.agreements:'');
-  const work='Сырьё '+prod.delivered+' · собрано '+prod.made+' · ремонт построек '+c.maintained+(p.adaptation?' · изучено '+p.adaptation.covered.length+'/24 участков · смены стратегии '+p.adaptation.stats.switches:'')+(p.invention?' · опытов потомков '+p.invention.completed+' · ошибок '+p.invention.incorrect+' · улучшений '+p.invention.improved:'');
+  const work='Сырьё '+(prod.delivered+(life.technology?.delivered||0))+' · собрано '+(prod.made+(life.technology?.made||0))+' · ремонт построек '+c.maintained+(p.adaptation?' · изучено '+p.adaptation.covered.length+'/24 участков · смены стратегии '+p.adaptation.stats.switches:'')+(p.invention?' · опытов потомков '+p.invention.completed+' · ошибок '+p.invention.incorrect+' · улучшений '+p.invention.improved:'');
   const kids=p.members.map(x=>x.id+' '+action[x.goal]);
   const tasks=[...founders.map(x=>x.id+' '+x.task),...kids].join(' · ');
   const events=[];
@@ -19,6 +19,8 @@ function snapshot(w,status,founders=[]){
   for(const x of p.history)add(x.tick,x.kind==='birth'?x.id+' родился от '+x.parent:x.id+' завершил жизнь');
   for(const x of c.log)add(x.tick,({propose:'Предложили построить ',build:'Построили ',repair:'Восстановили ',cancel:'Отложили строительство '})[x.kind]+sites[x.site]);
   for(const x of e.log)add(x.tick,({store:x.actor+' принёс '+resource[x.resource],take:x.actor+' получил '+resource[x.resource],teach:x.actor+' учится у '+x.source,loss:x.actor+' потерял груз'})[x.kind]);
+  for(const x of life.foodSystem?.log||[]){const labels={plant:'посадил яблоню',water:'полил яблоню',harvest:'собрал яблоко с дерева',cook:'приготовил '+(x.recipe==='pie'?'яблочный пирог':'тушёное яблоко'),'source-fruit':'собрал плод в роще','source-water':'набрал воду в роднике'};if(labels[x.kind])add(x.tick,x.actor+' '+labels[x.kind]);}
+  for(const x of life.technology?.tools||[])add(x.tick,x.creator+' собрал '+root.GenesisTechnology.labels[x.kind]);
   for(const x of w.craftTools)add(x.tick,x.creator+' собрал инструмент');
   for(const x of w.craftUses||[])add(x.tick,x.actor+(x.improved?' успешно применил инструмент':' испытал инструмент'));
   const seen=new Set(),latest=events.sort((a,b)=>b.tick-a.tick).filter(x=>{const k=x.tick+'|'+x.label;if(seen.has(k))return false;seen.add(k);return true}).slice(0,8);

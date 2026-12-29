@@ -29,6 +29,7 @@ function restore(old,tick){
   if(root.GenesisSociety)p.social=root.GenesisSociety.restore(old?.social,tick,p.members);
   if(root.GenesisCulture)p.culture=root.GenesisCulture.restore(old?.culture,tick,p.members);
   if(root.GenesisAdaptation)p.adaptation=root.GenesisAdaptation.restore(old?.adaptation,tick,p.members);
+  if(root.GenesisVocations)p.vocations=root.GenesisVocations.restore(old?.vocations,tick,p.members);
   return p;
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -76,6 +77,9 @@ function tick(w){
     c.hunger=clamp(c.hunger+.12,0,100);c.thirst=clamp(c.thirst+.18,0,100);c.fatigue=clamp(c.fatigue+.10,0,100);
     if(Math.max(c.hunger,c.thirst,c.fatigue)>=93)c.health=Math.max(0,c.health-.22);
     else if(Math.max(c.hunger,c.thirst,c.fatigue)<45)c.health=Math.min(100,c.health+.1);
+    if(w.life.technology?.job?.actor===c.id&&Math.max(c.hunger,c.thirst,c.fatigue)<48&&root.techAction?.(w,c,c.id))continue;
+    if(root.GenesisFood?.action(w,c,c.id,walk))continue;
+    if(root.techRest?.(w,c,c.id))continue;
     if(p.adaptation&&Math.max(c.hunger,c.thirst,c.fatigue)>=38&&root.GenesisAdaptation.action(w,p,c,walk))continue;
     if(p.culture&&!p.invention?.jobs[c.id]&&root.GenesisCulture.action(w,p,c,walk))continue;
     if(p.invention&&root.GenesisInvention.action(w,p,c,walk))continue;

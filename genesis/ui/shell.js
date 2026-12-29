@@ -153,11 +153,13 @@
   });
   $('aidMap').onclick=()=>{if(paused){paused=false;clock()}go('home')};
   $('cancelAid').onclick=()=>{if(closeAid(s,'cancel')){draw();notify('Просьба отменена')}};
+  function vocationLabel(role){return ({cooking:'кулинар',gardening:'садовод',crafting:'мастер',research:'исследователь',hauling:'сборщик и переносчик',building:'строитель'})[role]||'ищет своё дело';}
+  function vocationLines(p,id){const v=GenesisVocations.profile(p,id);return v?['Опыт и специализация: '+vocationLabel(v.role),'Практика: '+Object.entries(v.skills).filter(([,x])=>x.experience>0).map(([k,x])=>vocationLabel(k)+' '+x.experience).join(' · ')+' · смен роли '+v.changes]:[];}
   function home(){
     thoughts.dialogue.home();town.home();chronicle.home();observer.home();
     const pop=s.life.population;
     text('residentCount',2+pop.members.length);
-    text('toolCount',s.craftTools.length);
+    text('toolCount',s.craftTools.length+(s.life.technology?.tools.length||0));
     text('buildingCount',pop.civic.buildings.length);
     const live=GenesisLifeBoard.snapshot(s,GenesisPopulation.birthStatus(s,pop),projectPeople.map(id=>({id,task:lifeTask(s,id)||townJobText(s,id)||planLabel(agent(id).planning.active)})));
     text('lifeClock','День '+day(s.tick)+' · '+s.tick+' тактов');
@@ -165,6 +167,9 @@
     text('lifeStock',live.stock);
     text('lifeWork',live.work);
     text('lifeTasks',live.tasks);
+    const tech=s.life.technology,food=s.life.foodSystem;
+    const roles=['A','B',...pop.members.map(c=>c.id)].map(id=>id+' · '+vocationLabel(GenesisVocations.profile(pop,id)?.role));
+    text('vocationsReport',roles.join('\n')+'\nИзобретения: '+(tech?.tools.map(t=>GenesisTechnology.labels[t.kind]+' ('+t.uses+' исп.)').join(', ')||'пока нет')+'\nДеревья: '+(food?.trees.length||0)+' · созревшие: '+(food?.trees.filter(t=>t.ripe).length||0)+' · готовится: '+(food?.pots.length||0)+'\nСобрано яблок в роще '+(food?.stats.sourceFruit||0)+' · воды в роднике '+(food?.stats.sourceWater||0)+' · урожай '+(food?.stats.harvest||0)+' · приготовлено '+(food?.stats.cook||0)+'\nДоставка — перенос существующего предмета; нажмите на изделие или предмет, чтобы увидеть материалы и происхождение.');
     text('lifeLatest',live.events[0]?.label||'Пока нет событий');
     const workshop=workshopStatus(s);text('workshopHeadline',' · '+workshop.headline);text('workshopDiagnostic',workshop.detail);
     const list=$('lifeEvents'),key=JSON.stringify(live.events);
@@ -208,7 +213,7 @@
       b.onclick=()=>{
         const p=availablePosition(s);
         if(!placeObject(s,i,p.x,p.y)){notify('На поляне нет свободного места для подарка');return}
-        lifeObjectKeys(s);
+        lifeObjectKeys(s);GenesisFood.ensureIds(s);GenesisProvenance.gift(s,s.objects.at(-1));
         note('На поляне появился подарок · '+label);
         closeSheet();draw();notify('Добавлено · '+label);
       };
@@ -220,7 +225,7 @@
   // Snapshot all nearby entries in one sheet. Native alerts block the clock in WebView.
   window.inspectColony=(selected=null)=>{
     const p=s.life.population,box=$('inspectSheet');
-    const things=[s,s.peer,...p.members,...s.craftTools,...p.civic.buildings];
+    const things=[s,s.peer,...p.members,...s.craftTools,...(s.life.technology?.tools||[]),...p.civic.buildings];
     const rows=selected||things, pct=n=>Math.round(n*100)+'%';
     const actions={food:'ищет еду',water:'ищет воду',rest:'отдыхает',explore:'исследует',gather:'собирает припасы'};
     box.replaceChildren(el('p','День '+day(s.tick)+' · такт '+s.tick+' · на момент открытия','muted'));
@@ -235,10 +240,11 @@
         entry(display(id),'Основатель',[
           lifeTask(s,id)||townJobText(s,id)||planLabel(x.planning.active),
           'Голод '+Math.round(x.hunger)+' · Жажда '+Math.round(x.thirst)+' · Усталость '+Math.round(x.fatigue),
-          'Доставлено еды '+work.food+' · воды '+work.water+' · ремонтов '+work.repair]);
+          'Доставлено еды '+work.food+' · воды '+work.water+' · ремонтов '+work.repair,...vocationLines(p,id)]);
       }else if(p.members.includes(x)){
         const a=p.community.accounts[x.id]||{},book=p.invention?.books[x.id],skills=Object.keys(p.community.culture[x.id]||{}).map(k=>lifeLabels[k].toLowerCase());
         entry(x.id+' · поколение '+x.generation,actions[x.goal],[
+          ...vocationLines(p,x.id),
           'Родитель '+x.parent+' · '+GenesisLifeBoard.age(s.tick-x.born)+' · возраст в тактах '+(s.tick-x.born),
           'Здоровье '+Math.round(x.health)+' · Голод '+Math.round(x.hunger)+' · Жажда '+Math.round(x.thirst)+' · Усталость '+Math.round(x.fatigue),
           'Вклад в фонд — еды '+(a.food||0)+', воды '+(a.water||0)+'. Получено помощи — '+(a.received||0)+'.',
@@ -248,6 +254,8 @@
           ...(p.invention?['Свои опыты: '+(book?.trials.length||0)+' · наблюдения '+Object.keys(book?.observed||{}).length,'Лучший измеренный прототип: '+(book?.bestStability==null?'ещё нет':Math.round(book.bestStability*100)+'%')]:[]),
           skills.length?'Усвоенные советы — '+skills.join(', '):'Пока учится самостоятельно',
           ...(x.mind?['Личность: любопытство '+Math.round(x.mind.temperament.curiosity*100)+' · осторожность '+Math.round(x.mind.temperament.caution*100)+' · общительность '+Math.round(x.mind.temperament.sociability*100),'Интересы: '+Object.entries(x.mind.interests).map(([k,v])=>({nature:'природа',objects:'предметы',camp:'дом',social:'общение'})[k]+' '+Math.round(v)).join(' · '),'Личная цель: '+(x.mind.plan?.key||'удовлетворяет потребности'),'Память: '+x.mind.facts.length+' мест и наблюдений · целей '+x.mind.completed+' · неудач '+x.mind.failed,...x.mind.memory.slice(0,4).map(e=>'Такт '+e.tick+' · '+({observe:'наблюдал',relief:'утолил потребность',blocked:'не удалось',complete:'достиг цели',work:'вклад в фонд',meet:'встреча'})[e.kind]+' '+e.key)]:[])]);
+      }else if(s.life.technology?.tools.includes(x)){
+        entry(GenesisTechnology.labels[x.kind],x.successes?'Польза подтверждена':x.uses?'Испытано':'Собрано, ждёт применения',[x.creator+' · такт '+x.tick,x.ids.map(uid=>types[lifeMatch(s,uid)?.i]?.[0]||'нет детали').join(' + '),'Измеренный эффект '+Math.round(x.trial.gain*100)+'% · испытаний '+x.uses+' · полезных '+(x.successes||0),...GenesisProvenance.productLines(s,x)]);
       }else if(s.craftTools.includes(x)){
         const intact=x.ids.every(uid=>{const o=lifeMatch(s,uid);return o&&townRange(o,x)<=24});
         entry('Инструмент № '+(s.craftTools.indexOf(x)+1),intact?'Состояние '+pct(x.condition):'Нужно вернуть деталь',[
@@ -255,11 +263,11 @@
           x.types.map(i=>types[i][0]).join(' · '),
           'Удар с учётом износа '+(x.physical.impact*x.condition).toFixed(2)+' · устойчивость '+pct(x.physical.stability),
           'Масса '+x.physical.mass.toFixed(2)+' · ремонтов '+x.repairs,
-          'Применений '+x.uses+' · с усилением удара '+x.successes]);
+          'Применений '+x.uses+' · с усилением удара '+x.successes,...GenesisProvenance.productLines(s,x)]);
       }else{
         const benefit={store:'Увеличивает вместимость общего фонда с 4 до 6 порций каждого вида.',water:'Ускоряет пополнение родника.',grove:'Ускоряет созревание плодов.'};
         entry(GenesisCivilization.labels[x.kind],pct(x.condition),[
-          'Построено на такте '+x.tick, x.condition>=.4?benefit[x.kind]:'Жители могут восстановить постройку.']);
+          'Построено на такте '+x.tick, x.condition>=.4?benefit[x.kind]:'Жители могут восстановить постройку.',...GenesisProvenance.productLines(s,x)]);
       }
     }
     if(!selected&&p.civic.active){
@@ -274,7 +282,7 @@
     const p=properties[o.i],box=$('inspectSheet');
     const facts=el('p',p.material+' · '+p.rarity+'\nТемпература '+p.temperature+' °C · масса '+p.mass+' · твёрдость '+p.hardness,'report');
     const words=el('p',projectPeople.map(id=>display(id)+' — '+(chooseWord(agent(id),o.i)?.word||'нет названия')).join('\n'),'report');
-    box.replaceChildren(facts,words);sheet('inspect',optName(o.i));
+    box.replaceChildren(facts,words,el('p',GenesisProvenance.lines(s,o).join('\n'),'report'));sheet('inspect',GenesisFood.label(o)||optName(o.i));
   };
   function lessonHelp(){
     text('lessonHint',mode==='show'?'Одно слово до 16 букв. Можно использовать кириллицу или латиницу.':'Выберите знакомые слова или введите их через пробел. Порядок слов задаёт маршрут.');

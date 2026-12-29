@@ -26,12 +26,14 @@ function verify(version){
       check(find('#lifeBoard').getClientRects().length&&find('#lifeBirth').textContent.includes('рождения'),'Live board visible');
       check(find('#lifeBoard').getBoundingClientRect().top<find('#arena').getBoundingClientRect().top,'Life board above map');
       check(find('#lifeStock').textContent.includes('Фонд')&&find('#lifeWork').textContent.includes('Сырьё'),'Real stock and work');
+      check(find('#vocationsDetails').getClientRects().length&&find('#vocationsReport').textContent.includes('Доставка')&&find('#vocationsReport').textContent.includes('Деревья'),'Experience and resource provenance board');
       check(find('#workshopDetails').getClientRects().length&&find('#workshopDiagnostic').textContent.includes('мастерской'),'Workshop diagnostic visible');
       if(phase===0){
         click('#pause');
         const initial=state();
         click('#single');click('#addObject');click('#controls button:nth-child(27)');
         check(state().objects.length===initial.objects.length+1&&state().tick===initial.tick+1,'Gift or single step');
+        const gift=state().objects.at(-1);check(state().life.provenance.items[gift.provenanceId]?.origin.kind==='gift','Gift provenance');
         saved=w.exportWorld();
         click('#openColony');
         check(d.querySelectorAll('.colonyItem').length===2,'Founder cards');

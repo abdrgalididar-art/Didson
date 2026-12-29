@@ -132,7 +132,7 @@
     ctx.font=(w.objects.length>27?'19':'23')+'px "Noto Color Emoji","Apple Color Emoji",sans-serif';
     ctx.textAlign='center';ctx.textBaseline='middle';
     const assembled=new Set();
-    for(const t of w.craftTools)for(const uid of t.ids){
+    for(const t of [...w.craftTools,...(w.life.technology?.tools||[])])for(const uid of t.ids){
       const item=lifeMatch(w,uid);if(item&&townRange(item,t)<=24)assembled.add(uid);
     }
     for(const o of w.objects){
@@ -141,13 +141,16 @@
       if(o===stock&&aid.phase==='carry')continue;
       oval(ctx,o.x,o.y+9,11,3.6,'#0a2a2b77');
       ctx.fillStyle='#fff';
-      ctx.fillText(types[o.i][1],o.x,o.y);
+      ctx.fillText(o.foodPrepared==='pie'?'🥧':o.foodPrepared==='stew'?'🍲':types[o.i][1],o.x,o.y);
     }
     for(const tool of (Array.isArray(w.craftTools)?w.craftTools:[])){
       if(!Number.isFinite(tool.x)||!Number.isFinite(tool.y))continue;
       ctx.save();oval(ctx,tool.x,tool.y,10,10,'#102c30');ring(ctx,tool.x,tool.y,10,'#f4d18a',1.5);
       ctx.font='14px sans-serif';ctx.fillStyle='#fff';ctx.fillText('⚒',tool.x,tool.y);ctx.restore();
     }
+    for(const tool of w.life.technology?.tools||[]){ctx.save();oval(ctx,tool.x,tool.y,11,11,'#102c30');ring(ctx,tool.x,tool.y,10,'#98d5c9',1.5);ctx.font='14px sans-serif';ctx.fillStyle='#fff';ctx.fillText(({support:'▤',cushion:'▧',insulate:'▥',carrier:'▱',fastener:'⊗'})[tool.kind],tool.x,tool.y);ctx.restore();}
+    for(const tree of w.life.foodSystem?.trees||[]){ctx.save();ctx.font='19px sans-serif';ctx.fillText(tree.ripe?'🍎':tree.mature?'🌳':'🌱',tree.x,tree.y);ctx.restore();}
+    for(const pot of w.life.foodSystem?.pots||[]){ctx.save();ctx.font='14px sans-serif';ctx.fillText('🍳',pot.x,pot.y);ctx.restore();}
     for(const b of (w.life?.population?.civic?.buildings||[])){
       ctx.save();oval(ctx,b.x,b.y,11,11,'#b7a47a');ring(ctx,b.x,b.y,11,'#eee3bc',1);ctx.font='14px sans-serif';ctx.fillStyle='#112529';ctx.fillText({store:'▣',water:'≈',grove:'✿'}[b.kind],b.x,b.y);ctx.restore();
     }
@@ -172,9 +175,9 @@
     const dist=o=>Math.hypot(o.x-x,o.y-y);
     if(inquiry&&dist(inquiry)<12){window.openGenesisDialogue(inquiry.id);return}
     const p=s.life.population;
-    const nearby=[...p.civic.buildings.filter(b=>dist(b)<12),...p.members.filter(c=>dist(c)<10),...s.craftTools.filter(t=>dist(t)<12)];
+    const nearby=[...p.civic.buildings.filter(b=>dist(b)<12),...p.members.filter(c=>dist(c)<10),...[...s.craftTools,...(s.life.technology?.tools||[])].filter(t=>dist(t)<12)];
     if(nearby.length){window.inspectColony(nearby.sort((a,b)=>dist(a)-dist(b)));return}
-    const pick=hit.concat(s.objects.filter(o=>!s.craftTools.some(t=>t.ids.includes(o.uid)&&townRange(o,t)<=24)))
+    const pick=hit.concat(s.objects.filter(o=>![...s.craftTools,...(s.life.technology?.tools||[])].some(t=>t.ids.includes(o.uid)&&townRange(o,t)<=24)))
       .filter(o=>dist(o)<(o.role?17:15)).sort((a,b)=>dist(a)-dist(b))[0];
     if(pick){window.inspectGenesis(pick);return}
     const site=townSites(s).find(o=>dist(o)<23);

@@ -54,6 +54,8 @@ function tick(w,p){
     if(b&&who){who.a.fatigue=Math.min(100,who.a.fatigue+3);b.condition=Math.min(1,b.condition+.2);c.maintained++;record(c,'repair',b.kind,w.tick)}
   }
   const blocked=new Set((w.craftTools||[]).flatMap(x=>x.ids));
+  for(const tool of v.technology?.tools||[])for(const uid of tool.ids)blocked.add(uid);
+  for(const uid of v.technology?.job?.ids||[])blocked.add(uid);
   for(const k of [v.active?.left,v.active?.right])if(Number.isInteger(k))blocked.add(k);
   for(const j of Object.values(v.production?.jobs||{}))if(Number.isInteger(j?.uid))blocked.add(j.uid);
   if(c.active){
@@ -70,9 +72,13 @@ function tick(w,p){
     participant.a.fatigue=Math.min(100,participant.a.fatigue+3);a.work=Math.min(8,a.work+1);if(!a.contributors.includes(participant.id))a.contributors.push(participant.id);
     if(a.work<8||a.contributors.length<2)return;
     // Consume actual components once, after collective work; gift objects or sample stocks are not fabricated.
+    const components=w.objects.filter(o=>a.ids.includes(o.uid));const ordered=a.ids.map(uid=>components.find(o=>o.uid===uid));
+    for(const component of ordered)root.GenesisProvenance?.consume(w,component,participant.id,'building');
     w.objects=w.objects.filter(o=>!a.ids.includes(o.uid));
     for(const id of ['A','B'])v.seen[id]=v.seen[id].filter(uid=>!a.ids.includes(uid));
     const i=kinds.indexOf(a.kind);c.buildings.push({kind:a.kind,tick:w.tick,condition:1,x:Math.max(15,Math.min(345,v.camp.x+24+i*12)),y:Math.max(15,Math.min(265,v.camp.y-16))});
+    root.GenesisProvenance?.build(w,c.buildings.at(-1),ordered,participant.id);
+    for(const id of a.contributors)root.GenesisVocations?.record(w,p,id,'building');
     c.built++;record(c,'build',a.kind,w.tick);c.active=null;c.next=w.tick+240;return;
   }
   if(w.tick<c.next||p.members.length<2||e.stored<6||people.length<1)return;

@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0c171b">
 <title>EGO Genesis 6.0</title>
 <link rel="stylesheet" href="ui/theme.css">
+<script src="ui/craft.js"></script>
 <script defer src="ui/settlement.js"></script>
 <script defer src="ui/observer.js"></script>
 <script defer src="ui/scene.js"></script>
@@ -4150,6 +4151,24 @@ function lifeBefore(w){
     if((w.tick-v.since)%36===(id==='A'?16:29))lifeStockPlan(w,id);
   }
 }
+function craftOpportunity(w,a,id){
+  const api=globalThis.GenesisCraft;
+  if(!api||w.tick%24!==0||w.life.active||w.life.haul[id]||w.town.active)return false;
+  const items=w.objects.filter(o=>lifeTool(o.i)&&o.uid&&lifeReach(a,o)&&w.life.seen[id].includes(o.uid)).map(o=>{
+    const p=properties[o.i],m=p.material;
+    const physical={mass:p.mass,hardness:p.hardness,length:m==='дерево'?4:1,flexibility:['ткань','волокно','резина'].includes(m)?3:0,tensile:['волокно','ткань','смола'].includes(m)?20:1};
+    return {id:o.uid,physical,estimate:experienceCount(a,o.i)>0?{...physical}:null};
+  });
+  if(items.length<3)return false;
+  const book=a.craft&&Array.isArray(a.craft.trials)&&Array.isArray(a.craft.claims)?a.craft:api.notebook();
+  const proposal=api.propose(items,book.trials,a.curiosity/100);
+  if(!proposal)return false;
+  const result=api.trial(proposal,items,w.tick);
+  a.craft=api.record(book,result);
+  a.fatigue=Math.min(100,a.fatigue+2);
+  rememberEpisode(a,w.tick,'skill',result.result.impact>0?'Испытал составную конструкцию: удар эффективнее':'Испытал составную конструкцию: улучшение удара не подтверждено');
+  return true;
+}
 function lifeAction(w,a,urgent){
   const v=w.life;if(!v)return false;
   const id=w===a?'A':'B';
@@ -4158,6 +4177,7 @@ function lifeAction(w,a,urgent){
   if(w.town.active&&w.town.active[id].placed===null)return false;
   if(!lifeDestination(w,id)&&townService(w,a,urgent))return false;
   if(lifeWork(w,a,id))return true;
+  if(craftOpportunity(w,a,id))return true;
   return lifeHaul(w,a,id);
 }
 function lifeAfter(w){

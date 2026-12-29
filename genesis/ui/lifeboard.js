@@ -20,6 +20,7 @@ function snapshot(w,status,founders=[]){
   for(const x of c.log)add(x.tick,({propose:'Предложили построить ',build:'Построили ',repair:'Восстановили ',cancel:'Отложили строительство '})[x.kind]+sites[x.site]);
   for(const x of e.log)add(x.tick,({store:x.actor+' принёс '+resource[x.resource],take:x.actor+' получил '+resource[x.resource],teach:x.actor+' учится у '+x.source,loss:x.actor+' потерял груз'})[x.kind]);
   for(const x of life.foodSystem?.log||[]){const labels={plant:'посадил яблоню',water:'полил яблоню',harvest:'собрал яблоко с дерева',cook:'приготовил '+(x.recipe==='pie'?'яблочный пирог':'тушёное яблоко'),'source-fruit':'собрал плод в роще','source-water':'набрал воду в роднике'};if(labels[x.kind])add(x.tick,x.actor+' '+labels[x.kind]);}
+  for(const x of life.technology?.maintenance||[])add(x.tick,x.actor+' '+(x.action==='repair'?'восстановил':'разобрал')+' '+root.GenesisTechnology.labels[x.kind]);
   for(const x of life.technology?.tools||[])add(x.tick,x.creator+' собрал '+root.GenesisTechnology.labels[x.kind]);
   for(const x of w.craftTools)add(x.tick,x.creator+' собрал инструмент');
   for(const x of w.craftUses||[])add(x.tick,x.actor+(x.improved?' успешно применил инструмент':' испытал инструмент'));

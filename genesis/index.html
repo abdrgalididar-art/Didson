@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 16.0</title>
+<title>EGO Genesis 16.1</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
@@ -30,7 +30,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">16.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">16.1</small></div>
   <button class="status subtle" id="openData" aria-label="Модель и сохранения"><i class="dot"></i><span id="modelFlag">Локально</span><i data-icon="tune"></i></button>
 </div></header>
 <main>
@@ -435,7 +435,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 16.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 16.1 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -4103,16 +4103,17 @@ function techItems(w,id,objects){return objects.map(o=>({id:o.uid,physical:techM
 function techRestore(w,old){
   const api=globalThis.GenesisTechnology;
   if(!api)return null;
-  const t={history:api.restore(old?.history,w.tick),attempts:api.restore(old?.attempts||old?.history,w.tick).filter(e=>e.stage==='trial'),tools:[],job:null,delivered:planNumber(old?.delivered),made:planNumber(old?.made),used:planNumber(old?.used),failed:planNumber(old?.failed),observed:{},lessons:[],next:Math.max(w.tick-1,Math.min(w.tick+600,Number.isSafeInteger(old?.next)?old.next:w.tick))};
+  const t={history:api.restore(old?.history,w.tick),attempts:api.restore(old?.attempts||old?.history,w.tick).filter(e=>e.stage==='trial'),tools:[],job:null,delivered:planNumber(old?.delivered),made:planNumber(old?.made),used:planNumber(old?.used),failed:planNumber(old?.failed),repaired:planNumber(old?.repaired),dismantled:planNumber(old?.dismantled),maintenance:[],observed:{},lessons:[],next:Math.max(w.tick-1,Math.min(w.tick+600,Number.isSafeInteger(old?.next)?old.next:w.tick))};
   for(const c of w.life.population?.members||[])t.observed[c.id]=Array.isArray(old?.observed?.[c.id])?[...new Set(old.observed[c.id].filter(uid=>Number.isSafeInteger(uid)&&lifeMatch(w,uid)))].slice(-46):[];
   t.lessons=(Array.isArray(old?.lessons)?old.lessons:[]).filter(e=>e&&typeof e.id==='string'&&techActor(w,e.id)&&api.classes.includes(e.kind)&&scienceTick(e.tick,w.tick)!==null).slice(0,48).map(e=>({id:e.id,kind:e.kind,tick:e.tick}));
+  t.maintenance=(Array.isArray(old?.maintenance)?old.maintenance:[]).filter(e=>e&&['repair','dismantle'].includes(e.action)&&api.classes.includes(e.kind)&&typeof e.actor==='string'&&/^(?:[AB]|C[1-9][0-9]{0,5})$/.test(e.actor)&&scienceTick(e.tick,w.tick)!==null).slice(0,64).map(e=>({action:e.action,kind:e.kind,actor:e.actor,tick:e.tick}));
   const reserved=lifeReserved(w);
   const validParts=ids=>Array.isArray(ids)&&ids.length>=2&&ids.length<=3&&new Set(ids).size===ids.length&&ids.every(uid=>Number.isSafeInteger(uid)&&!!lifeMatch(w,uid)&&!reserved.has(uid));
   for(const o of (Array.isArray(old?.tools)?old.tools.slice(0,10):[])){
     if(!api.classes.includes(o?.kind)||!validParts(o.ids)||!((typeof o.creator==='string')&&(/^(?:[AB]|C[1-9][0-9]{0,5})$/.test(o.creator)))||scienceTick(o.tick,w.tick)===null||!Number.isFinite(o.x)||!Number.isFinite(o.y)||o.x<15||o.x>345||o.y<15||o.y>265)continue;
     const parts=o.ids.map(uid=>lifeMatch(w,uid));if(parts.some(p=>townRange(p,o)>24))continue;
     const trial=api.trial({kind:o.kind,ids:o.ids,prediction:0},techItems(w,o.creator,parts),o.tick);if(!trial?.qualified)continue;
-    t.tools.push({kind:o.kind,creator:o.creator,ids:o.ids.slice(),tick:o.tick,x:o.x,y:o.y,trial,uses:planNumber(o.uses),last:scienceTick(o.last,w.tick)??o.tick,successes:Math.min(planNumber(o.uses),planNumber(o.successes)),lastUser:typeof o.lastUser==='string'&&/^(?:[AB]|C[1-9][0-9]{0,5})$/.test(o.lastUser)?o.lastUser:null});o.ids.forEach(uid=>reserved.add(uid));
+    t.tools.push({kind:o.kind,creator:o.creator,ids:o.ids.slice(),tick:o.tick,x:o.x,y:o.y,trial,uses:planNumber(o.uses),last:scienceTick(o.last,w.tick)??o.tick,condition:Number.isFinite(o.condition)?Math.max(0,Math.min(1,o.condition)):1,repairs:planNumber(o.repairs),successes:Math.min(planNumber(o.uses),planNumber(o.successes)),lastUser:typeof o.lastUser==='string'&&/^(?:[AB]|C[1-9][0-9]{0,5})$/.test(o.lastUser)?o.lastUser:null});o.ids.forEach(uid=>reserved.add(uid));
   }
   const j=old?.job;
   if(j&&techActor(w,j.actor)&&api.classes.includes(j.kind)&&validParts(j.ids)&&scienceTick(j.start,w.tick)!==null&&w.tick-j.start<=650)t.job={actor:j.actor,kind:j.kind,ids:j.ids.slice(),start:j.start,prediction:Number.isFinite(j.prediction)?j.prediction:0};
@@ -4156,7 +4157,7 @@ function techAction(w,a,id){
   const result=api.trial(j,techItems(w,id,parts),w.tick);t.job=null;t.next=w.tick+36;
   if(!result)return false;
   t.history=api.record(t.history,result);t.attempts=api.record(t.attempts,result);const fastener=t.tools.find(q=>q.kind==='fastener'&&!q.ids.some(uid=>j.ids.includes(uid))&&townRange(a,q)<=11&&w.tick-q.last>=24);const effort=3,fix=fastener&&techUse(w,a,id,fastener,1,effort,null,parts.slice(0,2));a.fatigue=Math.min(100,a.fatigue+Math.max(0,effort-(fix?.benefit||0)));
-  if(result.qualified){const tool={kind:j.kind,creator:id,ids:j.ids.slice(),tick:w.tick,x:camp.x,y:camp.y,trial:result,uses:0,successes:0,last:w.tick};t.tools.push(tool);t.made++;globalThis.GenesisProvenance?.assemble(w,tool);globalThis.GenesisVocations?.record(w,w.life.population,id,'crafting',j.ids.length+1);const title=api.labels[j.kind]+' из '+parts.map(o=>types[o.i][0]).join(' + ');techMemory(w,id,title);note(id+' · собрал '+title);}
+  if(result.qualified){const tool={kind:j.kind,creator:id,ids:j.ids.slice(),tick:w.tick,x:camp.x,y:camp.y,trial:result,uses:0,successes:0,condition:1,repairs:0,last:w.tick};t.tools.push(tool);t.made++;globalThis.GenesisProvenance?.assemble(w,tool);globalThis.GenesisVocations?.record(w,w.life.population,id,'crafting',j.ids.length+1);const title=api.labels[j.kind]+' из '+parts.map(o=>types[o.i][0]).join(' + ');techMemory(w,id,title);note(id+' · собрал '+title);}
   else{t.failed++;techMemory(w,id,'Неудачный опыт: '+api.labels[j.kind]);note(id+' · не подтвердил пользу '+api.labels[j.kind]);}
   return true;
 }
@@ -4164,16 +4165,27 @@ function techAction(w,a,id){
 // Work is charged even when measured benefit is zero; no reward for idle repetitions.
 function techUse(w,a,id,tool,load,need,temperature,targets=[]){
   const t=w.life.technology,api=globalThis.GenesisTechnology;
-  if(!t||!tool||!api||w.tick-tool.last<24||townRange(a,tool)>11)return null;
+  if(!t||!tool||!api||(tool.condition??1)<.2||w.tick-tool.last<24||townRange(a,tool)>11)return null;
   const parts=tool.ids.map(uid=>lifeMatch(w,uid));if(parts.some(o=>!o||townRange(o,tool)>24))return null;
   if(targets.some(o=>!o||townRange(a,o)>11))return null;const result=api.use(tool.trial,techItems(w,id,[...parts,...targets]),{load,need,temperature,...(targets.length?{targetIds:targets.map(o=>o.uid)}:{})},w.tick);if(!result)return null;
-  t.history=api.record(t.history,result);tool.last=w.tick;tool.lastUser=id;tool.uses++;
+  t.history=api.record(t.history,result);tool.last=w.tick;tool.lastUser=id;tool.uses++;const condition=tool.condition??1;tool.condition=Math.max(0,condition-.017*(1+Math.min(1,(result.context?.load||0)/15)));result.benefit*=condition;
   if(result.benefit>0){t.used++;tool.successes=planNumber(tool.successes)+1;techMemory(w,id,'Применил '+api.labels[tool.kind]);note(id+' · применил '+api.labels[tool.kind]+' · экономия усилий '+result.benefit.toFixed(1));}
   return result;
 }
+// 16.1: tool wear is physical work, never an automatic gift deletion. Maintenance
+// requires contact and effort; an unused assembly may be dismantled to free the same parts.
+function techMaintain(w,a,id){
+ const t=w.life.technology;if(!t||w.tick%24!==0||Math.max(a.hunger,a.thirst,a.fatigue)>45)return false;
+ const valid=tool=>townRange(a,tool)<=11&&tool.ids.every(uid=>{const o=lifeMatch(w,uid);return o&&townRange(o,tool)<=24});
+ let tool=t.tools.find(o=>valid(o)&&(o.condition??1)<.6),action='repair';
+ if(tool){tool.condition=Math.min(.9,(tool.condition??1)+.25);tool.repairs=planNumber(tool.repairs)+1;t.repaired++;a.fatigue=Math.min(100,a.fatigue+6);globalThis.GenesisVocations?.record(w,w.life.population,id,'crafting');}
+ else if(w.objects.length>=36||t.tools.length>=8){tool=t.tools.find(o=>valid(o)&&!o.successes&&w.tick-o.tick>=2400&&w.tick-o.last>=1200);if(!tool)return false;action='dismantle';t.tools=t.tools.filter(x=>x!==tool);t.dismantled++;a.fatigue=Math.min(100,a.fatigue+3);}
+ else return false;
+ const label=(action==='repair'?'Восстановил ':'Разобрал без уничтожения деталей ')+GenesisTechnology.labels[tool.kind];t.maintenance.unshift({actor:id,kind:tool.kind,action,tick:w.tick});t.maintenance.length=Math.min(64,t.maintenance.length);techMemory(w,id,label);note(id+' · '+label);return true;
+}
 function techRest(w,a,id){
   const t=w.life.technology;if(!t||a.fatigue<48||a.hunger>a.fatigue||a.thirst>a.fatigue)return false;
-  const tool=t.tools.find(o=>o.kind==='cushion'&&w.tick-o.last>=24&&townRange(a,o)<20);
+  const tool=t.tools.find(o=>o.kind==='cushion'&&(o.condition??1)>=.2&&w.tick-o.last>=24&&townRange(a,o)<20);
   if(!tool)return false;
   if(!lifeReach(a,tool)){moveToPlan(a,tool.x,tool.y,4);return true;}
   const base=Math.min(48,a.fatigue);const r=techUse(w,a,id,tool,1,a.fatigue-base);if(!r)return false;
@@ -4183,7 +4195,7 @@ function techHandling(w,a,id,item){
   const t=w.life.technology;if(!t||!item)return;
   const temp=properties[item.i].temperature,mass=properties[item.i].mass;
   const kind=Math.abs(temp-20)>=5?'insulate':mass>=2?'support':'carrier';
-  const tool=t.tools.find(o=>o.kind===kind&&!o.ids.includes(item.uid)&&townRange(o,item)<=11&&townRange(o,a)<=11&&w.tick-o.last>=24);
+  const tool=t.tools.find(o=>o.kind===kind&&(o.condition??1)>=.2&&!o.ids.includes(item.uid)&&townRange(o,item)<=11&&townRange(o,a)<=11&&w.tick-o.last>=24);
   const cost=Math.min(8,Math.max(2,mass+Math.abs(temp-20)*.08));
   const result=tool&&techUse(w,a,id,tool,kind==='insulate'?1:mass,cost,temp);
   a.fatigue=Math.min(100,a.fatigue+Math.max(0,cost-(result?.benefit||0)));
@@ -4612,6 +4624,7 @@ function lifeAction(w,a,urgent){
   if(w.town.active&&w.town.active[id].placed===null)return false;
   if(v.production?.jobs[id]&&productionAction(w,a,id))return true;
   if(v.technology?.job?.actor===id&&techAction(w,a,id))return true;
+  if(techMaintain(w,a,id))return true;
   if((v.foodSystem?.jobs[id]||(!v.haul[id]&&!lifeDestination(w,id)&&w.tick%12===0))&&foodAction())return true;
   if(!lifeDestination(w,id)&&townService(w,a,urgent))return false;
   if(lifeWork(w,a,id))return true;
@@ -4651,7 +4664,7 @@ function lifeAfter(w){
 }
 function workshopStatus(w){
   const v=w.life,p=v?.production;if(!p)return {headline:'Мастерская не открыта',detail:'Модель ещё не загружена.'};
-  if(v.technology){const t=v.technology;const jobs=t.job?t.job.actor+' · '+GenesisTechnology.labels[t.job.kind]:'выбирают задачу по наблюдениям';return {headline:jobs,detail:'Материалы берутся с карты и физически переносятся к мастерской. '+(t.job?t.job.ids.map(uid=>types[lifeMatch(w,uid)?.i]?.[0]||'утрачено').join(' + '):'Свободного проекта пока нет.')+'\nСобрано: '+t.made+' · измеренно полезных применений: '+t.used+' · неудачных испытаний: '+t.failed+' · реальных доставок: '+t.delivered+'\nСрочные потребности важнее работы. Свободные материалы и знание свойств ограничивают выбор.'};}
+  if(v.technology){const t=v.technology;const free=w.objects.filter(o=>o.uid&&!lifeReserved(w).has(o.uid)).length,ready=['A','B',...(v.population?.members||[]).map(c=>c.id)].filter(id=>techReady(w,id));const blocker=t.tools.length>=10?'Достигнут предел активных изделий':free<2?'Нет двух свободных компонентов':!ready.length?'Никто сейчас не свободен: потребности, работа или возраст':w.tick<t.next?'Перерыв между испытаниями':w.objects.length>=rawCapacity(w)?'Места для новой добычи ограничены, ищут среди существующих предметов':'Ищут ещё не проверенную комбинацию';const jobs=t.job?t.job.actor+' · '+GenesisTechnology.labels[t.job.kind]:blocker;return {headline:jobs,detail:'Материалы берутся с карты и физически переносятся к мастерской. '+(t.job?t.job.ids.map(uid=>types[lifeMatch(w,uid)?.i]?.[0]||'утрачено').join(' + '):'Свободного проекта пока нет: '+blocker+'.')+'\nСвободных деталей '+free+' · свободных жителей '+ready.length+' · карта '+w.objects.length+'/46.\nСобрано: '+t.made+' · измеренно полезных применений: '+t.used+' · неудачных испытаний: '+t.failed+' · реальных доставок: '+t.delivered+' · ремонтов: '+t.repaired+' · разобрано: '+t.dismantled+'\nСрочные потребности важнее работы. Свободные материалы и знание свойств ограничивают выбор.'};}
   const reserved=lifeReserved(w),free=o=>!reserved.has(o.uid),ready=productionTypes.filter(i=>w.objects.some(o=>o.i===i&&free(o)&&townRange(o,v.camp)<11));
   const jobs=projectPeople.flatMap(id=>{const j=p.jobs[id];if(!j)return [];return [id+' · '+(j.stage==='assemble'?'сборка и испытание':j.stage==='practice'?'проверка инструмента':j.stage==='get'?'добыча '+types[j.i][0]:'перенос '+types[j.i][0])];});
   const blockers=projectPeople.map(id=>{const a=projectAgent(w,id);if(Math.max(a.hunger,a.thirst,a.fatigue)>=62)return id+' · потребности';if(v.haul[id])return id+' · несёт припасы';if(v.active&&lifeDestination(w,id))return id+' · завершает опыт';if(w.town.active)return id+' · строит';if(w.aid.active||w.norms.active||w.speech.journey?.to===id)return id+' · взаимодействует';return id+' · свободен для мастерской';});

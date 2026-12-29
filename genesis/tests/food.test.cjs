@@ -144,3 +144,9 @@ test('reserved raw apple persists through water-source save/restore and cook tra
  advance(w,a,()=>w.life.foodSystem.stats.cook===1);
  assert.equal(w.objects.length,1);assert.equal(w.objects[0].foodPrepared,'stew');assert.notEqual(w.objects[0].foodUid,key);
 });
+
+test('urgent actor does not detour to a distant gift when usable natural stock is already closer',()=>{
+ const {w,a}=setup([{i:1,x:325,y:100}]);a.x=w.life.spring.x;a.y=w.life.spring.y;a.thirst=70;
+ assert.equal(food.action(w,a,a.id,walk),false);assert.equal(a.x,w.life.spring.x);assert.equal(w.objects.length,1);
+ w.life.spring.supply=1;assert.equal(food.action(w,a,a.id,walk),true);assert.ok(a.x>w.life.spring.x);
+});

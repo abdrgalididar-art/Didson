@@ -299,7 +299,9 @@ function action(w,a,id,walk,options={}){
   const kind=a.hunger>=a.thirst?'eat':'drink',need=kind==='eat'?a.hunger:a.thirst;
   if(need>=48&&need>=a.fatigue){
    const o=nearest(w,a,id,x=>(kind==='eat'?EDIBLES:DRINKS).includes(x.i)&&(!f.jobs[id]||max>=78||!reserved(w,x)),options);
-   if(o){if(f.jobs[id]&&reserved(w,o))clear(w,id,60,true);return takeNearby(w,a,id,o,walk,kind)}
+   const natural=kind==='eat'?w.life.grove:w.life.spring;
+   const nearerNatural=o&&natural&&Number.isFinite(natural.supply)&&natural.supply>(id.startsWith('C')?1:0)&&dist(a,natural)+15<dist(a,o);
+   if(o&&!nearerNatural){if(f.jobs[id]&&reserved(w,o))clear(w,id,60,true);return takeNearby(w,a,id,o,walk,kind)}
   }
   return false;
  }

@@ -19,7 +19,7 @@ android {
             minifyEnabled false
         }
     }
-    ndkVersion '27.4.12479018'
+    ndkVersion '27.2.12479018'
     externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt'; version '3.22.1' } }
     sourceSets { main { assets.srcDirs = ["${rootProject.buildDir}/gameAssets"] } }
 }

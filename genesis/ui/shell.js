@@ -241,6 +241,7 @@
           'Родитель '+x.parent+' · '+GenesisLifeBoard.age(s.tick-x.born)+' · возраст в тактах '+(s.tick-x.born),
           'Здоровье '+Math.round(x.health)+' · Голод '+Math.round(x.hunger)+' · Жажда '+Math.round(x.thirst)+' · Усталость '+Math.round(x.fatigue),
           'Вклад в фонд — еды '+(a.food||0)+', воды '+(a.water||0)+'. Получено помощи — '+(a.received||0)+'.',
+          ...(p.adaptation?['Освоение местности: '+(p.adaptation.people[x.id]?.visited.length||0)+' участков','Стратегия: '+({normal:'обычная',survey:'разведка',shared:'общий запас',diversify:'другой источник'})[p.adaptation.people[x.id]?.strategy||'normal'],'Долгая цель: '+(p.adaptation.people[x.id]?.goal?'исследовать участок '+p.adaptation.people[x.id].goal.cell:'определяет по опыту')]:[]),
           ...(p.culture?['Словарь: '+Object.entries(p.culture.books[x.id]?.words||{}).slice(0,10).map(([k,v])=>v.word+' ('+k+', '+(v.confirmed?'проверено':'услышал')+')').join(' · '),'Традиции: '+Object.keys(p.culture.traditions).map(k=>k==='food'?'запас еды':'запас воды').join(' · ')]:[]),
           ...(p.social?['Отношения: '+GenesisSociety.summary(p,x).map(r=>r.id+' доверие '+Math.round(r.trust)).join(' · '),'Общее правило: '+({need:'по нужде',contribution:'по вкладу',rotation:'по очереди'})[p.social.rule.kind]]:[]),
           ...(p.invention?['Свои опыты: '+(book?.trials.length||0)+' · наблюдения '+Object.keys(book?.observed||{}).length,'Лучший измеренный прототип: '+(book?.bestStability==null?'ещё нет':Math.round(book.bestStability*100)+'%')]:[]),

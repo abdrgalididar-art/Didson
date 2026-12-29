@@ -28,6 +28,7 @@ function restore(old,tick){
   if(root.GenesisInvention)p.invention=root.GenesisInvention.restore(old?.invention,tick,p.members);
   if(root.GenesisSociety)p.social=root.GenesisSociety.restore(old?.social,tick,p.members);
   if(root.GenesisCulture)p.culture=root.GenesisCulture.restore(old?.culture,tick,p.members);
+  if(root.GenesisAdaptation)p.adaptation=root.GenesisAdaptation.restore(old?.adaptation,tick,p.members);
   return p;
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -75,6 +76,7 @@ function tick(w){
     c.hunger=clamp(c.hunger+.12,0,100);c.thirst=clamp(c.thirst+.18,0,100);c.fatigue=clamp(c.fatigue+.10,0,100);
     if(Math.max(c.hunger,c.thirst,c.fatigue)>=93)c.health=Math.max(0,c.health-.22);
     else if(Math.max(c.hunger,c.thirst,c.fatigue)<45)c.health=Math.min(100,c.health+.1);
+    if(p.adaptation&&Math.max(c.hunger,c.thirst,c.fatigue)>=38&&root.GenesisAdaptation.action(w,p,c,walk))continue;
     if(p.culture&&!p.invention?.jobs[c.id]&&root.GenesisCulture.action(w,p,c,walk))continue;
     if(p.invention&&root.GenesisInvention.action(w,p,c,walk))continue;
     if(p.community&&root.GenesisEconomy.action(w,p,c,walk))continue;
@@ -87,6 +89,7 @@ function tick(w){
         else if(source.supply>1){source.supply--;if(kind==='food'){c.hunger=Math.max(0,c.hunger-55);c.food++}else{c.thirst=Math.max(0,c.thirst-55);c.water++}}
       }
     }else{
+      if(p.adaptation&&Math.max(c.hunger,c.thirst,c.fatigue)<38&&root.GenesisAdaptation.action(w,p,c,walk))continue;
       if(c.mind&&root.GenesisPersonality.action(w,p,c,walk))continue;
       c.goal='explore';
       const i=Math.floor((w.tick+c.born)/75)%3,point=[v.camp,v.grove,v.spring][i];
@@ -101,6 +104,7 @@ function tick(w){
   if(p.invention)root.GenesisInvention.after(w,p);
   if(p.social)root.GenesisSociety.after(w,p);
   if(p.culture)root.GenesisCulture.after(w,p);
+  if(p.adaptation)root.GenesisAdaptation.after(w,p);
 }
 const api={restore,tick,maxPopulation,birthStatus};root.GenesisPopulation=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

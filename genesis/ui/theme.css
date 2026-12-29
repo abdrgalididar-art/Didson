@@ -170,3 +170,67 @@ details[open] summary{margin-bottom:12px;color:var(--mint)}
 .mutual .list>div{padding:9px 0}
 .mutual #aidStatus{font-size:14px}
 @media(max-width:365px){.mutual .row button{font-size:12px}}
+
+/* Genesis 2.0 · individual perspectives */
+.brand .build{font-size:11px;font-weight:600;letter-spacing:0;color:var(--mint);padding:2px 5px;border:1px solid #33504d;border-radius:7px;margin-left:2px}
+#openVoice{padding:12px 1px 10px;line-height:1.4;border-radius:0;border-bottom:1px solid var(--hair);font-size:13px}
+#voicePreview{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#mind{--voice:var(--mint);--ink:#193d36;--veil:#1a3b36}
+#mind[data-actor=B]{--voice:var(--gold);--ink:#422f12;--veil:#3a3324}
+#mindBar{scroll-margin-top:16px;gap:10px}
+#mind #profiles{margin:0;flex:1;min-width:0}
+#profiles button{flex:1;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:9px 6px}
+#profiles [aria-pressed=true],#mind .primary{color:var(--ink);background:var(--voice)}
+#mind #editProfile{background:transparent;font-size:13px;padding:8px 2px;color:var(--soft);font-weight:400}
+.mindSwitch{display:flex;border-bottom:1px solid var(--hair);margin:8px 0 16px;justify-content:space-between;gap:3px}
+.mindSwitch button{background:none;color:var(--soft);font-size:14px;border:0;border-bottom:2px solid transparent;border-radius:0;padding:11px 6px;white-space:nowrap}
+.mindSwitch [aria-pressed=true]{color:var(--voice);border-color:var(--voice)}
+#mind .inner,#mind .trialIntro{background:linear-gradient(148deg,var(--veil),var(--panel) 62%);padding:18px}
+#voiceActor{color:var(--voice);font-size:13px;font-weight:600}
+#voiceTick{white-space:nowrap}
+#voiceGoal{font-size:22px;letter-spacing:-.55px;margin:14px 0 5px}
+#voiceStep{font-size:14px;color:var(--soft)}
+#intentMeter{margin:15px 0 17px}
+.timeTrack{height:6px;background:#ffffff12;margin:6px 0 3px;border-radius:8px;overflow:hidden}
+.timeTrack i{display:block;height:100%;border-radius:inherit;background:var(--voice)}
+.timeTrack i.late{background:#efa77e}
+#timeBasis{font-size:12px}
+.thoughtStream{margin:17px 0}
+.thoughtStream>div{padding:0 0 15px 19px;position:relative}
+.thoughtStream>div:last-child{padding-bottom:0}
+.thoughtStream>div:before{position:absolute;left:1px;top:7px;width:7px;height:7px;background:var(--voice);content:'';border-radius:50%}
+.thoughtStream>div:not(:last-child):after{position:absolute;left:4px;top:18px;bottom:-1px;width:1px;background:#42615e;content:''}
+.thoughtStream strong{font-size:13px;color:var(--voice);font-weight:500}
+.thoughtStream p{font-size:14px;margin:4px 0 0;line-height:1.5;color:#e4eeec}
+#intentList summary b{font-weight:500;font-size:14px}
+#intentList summary small{display:block;margin:4px 0 0 18px;font-weight:400}
+#intentList p{margin:8px 0}
+#intentList:has(>p:only-child){padding:10px 16px}
+#mind .metricstrip strong{color:var(--voice)}
+#conversation{max-height:40vh;overflow:auto;padding:5px 0 9px;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px}
+#conversation>div{padding:10px 13px;border-radius:16px;max-width:94%;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+#conversation .question{background:#324654;align-self:flex-end;border-bottom-right-radius:4px}
+#conversation .reply{background:var(--veil);align-self:flex-start;border-bottom-left-radius:4px;border:1px solid #ffffff10}
+.reply small{display:block;font-size:11px;margin-top:7px;color:var(--voice)}
+.dialogue .suggest{margin:14px 0 8px}
+#questionForm{margin-bottom:6px}
+#sendQuestion{font-size:22px;flex:none;width:44px;height:44px;padding:0}
+.forkIcon{font-size:30px;line-height:1;color:var(--voice)}
+#simulate{margin:10px 0}
+.futures{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.path{background:var(--panel);padding:13px;display:flex;flex-direction:column;gap:10px;border-top:3px solid var(--mint);border-radius:5px 5px 14px 14px}
+.path+.path{border-color:var(--gold)}
+.path small:first-child,.resultRow b:first-child{color:var(--mint)}
+.path+.path small:first-child,.resultRow b:last-child{color:var(--gold)}
+.path small:last-child{margin-top:auto}
+.projection{padding:4px 16px;background:var(--panel);border-radius:16px;margin-top:12px}
+.resultRow{display:grid;grid-template-columns:15% 70% 15%;align-items:center;text-align:center;min-height:40px}
+.resultRow span{font-size:13px;color:#cbdbdf}
+.resultRow+.resultRow{border-top:1px solid var(--hair)}
+@media(max-width:365px){
+ .brand .build{font-size:10px;margin-left:0}
+ #mind .inner,#mind .trialIntro{padding:13px}
+ .mindSwitch button{font-size:13px;padding:10px 4px}
+ #voiceActor,#voiceTick,#mind #editProfile{font-size:12px}
+ #intentTotals small{font-size:12px}
+}

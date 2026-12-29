@@ -4,17 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 4.0</title>
+<title>EGO Genesis 5.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script defer src="ui/settlement.js"></script>
 <script defer src="ui/scene.js"></script>
 <script defer src="ui/dialogue.js"></script>
 <script defer src="ui/mind.js"></script>
+<script defer src="ui/chronicle.js"></script>
 <script defer src="ui/shell.js"></script>
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">4.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">5.0</small></div>
   <button class="status subtle" id="openData" aria-label="Модель и сохранения"><i class="dot"></i><span id="modelFlag">Локально</span><i data-icon="tune"></i></button>
 </div></header>
 <main>
@@ -37,6 +38,11 @@
         <span><b id="townSummary">Поселение</b><small id="townSubtitle"></small></span>
         <i data-icon="chevron"></i>
       </button>
+      <button id="openChronicle" class="full timeBanner">
+        <canvas id="spanSky" width="1080" height="210" aria-hidden="true"></canvas>
+        <span><b id="spanTitle">Хроника</b><small id="spanLine">Прожить день вместе</small></span>
+        <i data-icon="chevron"></i>
+      </button>
     </div>
     <div class="overview">
       <button id="openChat" class="contactLine" hidden>
@@ -55,6 +61,66 @@
     </div>
   </div>
   <div id="legacyStats" hidden><div id="stats"></div><div id="second"></div></div>
+</section>
+<section id="chronicle" data-view="span" class="view" hidden>
+  <div class="line townHead">
+    <button id="spanBack" class="minor">‹ Мир</button>
+    <h1>Хроника</h1>
+    <button id="spanClock" class="round" aria-label="Пауза мира"></button>
+  </div>
+  <div id="spanIntro">
+    <div class="skyWrap"><canvas id="spanView" width="1080" height="450" aria-hidden="true"></canvas></div>
+    <h2>Пока тебя не было</h2>
+    <p>Посмотри, куда ходили A и B, чего добились и как помогали друг другу. Запусти первый день или включи расчёт при возвращении.</p>
+  </div>
+  <div id="spanReport" hidden>
+    <div class="line spanTop">
+      <h2 id="spanReportTitle"></h2>
+      <select id="spanArchive" aria-label="Запись хроники"></select>
+    </div>
+    <div class="line spanMeta"><span id="spanPeriod"></span><small id="spanLength"></small></div>
+    <div class="spanMap" id="spanMapBox">
+      <canvas id="spanMap" width="1080" height="840" role="img" aria-label="Записанные маршруты существ A и B"></canvas>
+      <div class="line mapKey"><span id="spanNow"></span><span id="spanPhase"></span></div>
+    </div>
+    <div class="line transport">
+      <button id="spanPlay" class="round" aria-label="Воспроизвести"></button>
+      <input id="spanSeek" type="range" aria-label="Такт записи" min="0" max="120" value="0" step="1">
+      <button id="spanRate" class="minor" aria-label="Скорость записи">1×</button>
+    </div>
+    <div class="line mapLegend"><span><i></i>Путь A</span><span><i></i>Путь B</span><b id="spanAt"></b></div>
+    <div id="spanCurrent"></div>
+    <div id="spanDays" class="line" aria-label="Перейти к началу суток" hidden></div>
+    <p class="muted" id="spanCap" hidden>Прошло больше 70 минут. В хронике отражены семь игровых дней.</p>
+    <div id="spanTotals" class="metricstrip"></div>
+    <div class="line spanStoryHead"><h2>Два взгляда</h2><small>По событиям записи</small></div>
+    <div id="spanWords"></div>
+    <details class="block" id="spanCompare">
+      <summary>Что изменилось</summary>
+      <div id="spanDelta"></div>
+    </details>
+    <details class="block" id="spanJournal">
+      <summary id="spanJournalLabel">Лента событий</summary>
+      <div id="spanEvents"></div>
+    </details>
+    <button id="spanUndo" class="full"><i data-icon="undo"></i>Вернуться к началу записи</button>
+  </div>
+  <div id="spanSettings" class="block">
+    <div class="line"><h2>Прожить вместе</h2><small id="spanLive"></small></div>
+    <div class="choices" id="spanChoices">
+      <button data-days="1">1 день</button><button data-days="3">3 дня</button><button data-days="7">7 дней</button>
+    </div>
+    <button class="primary full" id="spanGo">Прожить день</button>
+    <small class="spanHelp">Мир изменится. Последний переход можно отменить. Твоя ручная копия останется на месте.</small>
+  </div>
+  <div class="block spanConfig">
+    <label class="toggle"><span>Пока меня нет<small>Считать дни при возвращении</small></span><input id="spanEnabled" type="checkbox"></label>
+    <p class="muted">Каждые полные 10 минут отсутствия дают один игровой день. За раз проходит до семи дней. Пауза останавливает отсчёт.</p>
+    <details><summary>Как работает хроника</summary>
+      <p>Когда ты открываешь приложение, мир проходит все такты по порядку. Телефон не ведёт расчёты в фоне. Во время перехода работает местный алгоритм без вызовов GGUF.</p>
+      <p>Линии на карте показывают последние шаги. Выбери событие, чтобы увидеть его на записи. Сохраняются три последних перехода. Переключатель действует на этом устройстве и сбрасывается при импорте или смене мира.</p>
+    </details>
+  </div>
 </section>
 <section id="settlement" data-view="town" class="view" hidden>
   <div class="line townHead">
@@ -204,6 +270,7 @@
         <button data-prompt="Кому ты доверяешь?">Доверие</button>
         <button data-prompt="Какие слова ты знаешь?">Слова</button>
         <button data-prompt="Что вы строите?">Поселение</button>
+        <button data-prompt="Как прошёл твой день?">Хроника</button>
       </div>
       <details id="chatNotes">
         <summary id="noteCount">Память диалога</summary>
@@ -256,7 +323,7 @@
   </div>
 </section>
 <section id="history" data-view="history" class="view" hidden>
-  <h1>Журнал</h1>
+  <div class="line"><h1>Журнал</h1><button class="minor" id="journalChronicle">Хроника ›</button></div>
   <div class="block"><div class="line"><h2 id="journalDay"></h2><small id="journalTime"></small></div><div class="metricstrip" id="journalCounts"></div>
     <div class="line"><label for="plotKind">По дням</label><select id="plotKind"><option value="words">Общие слова</option><option value="goals">Цели</option><option value="studies">Гипотезы</option><option value="projects">Проекты</option><option value="trips">Маршруты</option></select></div>
     <div id="chart" class="bars" role="img"></div><div id="chartText" class="muted"></div>
@@ -295,7 +362,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 4.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 5.0 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -333,6 +400,15 @@
       <p>В разделе «Язык» → «Взаимопомощь» выберите, кто попросит принести еду или воду. При передаче запас исчезнет с карты, а в истории появится изменение голода или жажды.</p>
       <p>На вкладке «Язык» дайте имя предмету, затем попросите найти его. Два слова через пробел задают порядок посещения.</p>
     </div>
+  </div>
+</div>
+<div id="spanBusy" role="dialog" aria-modal="true" aria-labelledby="spanBusyTitle" hidden>
+  <div class="block">
+    <canvas id="spanSmall" width="720" height="260" aria-hidden="true"></canvas>
+    <h2 id="spanBusyTitle">Мир живёт</h2>
+    <p id="spanStatus" role="status"></p>
+    <progress id="spanMeter" max="100" value="0"></progress>
+    <button id="spanStop" class="minor full">Отменить</button>
   </div>
 </div>
 <div id="snack" role="status" hidden></div>
@@ -2294,6 +2370,8 @@ function conversationCommand(w,id,text){
   if(!validActor(id))return false;
   const c=w.dialogue[id],q=cleanLine(text),lower=q.toLowerCase().replace(/ё/g,'е');
   if(!q)return false;
+  if(/что (?:было|произошло|случилось|изменилось|вы делали|ты делал) (?:без меня|пока меня не было)|что я пропустил|как прош[её]л (?:твой )?день|расскажи о (?:сво[её]м )?дне|^хроника[.!?]?$/.test(lower))
+    return appendTurn(w,id,q,spanReply(w,id,lower));
   const offer=/^(?:построй(?:те|им)?|давай(?:те)? построим|разожги|разбей) (колодец|очаг|сад)[.!]?$/i.exec(lower);
   if(offer){
     const kind=({колодец:'well',сад:'garden',очаг:'hearth'})[offer[1]];
@@ -3315,6 +3393,294 @@ function townAnswer(w,id){
   return first+(n?'Мои посещения — '+used.join(', ')+'.':'Я пока не успел воспользоваться нашими постройками.');
 }
 
+// 5.0. Elapsed time is calculated only on return, in isolated chunks.
+// Save a compact factual chronicle. No prompts, device timestamps or model replies are in it.
+const spanDay=120,spanMax=7,spanMinute=60000,spanWindow=10*spanMinute;
+const spanPos=w=>[w.x,w.y,w.peer.x,w.peer.y].map(Math.round);
+const spanWhere={well:'у колодца',garden:'в саду',hearth:'у очага'};
+const spanWhen=t=>'День '+(1+Math.floor(t/spanDay))+' · такт '+t;
+function spanCount(w,id){
+  const a=projectAgent(w,id);
+  return {hunger:Math.round(a.hunger),thirst:Math.round(a.thirst),fatigue:Math.round(a.fatigue),trust:Math.round(a.trust),
+    goals:a.completedGoals,help:a.relationship.helped,study:a.science.confirmed+a.science.refuted,
+    ...Object.fromEntries(townKinds.map(k=>[k,w.town.sites.find(x=>x.kind===k)?.visits[id]||0]))};
+}
+function spanFrame(w){
+  return {tick:w.tick,A:spanCount(w,'A'),B:spanCount(w,'B'),words:sharedWords(w).length,projects:w.projects.stats.completed,trips:w.speech.stats.arrivals};
+}
+function spanRecord(w,r){
+  const add=(kind,who='',item='')=>r.events.push({tick:w.tick,kind,who,item});
+  for(const e of w.town.events){
+    if(e.tick!==w.tick)break;
+    if(e.type==='opened')add('built','',e.kind);
+    if(e.type==='visit')add('visit',e.actor,e.kind);
+    if(e.type==='drop')add('drop',e.actor,e.kind);
+  }
+  const aid=w.aid.history[0],joint=w.projects.history[0];
+  if(aid?.tick===w.tick&&aid.result==='served')add('aid',otherPerson(aid.caller));
+  if(joint?.ended===w.tick&&joint.outcome==='completed')add('project');
+  for(const id of projectPeople){
+    const e=projectAgent(w,id).intent.records[0];
+    if(e?.tick===w.tick&&e.cause==='success')add('goal',id,e.id);
+  }
+  for(const e of w.speech.records){
+    if(e.tick!==w.tick)break;
+    if(e.kind==='arrival'&&validActor(e.to))add('trip',e.to);
+  }
+  r.path.push(spanPos(w));
+  if((w.tick-r.start)%spanDay===0)r.frames.push(spanFrame(w));
+}
+function spanCaption(e){
+  const label=townPlans[e.item]?.label;
+  switch(e.kind){
+    case 'built':return 'A и B закончили работу · '+label;
+    case 'visit':return e.who+' '+({well:'пьёт воду',garden:'собирает плоды',hearth:'отдыхает'})[e.item]+' '+spanWhere[e.item];
+    case 'drop':return e.who+' доставил материал · '+label;
+    case 'aid':return e.who+' помог '+otherPerson(e.who)+' пополнить силы';
+    case 'goal':return e.who+' выполнил цель · '+intentLabel(e.item);
+    case 'trip':return e.who+' нашёл предмет по просьбе';
+    case 'project':return 'A и B завершили совместный опыт';
+  }
+}
+function spanDiff(r,id,from=0,to=r.frames.length-1){
+  const a=r.frames[from][id],b=r.frames[to][id];
+  return Object.fromEntries(Object.keys(a).map(k=>[k,b[k]-a[k]]));
+}
+function spanTimes(n){
+  const few=(n%100<12||n%100>14)&&n%10>=2&&n%10<=4;
+  return n===1?'один раз':n===2?'дважды':n+(few?' раза':' раз');
+}
+function spanVoice(r,id){
+  if(!r)return 'В хронике ещё нет записей. Открой «Хронику» и выбери «Прожить день».';
+  const d=spanDiff(r,id),parts=[],other=otherPerson(id),last=r.frames[r.frames.length-1];
+  const mine=r.events.filter(e=>e.who===id);
+  const delivery=mine.find(e=>e.kind==='drop'),goal=mine.find(e=>e.kind==='goal');
+  const visit=townKinds.filter(k=>d[k]>0).sort((a,b)=>d[b]-d[a])[0];
+  if(delivery)parts.push('Я доставил материал для постройки «'+townPlans[delivery.item].label+'».');
+  if(d.help>0)parts.push('Я '+(d.help>1?spanTimes(d.help)+' ':'')+'помог '+other+'.');
+  if(goal)parts.push('Мне удалось выполнить цель «'+intentLabel(goal.item)+'».');
+  if(mine.some(e=>e.kind==='trip'))parts.push('Я нашёл предмет по просьбе.');
+  if(visit)parts.push('Я '+(d[visit]>1?spanTimes(d[visit])+' ':'')+
+    ({well:'ходил за водой к колодцу',garden:'собирал плоды в саду',hearth:'отдыхал у очага'})[visit]+'.');
+  if(d.study>0)parts.push('Я '+spanTimes(d.study)+' проверял гипотезы.');
+  if(d.trust)parts.push('Моё доверие к '+other+' изменилось с '+r.frames[0][id].trust+' до '+last[id].trust+'.');
+  if(!parts.length)parts.push('К концу этого отрезка мой голод был '+last[id].hunger+', жажда — '+last[id].thirst+', усталость — '+last[id].fatigue+'.');
+  return parts.slice(0,3).join(' ').replace(/ +/g,' ');
+}
+function spanReply(w,id,q){
+  const away=/без меня|пока меня|пропустил/.test(q);
+  const r=w.chronicle?.records.find(x=>!away||x.mode==='away');
+  if(!r&&away)return 'В хронике ещё нет записей о твоём отсутствии. Расчёт можно включить в разделе «Хроника».';
+  return (r?'Такты '+r.start+'–'+r.end+'. ':'')+spanVoice(r,id);
+}
+function spanArchive(w){
+  const old=w.chronicle;
+  delete w.chronicle;
+  if(old?.version!==1||!Array.isArray(old.records))return;
+  const records=[];
+  let end=w.tick;
+  // Reconstruct bounded, typed records. Bad history never invalidates a playable world.
+  for(const r of old.records.slice(0,3)){
+    const v=spanRestore(r,end);
+    if(v){
+      const actual=w.town.sites.filter(p=>p.built<=v.end);
+      if(actual.length!==v.sites.length||!v.sites.every(p=>actual.some(q=>p.kind===q.kind&&p.x===q.x&&p.y===q.y&&p.built===q.built)))continue;
+      records.push(v);end=v.start;
+    }
+  }
+  if(records.length)w.chronicle={version:1,records};
+}
+function spanRestore(r,limit){
+  const num=(x,cap,low=0)=>Number.isSafeInteger(x)&&x>=low&&x<=cap;
+  if(!r||!['manual','away'].includes(r.mode)||!num(r.start,limit)||!num(r.end,limit)||!num(r.days,spanMax,1)||
+     r.end-r.start!==spanDay*r.days||typeof r.capped!=='boolean'||(r.capped&&(r.mode!=='away'||r.days!==spanMax))||
+     !Array.isArray(r.path)||r.path.length!==r.days*spanDay+1||!Array.isArray(r.frames)||r.frames.length!==r.days+1||
+     !Array.isArray(r.sites)||r.sites.length>3||!Array.isArray(r.events)||r.events.length>r.days*48)return null;
+  const out={mode:r.mode,start:r.start,end:r.end,days:r.days,capped:r.capped,path:[],frames:[],sites:[],events:[]};
+  for(const xy of r.path){
+    if(!Array.isArray(xy)||xy.length!==4||!xy.every((n,i)=>num(n,i%2?280:360)))return null;
+    out.path.push(xy.slice());
+  }
+  for(const x of r.sites){
+    if(!x||!townKinds.includes(x.kind)||!townPoint(x)||!num(x.built,r.end)||out.sites.some(p=>p.kind===x.kind||townRange(p,x)<50))return null;
+    out.sites.push({kind:x.kind,x:x.x,y:x.y,built:x.built});
+  }
+  for(const f of r.frames){
+    if(!f||f.tick!==r.start+out.frames.length*spanDay||!num(f.words,planLimit)||!num(f.projects,planLimit)||!num(f.trips,planLimit))return null;
+    const prev=out.frames[out.frames.length-1],n={tick:f.tick,A:{},B:{},words:f.words,projects:f.projects,trips:f.trips};
+    if(prev&&(prev.projects>f.projects||prev.trips>f.trips))return null;
+    for(const id of projectPeople){
+      const a=f[id];
+      if(!a)return null;
+      for(const k of ['hunger','thirst','fatigue','trust']){
+        if(!num(a[k],100,k==='trust'?-100:0))return null;
+        n[id][k]=a[k];
+      }
+      for(const k of ['goals','help','study',...townKinds]){
+        if(!num(a[k],Number.MAX_SAFE_INTEGER)||prev&&(a[k]<prev[id][k]||a[k]-prev[id][k]>spanDay*2))return null;
+        if(a[k]&&townKinds.includes(k)&&!out.sites.some(x=>x.kind===k&&x.built<f.tick))return null;
+        n[id][k]=a[k];
+      }
+    }
+    out.frames.push(n);
+  }
+  let prior=r.start;
+  for(const e of r.events){
+    if(!e||!num(e.tick,r.end,r.start+1)||e.tick<prior||!['goal','aid','drop','visit','trip','built','project'].includes(e.kind))return null;
+    const {tick,kind,who,item}=e,both=kind==='built'||kind==='project';
+    if(both?who!=='':!validActor(who))return null;
+    const n=Math.ceil((tick-r.start)/spanDay),before=out.frames[n-1],after=out.frames[n];
+    if(['visit','drop','built'].includes(kind)){
+      if(!townKinds.includes(item))return null;
+      const site=out.sites.find(x=>x.kind===item);
+      if(kind==='built'&&site?.built!==tick)return null;
+      if(kind==='visit'&&(!site||site.built>=tick||after[who][item]<=before[who][item]))return null;
+    }else if(kind==='goal'){
+      if(typeof item!=='string'||item.length>100||!knownIntent(item))return null;
+    }else if(item!==''||kind==='aid'&&after[who].help<=before[who].help||
+      kind==='project'&&after.projects<=before.projects||kind==='trip'&&after.trips<=before.trips)return null;
+    prior=tick;out.events.push({tick,kind,who,item});
+  }
+  return out;
+}
+function spanFinish(w,r){
+  r.sites=w.town.sites.map(p=>({kind:p.kind,x:p.x,y:p.y,built:p.built}));
+  // Prefer landmarks and shared events to repeated visits when a very busy day is full.
+  const order=['built','aid','project','drop','trip','goal','visit'];
+  r.events=r.events.sort((a,b)=>order.indexOf(a.kind)-order.indexOf(b.kind)).slice(0,r.days*48).sort((a,b)=>a.tick-b.tick);
+  const record=spanRestore(r,w.tick);
+  if(!record||!validateWorld(w))throw Error('Invalid chronology');
+  w.chronicle={version:1,records:[record,...(w.chronicle?.records||[])].slice(0,3)};
+  note((record.mode==='away'?'Пока тебя не было':'Хроника')+' · '+intentDuration(record.end-record.start));
+  // Native import checks bytes. Large Cyrillic saves need a UTF-8 bound as well.
+  const raw=JSON.stringify({format:'genesis-world-1',world:w});
+  if(raw.length>backupLimit||raw.length>backupLimit/3&&encodeURIComponent(raw).replace(/%[0-9A-F]{2}/g,'x').length>backupLimit)throw Error('Backup limit');
+  return record;
+}
+
+// Clock state is local to the installed world. A JSON file cannot opt the user in,
+// supply an artificial departure time, or retrieve data from an unrelated undo slot.
+const spanSlot='genesis.time.before.v5';
+let spanEnabled=false,spanLeft=null,spanUndoKey='',spanJob=null;
+const spanLocks=new Set();
+function spanStored(w=s){
+  if(!spanEnabled&&!spanUndoKey)return JSON.stringify(w);
+  return JSON.stringify({...w,_localTime:{enabled:spanEnabled,left:spanLeft,paused:!!paused,undo:spanUndoKey}});
+}
+function spanClockRead(meta){
+  if(!meta||typeof meta!=='object')return;
+  spanEnabled=meta.enabled===true;
+  if(spanEnabled){
+    paused=meta.paused===true;
+    spanLeft=!paused&&Number.isSafeInteger(meta.left)&&meta.left>0?meta.left:null;
+  }
+  const r=s.chronicle?.records[0];
+  if(r&&meta.undo===r.start+'-'+r.end)spanUndoKey=meta.undo;
+}
+function spanSet(enabled){
+  if(protectedStorage||spanJob)return false;
+  const was=spanEnabled;
+  spanEnabled=enabled===true;spanLeft=null;
+  if(!persistWorld()){spanEnabled=was;return false}
+  return true;
+}
+function spanLeave(source,now=Date.now()){
+  if(spanLocks.has(source))return;
+  spanLocks.add(source);
+  if(spanLocks.size>1)return;
+  if(spanJob)spanCancel();
+  if(spanEnabled&&!paused&&!protectedStorage&&spanLeft===null)spanLeft=now;
+  persistWorld();
+}
+function spanReturn(source,now=Date.now()){
+  spanLocks.delete(source);
+  if(spanLocks.size||spanLeft===null)return 0;
+  const elapsed=now-spanLeft;
+  spanLeft=null;
+  const due=spanEnabled&&!paused&&Number.isSafeInteger(elapsed)&&elapsed>0?Math.floor(elapsed/spanWindow):0;
+  if(!persistWorld()||!due)return 0;
+  const days=Math.min(due,spanMax);
+  if(!spanBegin(days,'away',due>spanMax)){
+    window.onSpanProgress?.('blocked');return 0;
+  }
+  return days;
+}
+function spanBegin(days,mode='manual',capped=false){
+  if(spanJob||branchRun||protectedStorage||spanLocks.size||window.isConversing?.()||s.peer?.objects||
+     !Number.isInteger(days)||days<1||days>spanMax||!['manual','away'].includes(mode)||
+     (mode==='away'&&(!spanEnabled||paused))||s.tick>Number.MAX_SAFE_INTEGER-11000)return false;
+  const before=JSON.stringify(s),copy=JSON.parse(before);
+  initAid(copy);
+  // Use a private random sequence, so cancelling a run cannot alter the next live step.
+  const seed=(s.tick^0x51a7183f^s.objects.length)>>>0;
+  const r={mode,start:s.tick,end:s.tick+days*spanDay,days,capped,path:[spanPos(s)],frames:[spanFrame(s)],events:[],sites:[]};
+  spanJob={r,live:s,before,copy,rand:{actor:null,seed},ta:copy.objects[s.objects.indexOf(target)]||null,
+    tb:copy.objects[s.objects.indexOf(peerTarget)]||null};
+  aiPending=null;
+  window.onSpanProgress?.('start',0,r);
+  return true;
+}
+function spanCancel(){
+  if(!spanJob)return false;
+  spanJob=null;window.onSpanProgress?.('cancel');return true;
+}
+function spanUndo(){
+  if(!spanUndoKey||spanJob||protectedStorage||window.isConversing?.())return false;
+  try{
+    const data=JSON.parse(localStorage.getItem(spanSlot)),r=s.chronicle?.records[0];
+    if(!r||!data||data.key!==spanUndoKey||data.world?.tick!==r.start)return false;
+    const old=normalizeWorld(data.world);
+    // Keep the user's independent manual backup untouched.
+    const before=spanUndoKey,was=paused;
+    spanUndoKey='';paused=true;
+    try{localStorage.setItem(memorySlot,spanStored(old))}
+    catch(_){spanUndoKey=before;paused=was;return false}
+    s=old;target=null;peerTarget=null;aiPending=null;aiTurn='A';saveTick=s.tick;saveProblem='';
+    try{localStorage.removeItem?.(spanSlot)}catch(_){}
+    window.onWorldChanged?.();draw(false,true);return true;
+  }catch(_){return false}
+}
+function spanCommit(job){
+  if(s!==job.live||protectedStorage||JSON.stringify(s)!==job.before)throw Error('World changed');
+  const oldUndo=localStorage.getItem(spanSlot),previousKey=spanUndoKey;
+  const r=job.r;spanUndoKey=r.start+'-'+r.end;
+  try{
+    localStorage.setItem(spanSlot,JSON.stringify({key:spanUndoKey,world:s}));
+    localStorage.setItem(memorySlot,spanStored(job.copy));
+  }catch(e){
+    spanUndoKey=previousKey;
+    try{if(oldUndo===null)localStorage.removeItem?.(spanSlot);else localStorage.setItem(spanSlot,oldUndo)}catch(_){}
+    throw e;
+  }
+  s=job.copy;target=job.ta;peerTarget=job.tb;saveTick=s.tick;saveProblem='';
+}
+function spanChunk(limit=8){
+  const job=spanJob;
+  if(!job||!Number.isInteger(limit)||limit<1)return false;
+  const live=s,ta=target,tb=peerTarget,r=job.r;
+  let finished=false;
+  try{
+    // Expose the copy only for this synchronous slice, never between UI events.
+    try{
+      s=job.copy;target=job.ta;peerTarget=job.tb;branchRun=job.rand;
+      const stop=Math.min(r.end,s.tick+Math.min(32,limit));
+      while(s.tick<stop){step(true);spanRecord(s,r)}
+      job.ta=target;job.tb=peerTarget;
+      if(s.tick===r.end){spanFinish(s,r);finished=true}
+    }finally{s=live;target=ta;peerTarget=tb;branchRun=null}
+    if(finished)spanCommit(job);
+  }catch(_){
+    spanJob=null;window.onSpanProgress?.('error');return false;
+  }
+  if(!finished){
+    window.onSpanProgress?.('progress',Math.floor(100*(job.copy.tick-r.start)/(r.end-r.start)),r);
+    return true;
+  }
+  spanJob=null;
+  window.onWorldChanged?.();draw(false,true);
+  window.onSpanProgress?.('done',100,r);return true;
+}
+
 function initHabitat(w){
   const old=w.habitat?.version===1?w.habitat:{};
   initDialogue(w);initTown(w);
@@ -3391,7 +3757,8 @@ function normalizeWorld(w){
     initEmotion(a);initScience(a,w.tick);initWorldview(a,w.tick);initAspirations(a,w.tick);initMetacognition(a,w.tick);
     initPlanning(a,w.tick);initReputation(a,w.tick,a===w?'B':'A');initNormMind(a,w.tick);
   }
-  initProjects(w,w.tick);initNorms(w,w.tick);initSpeech(w,w.tick);initHabitat(w);return w;
+  initProjects(w,w.tick);initNorms(w,w.tick);initSpeech(w,w.tick);initHabitat(w);
+  delete w._localTime;spanArchive(w);return w;
 }
 function decodeWorld(raw){
   if(typeof raw!=='string'||!raw.length||raw.length>backupLimit)throw new Error('Размер файла');
@@ -3411,7 +3778,7 @@ function inspectPrevious(){
 function persistWorld(){
   if(protectedStorage)return false;
   try{
-    localStorage.setItem(memorySlot,JSON.stringify(s));
+    localStorage.setItem(memorySlot,spanStored());
     saveTick=s.tick;saveProblem='';return true;
   }catch(_){saveProblem='Не удалось сохранить мир. Экспортируйте его в файл.';return false}
 }
@@ -3439,6 +3806,9 @@ function installWorld(next){
     inspectPrevious();try{draw(false,true)}catch(_){}
     return false;
   }
+  if(spanJob)spanCancel();
+  spanEnabled=false;spanLeft=null;spanUndoKey='';
+  try{localStorage.removeItem?.(spanSlot)}catch(_){}
   try{window.onWorldChanged?.()}catch(_){}
   return true;
 }
@@ -3455,13 +3825,13 @@ function bootWorld(){
   const saved=currentStorage();inspectPrevious();
   if(saved){
     try{
-      const old=JSON.parse(saved);
+      const old=JSON.parse(saved),clockInfo=old?._localTime;
       // Before world export existed the first creature could be stored on its own.
       if(old&&typeof old==='object'&&!old.peer&&Array.isArray(old.objects)&&Number.isSafeInteger(old.tick)&&
         ['x','y','hunger','thirst','fatigue','curiosity'].every(k=>Number.isFinite(old[k]))){
         s=old;migrate();society();
       }
-      s=normalizeWorld(old);return;
+      s=normalizeWorld(old);spanClockRead(clockInfo);return;
     }catch(_){
       protectedStorage=true;saveProblem='Автосохранение повреждено. Откройте предыдущую копию или импортируйте мир.';paused=true;
     }
@@ -3474,6 +3844,6 @@ window.importWorld=raw=>{try{return installWorld(decodeWorld(raw))}catch(_){retu
 window.persistWorld=persistWorld;
 
 let clockSpeed=1,batching=false;
-function clockPulse(){if(paused)return;try{for(let n=0;n<clockSpeed;n++){batching=n+1<clockSpeed;step()}}finally{batching=false}}
+function clockPulse(){if(paused||spanJob||spanLocks.size||spanLeft!==null)return;try{for(let n=0;n<clockSpeed;n++){batching=n+1<clockSpeed;step()}}finally{batching=false}}
 bootWorld();draw();setInterval(clockPulse,500);
 </script></body></html>

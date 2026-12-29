@@ -57,9 +57,9 @@
     oval(bg,x-1,y-2,4,2.2,'#e6f5bf');
   }
   const faces={A:['#c5ffe7','#69dfae','#38ae8e'],B:['#fff2bc','#ffce73','#dc8a43']};
-  function pet(w,role,dx){
+  function pet(w,role,dx,c=ctx){
     const a=projectAgent(w,role),x=Math.max(17,Math.min(343,a.x+dx)),y=Math.max(23,Math.min(263,a.y)),colors=faces[role];
-    const c=ctx;c.save();c.translate(x,y);
+    c.save();c.translate(x,y);
     oval(c,1,12,15,5,'#092c30af');ring(c,0,0,17.5,colors[1]+'75',1);
     const blink=w.tick%19===(role==='A'?5:12);
     const bob=Math.sin(w.tick*.75+(role==='A'?0:2))*1.2;
@@ -81,6 +81,8 @@
     oval(c,12,10,7.3,7.3,'#0c2c2b');c.textAlign='center';c.textBaseline='middle';c.font='bold 9px sans-serif';c.fillStyle=colors[0];c.fillText(role,12,10.7);
     c.restore();return {x,y,role};
   }
+  // The replay uses its own surface and never replaces live touch targets.
+  window.chronicleArt={pet,land:c=>c.drawImage(base,0,0,360,280)};
   let hit=[],inquiry=null;
   function drawQuestion(w){
     inquiry=null;

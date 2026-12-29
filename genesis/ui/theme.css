@@ -334,3 +334,68 @@ details[open] summary{margin-bottom:12px;color:var(--mint)}
  #townBadge{width:55px;height:37px}
  .townHead h1{font-size:21px}
 }
+
+/* Chronicle · annotated playback and on-device time controls */
+#chronicle{max-width:540px}
+.timeBanner{position:relative;overflow:hidden;border:1px solid #42526a;border-radius:16px;min-height:68px;margin-top:10px;justify-content:space-between;text-align:left;padding:10px 14px;background:#1d2d44}
+.timeBanner canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.timeBanner span,.timeBanner i{position:relative;z-index:1}
+.timeBanner b{display:block;letter-spacing:-.2px;font-size:16px;line-height:1.42}
+.timeBanner small{font-size:12px;color:#cedbe5}
+.timeBanner i{color:#f9f1d6}
+#spanBack,#spanRate{color:#c1d6ff;background:#202e44}
+#spanClock{background:#232e46;color:#c9ceff}
+.skyWrap,.spanMap,#spanSmall{overflow:hidden;border-radius:21px;background:#192743}
+#spanView,#spanMap,#spanSmall{display:block;width:100%;height:auto}
+#spanIntro h2{margin:16px 0 6px;font-size:21px}
+#spanIntro p{margin:0 0 17px;color:#b2c2d0}
+#spanChoices{margin:13px 0 10px}
+#spanChoices button{flex:1;padding:8px 0}
+#spanChoices [aria-pressed=true]{color:#dfebff;background:#2c405a}
+#spanGo{color:#0c263e;background:#c1d5fc;font-size:15px;min-height:47px}
+.spanConfig .toggle{padding-top:0}
+.spanConfig details{font-size:14px;color:#b1c4d4}
+.spanConfig summary{color:#dcecf7}
+.spanHelp{display:block;margin-top:11px}
+#spanSettings{background:linear-gradient(143deg,#1b2c3a,#19262f);border:1px solid #2b4150}
+.spanTop{margin:0 0 8px}
+.spanTop h2,.spanStoryHead h2{margin:0}
+.spanTop select{min-height:36px;padding:6px 9px;width:auto;max-width:47%;font-size:13px;margin:0}
+.spanMeta{font-size:13px;color:#b0c0ce;margin:0 0 9px}
+.spanMap{position:relative;scroll-margin-top:18px}
+.mapKey{position:absolute;left:12px;right:12px;top:10px;pointer-events:none}
+.mapKey span{font-size:12px;padding:4px 10px;background:#0a1d29c9;color:#e3f1f5;border-radius:18px}
+.transport{margin-top:11px;gap:10px}
+#spanPlay{background:#c1d7fc;color:#11243d}
+#spanSeek{margin:0;accent-color:#b6d3ff;min-height:38px;padding:0;background:transparent;min-width:0;flex:1}
+#spanRate{min-width:42px}
+.mapLegend{margin:8px 1px;color:var(--soft);justify-content:flex-start;font-size:12px;gap:18px}
+.mapLegend b{margin-left:auto;color:#c6d5de;font-weight:500}
+.mapLegend i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#8effd7;margin-right:5px}
+.mapLegend span:nth-child(2) i{background:#ffcd78}
+#spanCurrent{padding:10px 12px;border-radius:13px;background:#162631;color:#d3e3f9;font-size:13px}
+.spanStoryHead{margin:16px 0 11px}
+.spanQuote{background:#15292a;border:1px solid #244238;padding:10px 14px 13px;border-radius:17px;margin:9px 0}
+.spanQuote.B{background:#292821;border-color:#403d2f}
+.spanQuote b{color:var(--mint);font-size:15px}
+.spanQuote.B b{color:var(--gold)}
+.spanQuote p{margin:4px 0 0;font-size:14px}
+.spanQuote button{flex:none;color:var(--soft);background:transparent;padding:4px 0 4px 8px}
+#spanUndo{margin-bottom:18px;background:#1c2d3a;color:#d9e4f7}
+#spanDelta .line,.spanEntry{color:#c4d5db;border-top:1px solid #30424a;padding:10px 0;font-size:14px}
+#spanDelta b{font-weight:500;color:var(--mint)}
+#spanCompare,#spanJournal{margin:10px 0}
+#spanCompare[open] summary,#spanJournal[open] summary{margin-bottom:10px}
+.spanEntry{display:grid;justify-content:stretch;gap:4px;text-align:left;background:none;width:100%;border-radius:0;font-weight:500}
+#spanBusy{position:fixed;inset:0;background:#050e16d9;z-index:110;display:grid;place-items:center;padding:18px}
+body.waiting{overflow:hidden}
+#spanBusy .block{max-width:340px;margin:0;text-align:center;box-shadow:0 16px 44px #0004}
+#spanBusy h2{margin:15px auto 6px}
+#spanBusy p{margin:0;color:var(--soft);font-size:14px}
+#spanMeter{margin:12px 0;width:100%;height:8px;accent-color:var(--mint)}
+@media(max-width:365px){.spanTop h2{font-size:16px}.spanTop select{font-size:12px}.spanQuote{padding:9px 12px}.timeBanner b{font-size:15px}}
+#spanClock svg,#spanPlay svg{width:20px;height:20px}
+#spanDays{margin:10px 0;gap:4px}
+#spanDays button{flex:1;padding:0;min-height:36px;border-radius:11px;color:#c5d7e2;background:#1b2c35}
+#spanDays button[aria-pressed=true]{background:#c1d5fc;color:#142737}
+#spanDays small{padding-right:4px}

@@ -50,9 +50,11 @@
     for(const [num,name] of values){const d=el('div');d.append(el('strong',num),el('small',name));$(id).append(d)}
   }
   function go(dest){
+    if(spanJob)return;
+    if(tab==='span'&&dest!=='span')chronicle.stop();
     closeSheet();tab=dest;
     all('[data-view]').forEach(v=>v.hidden=v.dataset.view!==tab);
-    all('[data-tab]').forEach(n=>n.dataset.tab===(tab==='town'?'home':tab)?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current'));
+    all('[data-tab]').forEach(n=>n.dataset.tab===(['town','span'].includes(tab)?'home':tab)?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current'));
     window.scrollTo(0,0);render();
   }
   function sheet(id,title){
@@ -66,6 +68,7 @@
     $('veil').hidden=true;document.body.classList.remove('open');priorFocus?.focus?.({preventScroll:true});
   }
   window.goBackGenesis=()=>{
+    if(spanJob){spanCancel();return true}
     if(!$('veil').hidden){closeSheet();return true}
     if(tab!=='home'){go('home');return true}
     return false;
@@ -77,6 +80,7 @@
   $('openData').onclick=()=>go('data');$('openSpeech').onclick=()=>go('talk');$('openLog').onclick=()=>go('history');
   $('mapInfo').onclick=()=>sheet('info','Как устроен мир');
   const town=window.makeTownView({el,text,all,buttons,select,metrics,display,go,clock,notify,icon});
+  const chronicle=window.makeChronicle({el,text,buttons,select,metrics,display,go,clock,notify,icon,day});
   const thoughts=window.makeMindView({el,text,all,buttons,select,metrics,agent,display,who:()=>who,notify,go,clock});
   buttons('profile',id=>{who=id;thoughts.open();go('mind')});
   window.openGenesisDialogue=id=>{if(!validActor(id))return;who=id;thoughts.open('ask');go('mind')};
@@ -148,7 +152,7 @@
   $('aidMap').onclick=()=>{if(paused){paused=false;clock()}go('home')};
   $('cancelAid').onclick=()=>{if(closeAid(s,'cancel')){draw();notify('Просьба отменена')}};
   function home(){
-    thoughts.dialogue.home();town.home();
+    thoughts.dialogue.home();town.home();chronicle.home();
     featured=(s.peer.intent.now?.started??-1)>(s.intent.now?.started??-1)?'B':'A';
     const a=agent(featured);
     text('voicePreview',a.intent.now?.follow?'План '+display(featured)+' · '+intentLabel(a.intent.now.follow).replaceAll(': ',' · '):'Мысли '+display(featured)+' · '+intentHeading(s,featured));
@@ -410,16 +414,18 @@
   };
   function render(){
     $('warning').hidden=!saveProblem;text('warning',saveProblem);
-    ({home,town:town.render,talk,mind,history:journal,data})[tab]();
+    ({home,town:town.render,span:chronicle.render,talk,mind,history:journal,data})[tab]();
   }
   window.onWorldFrame=render;
   window.onWorldChanged=()=>{
-    town.reset();thoughts.reset();
+    town.reset();thoughts.reset();chronicle.reset();
     closeSheet();vocabKey=sceneKey=eventsKey='';$('chart').dataset.key='';
     $('phrase').value='';$('lexFilter').value='all';mode='ask';learner=who=caller='A';lastAidError=previousAidKey='';
     clock();lessonHelp();render();
   };
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)persistWorld()});
-  window.addEventListener('pagehide',persistWorld);
-  window.onWorldChanged();model();draw();
+  const visibility=()=>document.hidden?spanLeave('page'):spanReturn('page');
+  document.addEventListener('visibilitychange',visibility);
+  window.addEventListener('pagehide',()=>spanLeave('page'));
+  window.addEventListener('pageshow',visibility);
+  window.onWorldChanged();model();draw();visibility();
 })();

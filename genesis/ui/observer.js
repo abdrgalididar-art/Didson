@@ -97,7 +97,7 @@
       text('stockNow','Еда '+f+' · Вода '+h);
       text('stockList','В роще плодов — '+v.grove.supply+' из 3. В роднике воды — '+v.spring.supply+' из 3.'+
         (v.planted?' До урожая осталось '+intentDuration(v.planted-s.tick)+'.':''));
-      text('stockStats','Взяли из тайника — '+v.used+' · Из запасов соседа — '+v.shared+' · Урожаев после полива — '+v.crops+' · Вклад A: '+Object.values(v.labor?.A||{}).join('/')+' · Вклад B: '+Object.values(v.labor?.B||{}).join('/')+' (еда/вода/сад/ремонт)');
+      text('stockStats','Взяли из тайника — '+v.used+' · Из запасов соседа — '+v.shared+' · Урожаев после полива — '+v.crops+' · Вклад A: '+Object.values(v.labor?.A||{}).join('/')+' · Вклад B: '+Object.values(v.labor?.B||{}).join('/')+' (еда/вода/сад/ремонт) · Доставлено сырья: '+(v.production?.delivered||0)+' · Собрано инструментов: '+(v.production?.made||0));
       const k=JSON.stringify(v.log.slice(0,8));if(k===logs)return;
       logs=k;
       const box=$('stockEvents');box.replaceChildren();

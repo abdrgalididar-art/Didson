@@ -194,3 +194,24 @@ test('a seeded world chooses and uses all three sites autonomously, with bounded
   assert.ok(v.events.filter(e=>e.type==='visit').every(e=>e.before>e.after));
   assert.deepEqual(read(load(storage).run,'s.town'),v);
 });
+test('a research agreement on a mature map cannot occupy the whole construction window',()=>{
+  const {run,storage}=load();
+  run(`
+    s.tick=480;s.x=180;s.y=140;s.peer.x=190;s.peer.y=140;
+    for(const a of [s,s.peer]){a.hunger=a.thirst=a.fatigue=0;a.curiosity=100;a.trust=20}
+    s.objects=[{i:3,x:180,y:140},{i:37,x:190,y:140},{i:5,x:200,y:140}];
+    measureScience(s,3,'mass',s.tick);measureScience(s.peer,37,'mass',s.tick);
+    proposeProject(s);s.tick++;projectTick(s);
+    // A comparison needs the now-missing second object. Keep it on record.
+    s.objects=s.objects.filter(o=>o.i!==37);placeObject(s,18,30,86);persistWorld();
+  `);
+  const restored=load(storage).run;
+  assert.ok(restored('s.projects.active.agreement'));
+  assert.ok(restored('askCreature(s,"A","Построй колодец")&&s.town.active'));
+  assert.equal(restored('townJob(s,"A")'),null);
+  const site=finish(restored);
+  assert.ok(site.built-site.start>=24&&site.built-site.start<240);
+  assert.equal(restored('s.projects.active.serial'),1);
+  assert.equal(restored('s.projects.active.proofs.B'),null);
+  assert.equal(restored('s.projects.stats.completed'),0);
+});

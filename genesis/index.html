@@ -1232,6 +1232,8 @@ function promiseBlock(w,p,who){
   if(urgentNeed(a,w.objects)||Math.max(a.hunger,a.thirst,a.fatigue)>67||safetyFocus(a,w.objects))return 'need';
   const plan=a.planning.active;
   if(plan&&r.prior&&plan.id===r.prior.id&&plan.started===r.prior.started)return 'prior';
+  // Time spent on a requested delivery is not an opportunity to measure a sample.
+  if(w.town?.active&&['load','drop'].includes(townJob(w,who)?.stage))return 'prior';
   return null;
 }
 function observeAgreement(w,p){
@@ -1657,7 +1659,7 @@ function speechTick(w){
   };
   const focus=scene.slice().sort((x,y)=>rank(x)-rank(y))[0];
   namingGame(w,who,focus.i);
-  if(!w.habitat?.autoTalk||w.aid?.active||v.journey||w.tick<v.cooldown||w.norms.active||w.projects.active?.agreement)return;
+  if(!w.habitat?.autoTalk||w.aid?.active||w.town?.active||v.journey||w.tick<v.cooldown||w.norms.active||w.projects.active?.agreement)return;
   const listener=projectAgent(w,to);
   if(listener.planning.active||Math.max(listener.thirst,listener.hunger,listener.fatigue)>58)return;
   const choices=a.lexicon.items.filter(e=>e.hits&&interpretWord(a,e.word)===e&&
@@ -1834,7 +1836,7 @@ function finishJointProject(w){
 }
 function projectTick(w){
   const v=w.projects,p=v.active;
-  if(!p){if(!w.aid?.active&&w.tick%24===0)proposeProject(w);return}
+  if(!p){if(!w.aid?.active&&!w.town?.active&&w.tick%24===0)proposeProject(w);return}
   if(p.accepted===null){
     if(w.tick-p.offered>60){archiveProject(w,'expired','Ответ не получен');return}
     if(w.tick<=p.offered||Math.hypot(w.x-w.peer.x,w.y-w.peer.y)>85)return;
@@ -3241,7 +3243,10 @@ function townJob(w,id,urgent=null){
   const site=townService(w,a,urgent);
   if(site)return {stage:'visit',point:site,kind:site.kind};
   const p=w.town.active;
-  if(!p||urgent||p[id].placed!==null||w.projects.active?.agreement||safetyFocus(a,w.objects))return null;
+  if(!p||urgent||p[id].placed!==null||safetyFocus(a,w.objects))return null;
+  // Give the existing experiment a short head start. A pending agreement can
+  // outlive the entire build window, especially on a restored, mature map.
+  if(w.projects.active?.agreement&&w.tick-p.start<24)return null;
   if(p[id].taken)return {stage:'drop',point:p,kind:p.kind};
   const o=townSource(w,a,townPlans[p.kind].roles[p[id].role]);
   return o?{stage:'load',point:o,kind:p.kind}:null;

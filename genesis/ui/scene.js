@@ -154,6 +154,7 @@
     for(const b of (w.life?.population?.civic?.buildings||[])){
       ctx.save();oval(ctx,b.x,b.y,11,11,'#b7a47a');ring(ctx,b.x,b.y,11,'#eee3bc',1);ctx.font='14px sans-serif';ctx.fillStyle='#112529';ctx.fillText({store:'▣',water:'≈',grove:'✿'}[b.kind],b.x,b.y);ctx.restore();
     }
+    for(const t of w.life.population?.exchange?.tokens||[]){ctx.save();oval(ctx,t.x,t.y,5,5,t.kind==='food'?'#e8b77d':'#8fd8e8');ring(ctx,t.x,t.y,5,t.state==='abandoned'?'#a0a0a0':'#e4f3f0',1);ctx.restore();}
     for(const c of (w.life?.population?.members||[])){
       const age=Math.max(0,w.tick-c.born),radius=5+3*Math.min(1,age/360);ctx.save();oval(ctx,c.x,c.y+radius,7,3,'#0a2a2b77');oval(ctx,c.x,c.y,radius,radius,c.generation%2?'#7eb8dc':'#c39cdd');ring(ctx,c.x,c.y,radius,'#f3eedc',1);
       ctx.font='8px sans-serif';ctx.fillStyle='#f3eedc';ctx.fillText(c.id,c.x,c.y-radius-4);ctx.fillStyle='#112529';ctx.fillText(c.goal==='food'?'•':c.goal==='water'?'≈':c.goal==='rest'?'–':c.goal==='gather'?'▣':'·',c.x,c.y);ctx.restore();

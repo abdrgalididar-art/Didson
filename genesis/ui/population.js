@@ -31,6 +31,7 @@ function restore(old,tick){
   if(root.GenesisAdaptation)p.adaptation=root.GenesisAdaptation.restore(old?.adaptation,tick,p.members);
   if(root.GenesisVocations)p.vocations=root.GenesisVocations.restore(old?.vocations,tick,p.members);
   if(root.GenesisApprentice)p.apprentice=root.GenesisApprentice.restore(old?.apprentice,tick,p.members);
+  if(root.GenesisExchange)p.exchange=root.GenesisExchange.restore(old?.exchange,tick,p.members);
   return p;
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -79,6 +80,7 @@ function tick(w){
     if(Math.max(c.hunger,c.thirst,c.fatigue)>=93)c.health=Math.max(0,c.health-.22);
     else if(Math.max(c.hunger,c.thirst,c.fatigue)<45)c.health=Math.min(100,c.health+.1);
     if(w.life.technology?.job?.actor===c.id&&Math.max(c.hunger,c.thirst,c.fatigue)<48&&root.techAction?.(w,c,c.id))continue;
+    if(p.exchange&&root.GenesisExchange.action(w,p,c,walk))continue;
     if(root.GenesisFood?.action(w,c,c.id,walk))continue;
     if(root.techRest?.(w,c,c.id))continue;
     if(root.materialAction?.(w,c,c.id))continue;
@@ -114,6 +116,7 @@ function tick(w){
   if(p.social)root.GenesisSociety.after(w,p);
   if(p.culture)root.GenesisCulture.after(w,p);
   if(p.adaptation)root.GenesisAdaptation.after(w,p);
+  if(p.exchange)root.GenesisExchange.after(w,p);
 }
 const api={restore,tick,maxPopulation,birthStatus};root.GenesisPopulation=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

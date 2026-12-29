@@ -4151,6 +4151,29 @@ function lifeBefore(w){
     if((w.tick-v.since)%36===(id==='A'?16:29))lifeStockPlan(w,id);
   }
 }
+function craftUse(w,a,id){
+  if(w.tick%18!==0||!Array.isArray(w.craftTools))return false;
+  for(const tool of w.craftTools){
+    if(!tool.physical||tool.physical.impact<=0||!Array.isArray(tool.ids)||townRange(a,tool)>11)continue;
+    const parts=tool.ids.map(uid=>lifeMatch(w,uid));
+    if(parts.some(p=>!p||townRange(p,tool)>24))continue;
+    const target=w.objects.find(o=>lifeTool(o.i)&&!tool.ids.includes(o.uid)&&lifeReach(a,o)&&properties[o.i].hardness>=3);
+    if(!target)continue;
+    const key=JSON.stringify([tool.ids,target.uid,id]);
+    if(!Array.isArray(w.craftUses))w.craftUses=[];
+    if(w.craftUses.some(e=>e.key===key))continue;
+    const baseline=properties[parts[0].i].mass;
+    const improved=tool.physical.impact>baseline;
+    w.craftUses.unshift({key,tick:w.tick,actor:id,target:target.uid,baseline,impact:tool.physical.impact,improved});
+    w.craftUses.length=Math.min(256,w.craftUses.length);
+    a.fatigue=Math.min(100,a.fatigue+(improved?1:2));
+    measureScience(a,target.i,'hardness',w.tick);
+    a.experience[target.i]=Math.min(planLimit,experienceCount(a,target.i)+1);
+    note(id+' · '+(improved?'Использует составной инструмент':'Проверяет составной инструмент')+' · '+types[target.i][0]);
+    return true;
+  }
+  return false;
+}
 function craftOpportunity(w,a,id){
   const api=globalThis.GenesisCraft;
   if(!api||w.tick%24!==0||w.life.active||w.life.haul[id]||w.town.active)return false;
@@ -4188,6 +4211,7 @@ function lifeAction(w,a,urgent){
   if(w.town.active&&w.town.active[id].placed===null)return false;
   if(!lifeDestination(w,id)&&townService(w,a,urgent))return false;
   if(lifeWork(w,a,id))return true;
+  if(craftUse(w,a,id))return true;
   if(craftOpportunity(w,a,id))return true;
   return lifeHaul(w,a,id);
 }

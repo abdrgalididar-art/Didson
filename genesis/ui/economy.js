@@ -1,7 +1,7 @@
 /* Genesis 9.0: physical shared stores, contribution accounting, and transmitted skills. */
 (function(root){
 'use strict';
-const kinds=['food','water'], capacity=p=>root.GenesisCivilization?root.GenesisCivilization.capacity(p):4, valid=id=>id==='A'||id==='B'||/^C[1-9][0-9]{0,5}$/.test(id);
+const kinds=['food','water'], capacity=p=>root.GenesisCivilization?root.GenesisCivilization.capacity(p):4, valid=id=>id==='A'||id==='B'||typeof id==='string'&&/^C[1-9][0-9]{0,5}$/.test(id);
 const count=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,1000000):0;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function restore(old,tick,members,limit=4){

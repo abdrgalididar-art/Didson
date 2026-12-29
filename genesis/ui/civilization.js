@@ -2,21 +2,27 @@
 (function(root){
 'use strict';
 const kinds=['store','water','grove'], cost={store:[25,30],water:[3,25],grove:[25,30]}, labels={store:'Общественный склад',water:'Водосборник',grove:'Уход за рощей'};
-const valid=id=>id==='A'||id==='B'||/^C[1-9][0-9]{0,5}$/.test(id);
+const valid=id=>id==='A'||id==='B'||typeof id==='string'&&/^C[1-9][0-9]{0,5}$/.test(id);
 const finite=(v,lo,hi,d=lo)=>Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):d;
 const integer=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,1000000):0;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const condition=(p,k)=>p?.civic?.buildings?.find(b=>b.kind===k)?.condition||0;
 function capacity(p){return condition(p,'store')>=.4?6:4}
-function restore(old,tick){
+function restore(old,tick,members=[]){
   const c={built:integer(old?.built),maintained:integer(old?.maintained),next:Math.round(finite(old?.next,0,tick+180,tick+120)),buildings:[],active:null,log:[]};
   for(const b of (Array.isArray(old?.buildings)?old.buildings.slice(0,3):[])){
     if(!b||!kinds.includes(b.kind)||c.buildings.some(x=>x.kind===b.kind)||!Number.isSafeInteger(b.tick)||b.tick<0||b.tick>tick)continue;
     c.buildings.push({kind:b.kind,tick:b.tick,condition:finite(b.condition,0,1,1),x:finite(b.x,15,345),y:finite(b.y,15,265)});
   }
+  c.built=c.buildings.length;
   const a=old?.active;
   if(a&&kinds.includes(a.kind)&&!c.buildings.some(b=>b.kind===a.kind)&&Number.isSafeInteger(a.start)&&a.start>=0&&a.start<=tick&&tick-a.start<=720&&Array.isArray(a.ids)&&a.ids.length===2&&new Set(a.ids).size===2&&a.ids.every(i=>Number.isSafeInteger(i)&&i>0)){
-    c.active={kind:a.kind,start:a.start,ids:a.ids.slice(),votes:[...new Set((a.votes||[]).filter(valid))].slice(0,8),work:Math.min(8,integer(a.work)),contributors:[...new Set((a.contributors||[]).filter(valid))].slice(0,8)};
+    const known=new Set(['A','B',...members.filter(m=>tick-m.born>=360).map(m=>m.id)]);
+    const people=list=>[...new Set((Array.isArray(list)?list:[]).filter(id=>valid(id)&&known.has(id)))];
+    const votes=people(a.votes), contributors=people(a.contributors).filter(id=>votes.includes(id));
+    const possible=Math.floor(tick/12)-Math.floor(a.start/12);
+    const work=votes.length>=2&&contributors.length?Math.min(8,integer(a.work),possible):0;
+    c.active={kind:a.kind,start:a.start,ids:a.ids.slice(),votes,work,contributors:contributors.slice(0,work)};
   }
   for(const e of (Array.isArray(old?.log)?old.log.slice(0,48):[]))if(e&&['propose','build','repair','cancel'].includes(e.kind)&&kinds.includes(e.site)&&Number.isSafeInteger(e.tick)&&e.tick>=0&&e.tick<=tick)c.log.push({kind:e.kind,site:e.site,tick:e.tick});
   return c;
@@ -27,6 +33,12 @@ function workers(w,p){
 }
 function material(w,i,used){
   return w.objects.find(o=>o.i===i&&Number.isInteger(o.uid)&&!used.has(o.uid)&&dist(o,w.life.camp)<28);
+}
+function validProject(w,a,blocked){
+  return a.ids.every((uid,i)=>{
+    const o=w.objects.find(x=>x.uid===uid);
+    return o&&o.i===cost[a.kind][i]&&!blocked.has(uid)&&dist(o,w.life.camp)<=28;
+  });
 }
 function tick(w,p){
   const c=p.civic,v=w.life,e=p.community;if(!c||!e)return;
@@ -45,8 +57,8 @@ function tick(w,p){
   for(const k of [v.active?.left,v.active?.right])if(Number.isInteger(k))blocked.add(k);
   for(const j of Object.values(v.production?.jobs||{}))if(Number.isInteger(j?.uid))blocked.add(j.uid);
   if(c.active){
-    const a=c.active,parts=a.ids.map(uid=>w.objects.find(o=>o.uid===uid));
-    if(w.tick-a.start>720||parts.some(x=>!x||blocked.has(x.uid)||dist(x,v.camp)>28)){
+    const a=c.active;
+    if(w.tick-a.start>720||!validProject(w,a,blocked)){
       record(c,'cancel',a.kind,w.tick);c.active=null;c.next=w.tick+120;return;
     }
     if(w.tick%12!==0)return;
@@ -59,6 +71,7 @@ function tick(w,p){
     if(a.work<8||a.contributors.length<2)return;
     // Consume actual components once, after collective work; gift objects or sample stocks are not fabricated.
     w.objects=w.objects.filter(o=>!a.ids.includes(o.uid));
+    for(const id of ['A','B'])v.seen[id]=v.seen[id].filter(uid=>!a.ids.includes(uid));
     const i=kinds.indexOf(a.kind);c.buildings.push({kind:a.kind,tick:w.tick,condition:1,x:Math.max(15,Math.min(345,v.camp.x+24+i*12)),y:Math.max(15,Math.min(265,v.camp.y-16))});
     c.built++;record(c,'build',a.kind,w.tick);c.active=null;c.next=w.tick+240;return;
   }
@@ -73,5 +86,5 @@ function tick(w,p){
   }
   c.next=w.tick+96;
 }
-const api={restore,tick,capacity,labels};root.GenesisCivilization=api;if(typeof module!=='undefined')module.exports=api;
+const api={restore,tick,capacity,labels,validProject};root.GenesisCivilization=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

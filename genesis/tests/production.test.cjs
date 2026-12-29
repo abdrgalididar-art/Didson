@@ -6,7 +6,15 @@ test('production requires travel, deducts raw stock, transports same item and su
  assert.ok(run('s.life.production.stock[3]===1&&s.life.production.jobs.A.stage==="bring"&&s.objects.length===1'));
  assert.equal(run('importWorld(exportWorld())'),true);
  assert.ok(run('lifeMatch(s,s.life.production.jobs.A.uid).i===3&&s.life.production.stock[3]===1'));
- run('s.x=s.life.camp.x;s.y=s.life.camp.y;productionAction(s,s,"A")');
+ run('const loadId=s.life.production.jobs.A.uid, original={...lifeMatch(s,loadId)};s.x=s.life.camp.x;s.y=s.life.camp.y;productionAction(s,s,"A")');
+ assert.ok(run('s.life.production.delivered===0&&townRange(original,lifeMatch(s,loadId))===0'));
+ assert.ok(run(`(()=>{
+   for(let i=0;i<200&&s.life.production.jobs.A;i++){
+     const before={...lifeMatch(s,loadId)};s.tick++;productionAction(s,s,'A');
+     if(townRange(before,lifeMatch(s,loadId))>10.01)return false;
+   }
+   return townRange(lifeMatch(s,loadId),s.life.camp)<=5;
+ })()`));
  assert.ok(run('s.life.production.delivered===1&&s.objects.length===1&&s.life.production.jobs.A===null'));
 });
 test('stock cannot be taken when absent; natural replenishment is bounded',()=>{

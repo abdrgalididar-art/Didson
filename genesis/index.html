@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 10.0</title>
+<title>EGO Genesis 10.1</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
@@ -20,7 +20,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">10.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">10.1</small></div>
   <button class="status subtle" id="openData" aria-label="Модель и сохранения"><i class="dot"></i><span id="modelFlag">Локально</span><i data-icon="tune"></i></button>
 </div></header>
 <main>
@@ -38,6 +38,12 @@
         <button id="single" aria-label="Один такт" hidden><i data-icon="step"></i></button>
         <button class="primary" id="addObject"><i data-icon="plus"></i>Дать предмет</button>
       </div>
+      <button id="openColony" class="full" aria-label="Жители, инструменты и постройки">
+        <span><b id="residentCount">2</b>Жители</span>
+        <span><b id="toolCount">0</b>Инструменты</span>
+        <span><b id="buildingCount">0</b>Постройки</span>
+        <i data-icon="chevron"></i>
+      </button>
       <button id="openLab" class="full">
         <span class="labPair" id="labBadge" aria-hidden="true"></span>
         <span class="labIntro"><b id="labTitle">Опыты</b><small id="labBrief"></small></span>
@@ -384,7 +390,7 @@
     <p id="saveMeta" class="muted"></p>
     <div class="row"><button class="primary" id="export"><i data-icon="down"></i>Экспорт мира</button><button id="import"><i data-icon="up"></i>Импорт мира</button></div>
     <input hidden id="jsonFile" type="file" accept=".json,application/json">
-    <p class="muted">Копия мира включает словарь и память обоих существ. Файл GGUF хранится отдельно.</p>
+    <p class="muted">Копия мира включает жителей, их память, запасы, инструменты и постройки. Файл GGUF хранится отдельно.</p>
     <button class="linkline" id="checkpoint">Сохранить локальную копию<i data-icon="copy"></i></button>
     <button class="linkline" id="restore">Вернуть предыдущую копию<i data-icon="undo"></i></button>
     <small id="copyHint"></small>
@@ -409,7 +415,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 10.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 10.1 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -441,6 +447,7 @@
       <p>Коснись A или B, чтобы узнать, куда существо идёт и зачем. Касание предмета покажет его свойства.</p>
       <p>Через «Дать предмет» оставь подарок на поляне. В «Опытах» видно, кто его исследовал, как изменялся прогноз и кто повторил опыт.</p>
       <p>В роще растут плоды, в роднике есть вода. В тайнике существа оставляют запасы друг для друга. Нажми на любое из этих мест, чтобы посмотреть запасы.</p>
+      <p>Под картой открой список жителей, инструментов и общественных построек. Так можно рассмотреть и тех, кто стоит в одной точке.</p>
       <p>Игровой день длится 120 тактов, при обычной скорости это минута. Хроника сохраняет маршруты и важные события. Пауза останавливает ход времени и при закрытом приложении.</p>
       <p>Кнопка справа вверху открывает экспорт мира и настройки локальной модели.</p>
     </div>
@@ -3802,7 +3809,7 @@ function lifePhysics(act,i,j){
 function lifeObjectKeys(w){
   const v=w.life,ids=new Set();
   for(const o of w.objects){
-    if(!lifeTool(o.i))continue;
+    if(!lifeTool(o.i)){delete o.uid;continue}
     if(!Number.isSafeInteger(o.uid)||o.uid<=0||o.uid>planLimit||ids.has(o.uid))delete o.uid;
     else{ids.add(o.uid);v.serial=Math.max(v.serial,o.uid)}
   }
@@ -3867,6 +3874,19 @@ function lifeRestoreJob(w,e){
   const {lead,act,i,j,start,guess,distance,carry,stage,left,right}=e;
   return {lead,act,i,j,start,guess,distance,carry,stage,left,right};
 }
+// Every physical part has one owner, even during a trip or an interrupted experiment.
+function lifeReserved(w){
+  const v=w.life,ids=new Set((w.craftTools||[]).flatMap(t=>t.ids));
+  if(v.active){ids.add(v.active.left);ids.add(v.active.right)}
+  for(const id of v.population?.civic?.active?.ids||[])ids.add(id);
+  for(const j of Object.values(v.production?.jobs||{}))if(j?.uid)ids.add(j.uid);
+  return ids;
+}
+function craftMaterial(i){
+  const p=properties[i],m=p.material;
+  return {mass:p.mass,hardness:p.hardness,length:m==='дерево'?4:1,
+    flexibility:['ткань','волокно','резина'].includes(m)?3:0,tensile:['волокно','ткань','смола'].includes(m)?20:1};
+}
 function restoreCraft(w){
   const api=globalThis.GenesisCraft;if(!api)return;
   const validIds=ids=>Array.isArray(ids)&&ids.length===3&&new Set(ids).size===3&&ids.every(x=>Number.isSafeInteger(x)&&x>0);
@@ -3886,12 +3906,39 @@ function restoreCraft(w){
   for(const t of (Array.isArray(w.craftTools)?w.craftTools.slice(0,40):[])){
     if(!validIds(t?.ids)||!validActor(t.creator)||scienceTick(t.tick,w.tick)===null||!Number.isFinite(t.x)||!Number.isFinite(t.y)||t.x<0||t.x>360||t.y<0||t.y>280||t.ids.some(id=>reserved.has(id)))continue;
     const parts=t.ids.map(id=>lifeMatch(w,id));if(parts.some(p=>!p))continue;
-    const p=t.physical;if(!p||!['mass','stability','impact','abrasion'].every(k=>Number.isFinite(p[k])&&p[k]>=0)||p.stability>1||p.mass<=0)continue;
-    tools.push({ids:t.ids.slice(),types:parts.map(o=>o.i),creator:t.creator,tick:t.tick,x:t.x,y:t.y,condition:Number.isFinite(t.condition)?Math.max(0,Math.min(1,t.condition)):1,repairs:planNumber(t.repairs),physical:{mass:p.mass,stability:p.stability,impact:p.impact,abrasion:p.abrasion}});
+    const condition=Number.isFinite(t.condition)?Math.max(0,Math.min(1,t.condition)):1;
+    if(!condition)continue;
+    const physical=api.combine(...parts.map(o=>craftMaterial(o.i)));
+    tools.push({ids:t.ids.slice(),types:parts.map(o=>o.i),creator:t.creator,tick:t.tick,x:t.x,y:t.y,condition,
+      repairs:planNumber(t.repairs),physical,uses:planNumber(t.uses,w.tick*2),successes:planNumber(t.successes)});
     t.ids.forEach(id=>reserved.add(id));
   }
   w.craftTools=tools;
-  w.craftUses=(Array.isArray(w.craftUses)?w.craftUses.slice(0,256):[]).filter(e=>e&&typeof e.key==='string'&&e.key.length<150&&validActor(e.actor)&&scienceTick(e.tick,w.tick)!==null&&Number.isFinite(e.baseline)&&Number.isFinite(e.impact)&&e.improved===(e.impact>e.baseline)).map(({key,tick,actor,target,baseline,impact,improved})=>({key,tick,actor,target,baseline,impact,improved}));
+  w.craftUses=(Array.isArray(w.craftUses)?w.craftUses.slice(0,256):[]).filter(e=>{
+    if(!e||typeof e.key!=='string'||e.key.length>150||!validActor(e.actor)||scienceTick(e.tick,w.tick)===null||
+       !Number.isSafeInteger(e.target)||e.target<=0||!Number.isFinite(e.baseline)||!Number.isFinite(e.impact)||e.improved!==(e.impact>e.baseline))return false;
+    try{const ids=JSON.parse(e.key)[0];return validIds(ids)&&!ids.includes(e.target)&&e.key===JSON.stringify([ids,e.target,e.actor])}
+    catch{return false}
+  }).map(({key,tick,actor,target,baseline,impact,improved})=>({key,tick,actor,target,baseline,impact,improved}));
+  for(const tool of tools){
+    const old=w.craftUses.filter(e=>e.tick>=tool.tick&&e.key.startsWith('['+JSON.stringify(tool.ids)+','));
+    tool.uses=Math.max(old.length,tool.uses);
+    tool.successes=Math.min(tool.uses,Math.max(old.filter(e=>e.improved).length,tool.successes));
+  }
+  // In 10.0 a researcher could take parts belonging to an assembled tool.
+  // Keep the tool, its wear and all physical parts. Drop only conflicting jobs.
+  const v=w.life;
+  for(const id of projectPeople){
+    const j=v.production.jobs[id];if(!j?.uid)continue;
+    if(reserved.has(j.uid))v.production.jobs[id]=null;else reserved.add(j.uid);
+  }
+  const c=v.population?.civic;
+  if(c?.active){
+    if(!GenesisCivilization.validProject(w,c.active,reserved))c.active=null;
+    else for(const uid of c.active.ids)reserved.add(uid);
+  }
+  if(v.active&&(reserved.has(v.active.left)||reserved.has(v.active.right)))v.active=null;
+
 }
 const productionTypes=[3,25,30];
 const productionPlace={3:'spring',25:'grove',30:'grove'};
@@ -3903,6 +3950,9 @@ function productionRestore(w,old){
   }
   for(const id of projectPeople){
     const j=old?.jobs?.[id];
+    if(j?.stage==='practice'&&scienceTick(j.start,w.tick)!==null&&w.tick-j.start<=120){
+      p.jobs[id]={stage:'practice',start:j.start};continue;
+    }
     if(!j||!productionTypes.includes(j.i)||!['get','bring'].includes(j.stage)||scienceTick(j.start,w.tick)===null||w.tick-j.start>600)continue;
     if(j.stage==='bring'&&(!Number.isInteger(j.uid)||lifeMatch(w,j.uid)?.i!==j.i))continue;
     p.jobs[id]={i:j.i,stage:j.stage,uid:j.stage==='bring'?j.uid:null,start:j.start};
@@ -3915,37 +3965,80 @@ function productionTick(w){
     p.stock[i]=Math.min(2,p.stock[i]+1);p.next[i]=w.tick+120;
   }
   for(const id of projectPeople){
-    const j=p.jobs[id];if(j&&(w.tick-j.start>600||(j.stage==='bring'&&!lifeMatch(w,j.uid))))p.jobs[id]=null;
+    const j=p.jobs[id];if(j&&(w.tick-j.start>(j.stage==='practice'?120:600)||(j.stage==='bring'&&!lifeMatch(w,j.uid))))p.jobs[id]=null;
   }
+}
+// Rejoin a load left behind during an interruption before it can move again.
+function carryPart(a,item,destination){
+  if(townRange(a,item)>5){moveToPlan(a,item.x,item.y,4);return false}
+  if(townRange(a,destination)>5){
+    moveToPlan(a,destination.x,destination.y,4);item.x=a.x;item.y=a.y;return false;
+  }
+  item.x=destination.x;item.y=destination.y;return true;
+}
+function loosePart(w,id){
+  // Only the maker retrieves a displaced tool component from an older save.
+  for(const t of w.craftTools||[])if(t.creator===id){
+    for(const uid of t.ids){
+      const item=lifeMatch(w,uid);
+      if(item&&townRange(item,t)>24)return {item,tool:t};
+    }
+  }
+  return null;
+}
+function practicePlan(w,id,reserved){
+  const v=w.life;
+  if(w.objects.length<36||!w.craftTools?.some(t=>townRange(t,v.camp)<=11)||
+     v.production.jobs[otherPerson(id)]||w.tick-(w.craftUses[0]?.tick??0)<240)return null;
+  const free=o=>lifeTool(o.i)&&!reserved.has(o.uid)&&v.seen[id].includes(o.uid);
+  if(w.objects.some(o=>free(o)&&townRange(o,v.camp)<=6&&properties[o.i].hardness>=3))
+    return {stage:'practice',start:w.tick};
+  // A full map may have spare stones away from the camp. Reuse one by UID.
+  const stone=w.objects.filter(o=>o.i===3&&free(o)&&o.x>=15&&o.x<=345&&o.y>=15&&o.y<=265)
+    .sort((a,b)=>townRange(v.camp,a)-townRange(v.camp,b))[0];
+  return stone?{stage:'bring',i:3,uid:stone.uid,start:w.tick}:null;
 }
 function productionAction(w,a,id){
   const p=w.life.production;if(!p||!globalThis.GenesisCraft)return false;
   let j=p.jobs[id];
   if(!j){
-    const reserved=new Set([...(w.craftTools||[]).flatMap(x=>x.ids),...(w.life.population?.civic?.active?.ids||[])]);
+    const loose=loosePart(w,id);
+    if(loose){carryPart(a,loose.item,loose.tool);return true}
+    const reserved=lifeReserved(w);
     const ready=productionTypes.every(i=>w.objects.some(o=>o.i===i&&townRange(o,w.life.camp)<11&&!reserved.has(o.uid)));
     if(ready&&!w.life.active&&!w.life.haul[id]&&!w.town.active){
-      if(!lifeReach(a,w.life.camp)){moveToPlan(a,w.life.camp.x,w.life.camp.y,5);return true}
+      if(townRange(a,w.life.camp)>6){moveToPlan(a,w.life.camp.x,w.life.camp.y,5);return true}
       // Observe actual components before testing them; all must be physically reachable.
       for(const o of w.objects.filter(o=>lifeReach(a,o)&&productionTypes.includes(o.i)))if(!w.life.seen[id].includes(o.uid))w.life.seen[id].push(o.uid);
       return craftOpportunity(w,a,id);
     }
-    if(w.tick%36!==0||w.life.active||w.life.haul[id]||w.town.active||w.objects.length>=36)return false;
-    // Manufacture begins with actual shortages of unreserved raw samples, not a magic recipe.
-    const i=productionTypes.find(i=>p.stock[i]>0&&!w.objects.some(o=>o.i===i&&townRange(o,w.life.camp)<28&&!reserved.has(o.uid))&&p.jobs[otherPerson(id)]?.i!==i);
-    if(i===undefined)return false;
-    j=p.jobs[id]={i,stage:'get',uid:null,start:w.tick};
+    if(w.tick%36!==0||w.life.active||w.life.haul[id]||w.town.active)return false;
+    if(w.objects.length>=36){
+      j=p.jobs[id]=practicePlan(w,id,reserved);
+      if(!j)return false;
+    }else{
+      const i=productionTypes.find(i=>p.stock[i]>0&&!w.objects.some(o=>o.i===i&&townRange(o,w.life.camp)<11&&!reserved.has(o.uid))&&p.jobs[otherPerson(id)]?.i!==i);
+      if(i===undefined)return false;
+      j=p.jobs[id]={i,stage:'get',uid:null,start:w.tick};
+    }
   }
-  const point=j.stage==='get'?w.life[productionPlace[j.i]]:w.life.camp;
-  if(!lifeReach(a,point)){moveToPlan(a,point.x,point.y,5);const item=j.stage==='bring'&&lifeMatch(w,j.uid);if(item){item.x=a.x;item.y=a.y}return true}
+  if(j.stage==='practice'){
+    const camp=w.life.camp;
+    if(townRange(a,camp)>1)moveToPlan(a,camp.x,camp.y,0);
+    else if(w.tick%18===0)p.jobs[id]=null;
+    return true;
+  }
   if(j.stage==='get'){
+    const point=w.life[productionPlace[j.i]];
+    if(!lifeReach(a,point)){moveToPlan(a,point.x,point.y,5);return true}
     if(p.stock[j.i]<=0||w.objects.length>=40){p.jobs[id]=null;return false}
     if(!placeObject(w,j.i,a.x,a.y))return false;
     lifeObjectKeys(w);const item=w.objects.at(-1);j.uid=item.uid;j.stage='bring';p.stock[j.i]--;
     return true;
   }
   const item=lifeMatch(w,j.uid);if(!item){p.jobs[id]=null;return false}
-  const slot=productionTypes.indexOf(item.i);item.x=w.life.camp.x+(slot-1)*5;item.y=w.life.camp.y;
+  const slot=productionTypes.indexOf(item.i);
+  if(!carryPart(a,item,{x:w.life.camp.x+(slot-1)*5,y:w.life.camp.y}))return true;
   if(!w.life.seen[id].includes(item.uid))w.life.seen[id].push(item.uid);
   w.life.seen[id]=w.life.seen[id].slice(-40);
   p.delivered=planNumber(p.delivered)+1;p.jobs[id]=null;
@@ -3976,7 +4069,7 @@ function initLife(w){
   }
   for(const k of ['food','water'])if(Array.isArray(old.stock?.[k]))v.stock[k]=old.stock[k].slice(0,2).filter(validActor);
   for(const id of projectPeople){
-    if(Array.isArray(old.seen?.[id]))v.seen[id]=[...new Set(old.seen[id].slice(0,40).filter(x=>Number.isInteger(x)&&!!lifeMatch(w,x)))];
+    if(Array.isArray(old.seen?.[id]))v.seen[id]=[...new Set(old.seen[id].filter(x=>Number.isInteger(x)&&!!lifeMatch(w,x)))];
     const h=old.haul?.[id];
     if(h&&['food','water','farm','spring','grove'].includes(h.kind)&&(!lifeSeeking(h)||h.stage==='get')&&['get','bring'].includes(h.stage)&&scienceTick(h.start,w.tick)!==null&&
        h.start>=since&&w.tick-h.start<=480&&(h.kind!=='farm'||w.town.sites.some(p=>p.kind==='garden')))
@@ -4028,12 +4121,12 @@ function lifeObserve(w){
 function lifeSelect(w){
   const v=w.life;
   if(v.active||w.town.active||w.aid.active||w.norms.active)return false;
-  const done=new Set(v.known);
+  const done=new Set(v.known),reserved=lifeReserved(w);
   let best=null;
   for(const id of projectPeople){
     const a=projectAgent(w,id);
     if(v.haul[id]||w.speech.journey?.to===id||Math.max(a.hunger,a.thirst,a.fatigue)>70)continue;
-    const items=w.objects.filter(o=>lifeTool(o.i)&&v.seen[id].includes(o.uid)&&!v.population?.civic?.active?.ids.includes(o.uid));
+    const items=w.objects.filter(o=>lifeTool(o.i)&&v.seen[id].includes(o.uid)&&!reserved.has(o.uid));
     const practice=v.book.filter(r=>r.lead===id).slice(0,5).length;
     for(const y of items)for(const x of items){
       const i=x.i,j=y.i,act=j===19?'field':j===33?'warm':'press';
@@ -4153,7 +4246,12 @@ function lifeGarden(w){return w.town.sites.find(x=>x.kind==='garden')}
 function lifeRoute(w,id){
   const v=w.life,h=v?.haul[id];
   const job=v?.production?.jobs[id];
-  return !h?(job?(job.stage==='get'?v[productionPlace[job.i]]:v.camp):null):lifeSeeking(h)?v[h.kind]:h.stage==='get'?(h.kind==='food'?v.grove:v.spring):h.kind==='farm'?lifeGarden(w):v.camp;
+  if(h)return lifeSeeking(h)?v[h.kind]:h.stage==='get'?(h.kind==='food'?v.grove:v.spring):h.kind==='farm'?lifeGarden(w):v.camp;
+  if(job?.stage==='get')return v[productionPlace[job.i]];
+  if(job?.stage==='practice')return v.camp;
+  const loose=!job&&loosePart(w,id),item=job?lifeMatch(w,job.uid):loose?.item;
+  if(item)return townRange(projectAgent(w,id),item)>5?item:(loose?.tool||v.camp);
+  return null;
 }
 function lifeStockPlan(w,id){
   const v=w.life,a=projectAgent(w,id),other=v.haul[otherPerson(id)];
@@ -4236,6 +4334,7 @@ function lifeRelief(w,a,id){
 function lifeBefore(w){
   const v=w.life;if(!v)return;
   productionTick(w);
+  if(w.craftTools?.some(t=>t.condition===0))w.craftTools=w.craftTools.filter(t=>t.condition!==0);
   for(const x of [v.spring,v.grove])if(w.tick>=x.next){
     x.supply=Math.min(3,x.supply+1);x.next=w.tick+(x===v.spring?46:68);
   }
@@ -4260,22 +4359,33 @@ function lifeBefore(w){
   }
 }
 function craftUse(w,a,id){
-  if(w.tick%18!==0||!Array.isArray(w.craftTools))return false;
+  if(w.tick%18!==0||!w.craftTools?.length)return false;
+  if(!Array.isArray(w.craftUses))w.craftUses=[];
+  const reserved=lifeReserved(w),recent=new Set(w.craftUses.filter(e=>w.tick-e.tick<72).map(e=>e.key));
   for(const tool of w.craftTools){
     if(!tool.physical||tool.physical.impact<=0||!Array.isArray(tool.ids)||townRange(a,tool)>11)continue;
     const parts=tool.ids.map(uid=>lifeMatch(w,uid));
     if(parts.some(p=>!p||townRange(p,tool)>24))continue;
-    const target=w.objects.find(o=>lifeTool(o.i)&&!tool.ids.includes(o.uid)&&lifeReach(a,o)&&properties[o.i].hardness>=3);
+    const target=w.objects.find(o=>lifeTool(o.i)&&o.uid&&!reserved.has(o.uid)&&lifeReach(a,o)&&properties[o.i].hardness>=3&&
+      !recent.has(JSON.stringify([tool.ids,o.uid,id])));
     if(!target)continue;
     const key=JSON.stringify([tool.ids,target.uid,id]);
-    if(!Array.isArray(w.craftUses))w.craftUses=[];
-    if(w.craftUses.some(e=>e.key===key&&w.tick-e.tick<72))continue;
     const baseline=properties[parts[0].i].mass;
     const condition=Number.isFinite(tool.condition)?Math.max(0,Math.min(1,tool.condition)):1;
     if(condition<=0)continue;
     const effectiveImpact=tool.physical.impact*condition;
     const improved=effectiveImpact>baseline;
     w.craftUses.unshift({key,tick:w.tick,actor:id,target:target.uid,baseline,impact:effectiveImpact,improved});
+    if(w.life.production?.jobs[id]?.stage==='practice')w.life.production.jobs[id]=null;
+    // A report about an assembled tool becomes evidence only after a hands-on test.
+    const report=a.craft?.claims.find(e=>e.ids.every((uid,i)=>uid===tool.ids[i]));
+    if(report){
+      const sample=parts.map(o=>({id:o.uid,physical:craftMaterial(o.i)}));
+      const trial=GenesisCraft.trial({ids:tool.ids,prediction:report.result.impact},sample,w.tick);
+      a.craft=GenesisCraft.record(a.craft,trial);
+    }
+    tool.uses=planNumber(tool.uses)+1;
+    if(improved)tool.successes=planNumber(tool.successes)+1;
     tool.condition=Math.max(0,condition-.025*(1+properties[target.i].hardness/10));
     w.craftUses.length=Math.min(256,w.craftUses.length);
     a.fatigue=Math.min(100,a.fatigue+(improved?1:2));
@@ -4308,10 +4418,9 @@ function craftOpportunity(w,a,id){
   const api=globalThis.GenesisCraft;
   if(!api||w.tick%24!==0||w.life.active||w.life.haul[id]||w.town.active)return false;
   if(Array.isArray(w.craftTools))w.craftTools=w.craftTools.filter(t=>t.condition===undefined||t.condition>0);
-  const reserved=new Set([...(Array.isArray(w.craftTools)?w.craftTools:[]).flatMap(t=>Array.isArray(t.ids)?t.ids:[]),...(w.life.population?.civic?.active?.ids||[])]);
+  const reserved=lifeReserved(w);
   const items=w.objects.filter(o=>lifeTool(o.i)&&o.uid&&!reserved.has(o.uid)&&lifeReach(a,o)&&w.life.seen[id].includes(o.uid)).map(o=>{
-    const p=properties[o.i],m=p.material;
-    const physical={mass:p.mass,hardness:p.hardness,length:m==='дерево'?4:1,flexibility:['ткань','волокно','резина'].includes(m)?3:0,tensile:['волокно','ткань','смола'].includes(m)?20:1};
+    const physical=craftMaterial(o.i);
     return {id:o.uid,physical,estimate:experienceCount(a,o.i)>0?{...physical}:null};
   });
   if(items.length<3)return false;
@@ -4327,7 +4436,7 @@ function craftOpportunity(w,a,id){
       const tools=Array.isArray(w.craftTools)?w.craftTools:[];
       if(tools.length<40&&!tools.some(t=>t.ids.some(uid=>result.ids.includes(uid)))){
         if(w.life.production)w.life.production.made=planNumber(w.life.production.made)+1;
-        w.craftTools=tools.concat({ids:result.ids.slice(),types:parts.map(o=>o.i),creator:id,tick:w.tick,x:a.x,y:a.y,condition:1,repairs:0,physical:result.composite});
+        w.craftTools=tools.concat({ids:result.ids.slice(),types:parts.map(o=>o.i),creator:id,tick:w.tick,x:a.x,y:a.y,condition:1,repairs:0,uses:0,successes:0,physical:result.composite});
       }
     }
   }
@@ -4385,7 +4494,9 @@ function lifeTask(w,id){
   }
   const h=v.haul[id];
   const p=v.production?.jobs[id];
-  if(p&&!h)return p.stage==='get'?'Добываю сырьё · '+types[p.i][0]:'Несу сырьё в мастерскую · '+types[p.i][0];
+  if(!h&&p?.stage==='practice')return 'Иду испытать инструмент';
+  if(p&&!h)return (p.stage==='get'?'Добываю сырьё':lifeRoute(w,id)===v.camp?'Несу сырьё в мастерскую':'Возвращаюсь за грузом')+' · '+types[p.i][0];
+  if(!h&&loosePart(w,id))return 'Возвращаю деталь инструмента';
   if(lifeSeeking(h))return h.kind==='grove'?'Ищу образцы в роще':'Ищу образцы у родника';
   if(h)return h.stage==='get'?(h.kind==='food'?'Собираю плоды':'Набираю воду'):h.kind==='farm'?'Несу воду в сад':'Несу в тайник · '+lifeLabels[h.kind];
   return '';
@@ -4509,7 +4620,8 @@ function installWorld(next){
     s=next;target=null;peerTarget=null;aiPending=null;aiTurn='A';
     draw(false,true);
     if(!wasProtected){localStorage.setItem(previousSlot,previous);updated=true}
-    localStorage.setItem(memorySlot,JSON.stringify(s));
+    const saved=observerBuild?{...s,_localTime:{enabled:true,left:null,paused:!!paused,undo:''}}:s;
+    localStorage.setItem(memorySlot,JSON.stringify(saved));
     saveTick=s.tick;saveProblem='';protectedStorage=false;inspectPrevious();
   }catch(_){
     if(updated)try{if(rawPrevious===null)localStorage.removeItem(previousSlot);else localStorage.setItem(previousSlot,rawPrevious)}catch(_){}

@@ -131,7 +131,12 @@
     }
     ctx.font=(w.objects.length>27?'19':'23')+'px "Noto Color Emoji","Apple Color Emoji",sans-serif';
     ctx.textAlign='center';ctx.textBaseline='middle';
+    const assembled=new Set();
+    for(const t of w.craftTools)for(const uid of t.ids){
+      const item=lifeMatch(w,uid);if(item&&townRange(item,t)<=24)assembled.add(uid);
+    }
     for(const o of w.objects){
+      if(assembled.has(o.uid))continue;
       if(w.life?.active?.stage==='carry'&&w.life.active.left===o.uid)continue;
       if(o===stock&&aid.phase==='carry')continue;
       oval(ctx,o.x,o.y+9,11,3.6,'#0a2a2b77');
@@ -166,18 +171,11 @@
     const r=map.getBoundingClientRect(),x=(e.clientX-r.left)*360/r.width,y=(e.clientY-r.top)*280/r.height;
     const dist=o=>Math.hypot(o.x-x,o.y-y);
     if(inquiry&&dist(inquiry)<12){window.openGenesisDialogue(inquiry.id);return}
-    const building=(s.life?.population?.civic?.buildings||[]).find(b=>dist(b)<11);
-    if(building){window.alert(GenesisCivilization.labels[building.kind]+'\nСостояние: '+Math.round(building.condition*100)+'%\nПостроено на такте '+building.tick);return;}
-    const child=(s.life?.population?.members||[]).find(c=>dist(c)<9);
-    if(child){window.alert([child.id+' · поколение '+child.generation,'Родитель: '+child.parent,'Возраст: '+(s.tick-child.born)+' тактов','Здоровье: '+Math.round(child.health),'Голод: '+Math.round(child.hunger),'Жажда: '+Math.round(child.thirst),'Усталость: '+Math.round(child.fatigue),'Вклад в фонд: '+Object.values(s.life.population.community?.accounts[child.id]||{}).join('/')+' (еда/вода/получено)','Освоенные советы: '+Object.keys(s.life.population.community?.culture[child.id]||{}).join(', '),'Цель: '+({food:'Еда',water:'Вода',rest:'Отдых',explore:'Исследование',gather:'Сбор'})[child.goal]].join('\n'));return;}
-    const tool=(Array.isArray(s.craftTools)?s.craftTools:[]).find(t=>dist(t)<10);
-    if(tool){
-      const p=tool.physical||{};
-      const uses=(Array.isArray(s.craftUses)?s.craftUses:[]).filter(e=>{try{return JSON.stringify(JSON.parse(e.key)[0])===JSON.stringify(tool.ids)}catch{return false}});
-      const lines=['Составной инструмент','Создатель: '+tool.creator,'Материалы: '+(tool.types||[]).map(i=>types[i]?.[0]||'?').join(', '),'Масса: '+Number(p.mass||0).toFixed(2),'Устойчивость: '+Math.round((p.stability||0)*100)+'%','Сила удара: '+Number(p.impact||0).toFixed(2),'Состояние: '+Math.round((tool.condition??1)*100)+'%','Ремонтов: '+(tool.repairs||0),'Использований: '+uses.length,'Успешных: '+uses.filter(e=>e.improved).length];
-      window.alert(lines.join('\n'));return;
-    }
-    const pick=hit.concat(s.objects).filter(o=>dist(o)<(o.role?17:15)).sort((a,b)=>dist(a)-dist(b))[0];
+    const p=s.life.population;
+    const nearby=[...p.civic.buildings.filter(b=>dist(b)<12),...p.members.filter(c=>dist(c)<10),...s.craftTools.filter(t=>dist(t)<12)];
+    if(nearby.length){window.inspectColony(nearby.sort((a,b)=>dist(a)-dist(b)));return}
+    const pick=hit.concat(s.objects.filter(o=>!s.craftTools.some(t=>t.ids.includes(o.uid)&&townRange(o,t)<=24)))
+      .filter(o=>dist(o)<(o.role?17:15)).sort((a,b)=>dist(a)-dist(b))[0];
     if(pick){window.inspectGenesis(pick);return}
     const site=townSites(s).find(o=>dist(o)<23);
     if(site)window.openTownSite(site.kind);

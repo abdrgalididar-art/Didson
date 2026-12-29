@@ -97,7 +97,16 @@
       text('stockNow','Еда '+f+' · Вода '+h);
       text('stockList','В роще плодов — '+v.grove.supply+' из 3. В роднике воды — '+v.spring.supply+' из 3.'+
         (v.planted?' До урожая осталось '+intentDuration(v.planted-s.tick)+'.':''));
-      text('stockStats','Взяли из тайника — '+v.used+' · Из запасов соседа — '+v.shared+' · Урожаев после полива — '+v.crops+' · Вклад A: '+Object.values(v.labor?.A||{}).join('/')+' · Вклад B: '+Object.values(v.labor?.B||{}).join('/')+' (еда/вода/сад/ремонт) · Доставлено сырья: '+(v.production?.delivered||0)+' · Собрано инструментов: '+(v.production?.made||0)+' · Жителей: '+(2+(v.population?.members.length||0))+' · Рождения: '+(v.population?.births||0)+' · Умерло: '+(v.population?.deaths||0)+' · Общий фонд: '+(v.population?.community?.stock.food.length||0)+' еды, '+(v.population?.community?.stock.water.length||0)+' воды · Вклад: '+(v.population?.community?.stored||0)+' · Получено помощи: '+(v.population?.community?.received||0)+' · Передано навыков: '+(v.population?.community?.lessons||0)+' · Сооружения: '+(v.population?.civic?.built||0)+' · Обслуживания: '+(v.population?.civic?.maintained||0)+(v.population?.civic?.active?' · Строят '+GenesisCivilization.labels[v.population.civic.active.kind]+' ('+v.population.civic.active.work+'/8)':''));
+      const p=v.population,e=p.community,c=p.civic;
+      text('stockStats',[
+        'Тайник · взяли '+v.used+', из запасов соседа '+v.shared+'. Урожаев после полива — '+v.crops+'.',
+        'Общий фонд · еда '+e.stock.food.length+', вода '+e.stock.water.length+'. Лимит каждого вида — '+GenesisCivilization.capacity(p)+'.',
+        'Внесено порций '+e.stored+' · передано другим '+e.received+' · уроков '+e.lessons,
+        'Жителей '+(2+p.members.length)+' · родилось '+p.births+' · умерло '+p.deaths,
+        'Доставлено сырья '+v.production.delivered+' · собрано инструментов '+v.production.made+' · ремонтов '+(v.labor.A.repair+v.labor.B.repair),
+        'Построек '+c.built+' · обслуживаний '+c.maintained,
+        ...(c.active?['Строят — '+GenesisCivilization.labels[c.active.kind]+' ('+c.active.work+'/8)']:[]),
+      ].join('\n\n'));
       const k=JSON.stringify(v.log.slice(0,8));if(k===logs)return;
       logs=k;
       const box=$('stockEvents');box.replaceChildren();

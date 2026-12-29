@@ -453,3 +453,16 @@ html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#canc
 #labClock svg{width:21px;height:21px}
 #addObject{padding-inline:10px}
 @media(max-width:414px){#single:not([hidden])+#addObject [data-icon]{display:none}}
+
+#openColony{display:grid;grid-template-columns:1fr 1.4fr 1fr auto;gap:5px;background:#15282c;border:1px solid #29433f;border-radius:15px;margin-top:12px;padding:9px 8px;color:var(--soft)}
+#openColony span{display:grid;font-size:12px;gap:2px;font-weight:500}
+#openColony span+span{border-left:1px solid #35504f}
+#openColony b{font-size:18px;color:var(--mint)}
+#openColony i{color:var(--mint);width:16px}
+#stockStats{white-space:pre-line;line-height:1.4}
+.colonyItem{border-top:1px solid var(--hair);margin-top:7px}
+.colonyItem summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:13px 0;cursor:pointer}
+.colonyItem summary small{margin-left:auto;color:var(--mint)}
+.colonyItem summary:after{content:'＋';color:var(--soft)}
+.colonyItem[open] summary:after{content:'−'}
+.colonyItem .report{margin:0 0 12px}

@@ -155,6 +155,10 @@
   $('cancelAid').onclick=()=>{if(closeAid(s,'cancel')){draw();notify('Просьба отменена')}};
   function home(){
     thoughts.dialogue.home();town.home();chronicle.home();observer.home();
+    const pop=s.life.population;
+    text('residentCount',2+pop.members.length);
+    text('toolCount',s.craftTools.length);
+    text('buildingCount',pop.civic.buildings.length);
     featured=(s.peer.intent.now?.started??-1)>(s.intent.now?.started??-1)?'B':'A';
     const a=agent(featured);
     text('voicePreview',lifeTask(s,featured)?display(featured)+' · '+lifeTask(s,featured):a.intent.now?.follow?'План '+display(featured)+' · '+intentLabel(a.intent.now.follow).replaceAll(': ',' · '):'Мысли '+display(featured)+' · '+intentHeading(s,featured));
@@ -200,6 +204,53 @@
   }
   buttons('kind',k=>{kind=k;inventory(kind)});
   $('addObject').onclick=()=>{kind='all';inventory(kind);sheet('object','Дать предмет')};
+  // Snapshot all nearby entries in one sheet. Native alerts block the clock in WebView.
+  window.inspectColony=(selected=null)=>{
+    const p=s.life.population,box=$('inspectSheet');
+    const things=[s,s.peer,...p.members,...s.craftTools,...p.civic.buildings];
+    const rows=selected||things, pct=n=>Math.round(n*100)+'%';
+    const actions={food:'ищет еду',water:'ищет воду',rest:'отдыхает',explore:'исследует',gather:'собирает припасы'};
+    box.replaceChildren(el('p','День '+day(s.tick)+' · такт '+s.tick+' · на момент открытия','muted'));
+    function entry(name,status,lines){
+      const detail=el('details',null,'colonyItem'),summary=el('summary');
+      summary.append(el('b',name),el('small',status));
+      detail.append(summary,el('p',lines.join('\n'),'report'));detail.open=rows.length===1;box.append(detail);
+    }
+    for(const x of rows){
+      if(x===s||x===s.peer){
+        const id=x===s?'A':'B',work=s.life.labor[id];
+        entry(display(id),'Основатель',[
+          lifeTask(s,id)||townJobText(s,id)||planLabel(x.planning.active),
+          'Голод '+Math.round(x.hunger)+' · Жажда '+Math.round(x.thirst)+' · Усталость '+Math.round(x.fatigue),
+          'Доставлено еды '+work.food+' · воды '+work.water+' · ремонтов '+work.repair]);
+      }else if(p.members.includes(x)){
+        const a=p.community.accounts[x.id]||{},skills=Object.keys(p.community.culture[x.id]||{}).map(k=>lifeLabels[k].toLowerCase());
+        entry(x.id+' · поколение '+x.generation,actions[x.goal],[
+          'Родитель '+x.parent+' · возраст в тактах '+(s.tick-x.born),
+          'Здоровье '+Math.round(x.health)+' · Голод '+Math.round(x.hunger)+' · Жажда '+Math.round(x.thirst)+' · Усталость '+Math.round(x.fatigue),
+          'Вклад в фонд — еды '+(a.food||0)+', воды '+(a.water||0)+'. Получено помощи — '+(a.received||0)+'.',
+          skills.length?'Усвоенные советы — '+skills.join(', '):'Пока учится самостоятельно']);
+      }else if(s.craftTools.includes(x)){
+        const intact=x.ids.every(uid=>{const o=lifeMatch(s,uid);return o&&townRange(o,x)<=24});
+        entry('Инструмент № '+(s.craftTools.indexOf(x)+1),intact?'Состояние '+pct(x.condition):'Нужно вернуть деталь',[
+          x.creator+' · собрано на такте '+x.tick,
+          x.types.map(i=>types[i][0]).join(' · '),
+          'Удар с учётом износа '+(x.physical.impact*x.condition).toFixed(2)+' · устойчивость '+pct(x.physical.stability),
+          'Масса '+x.physical.mass.toFixed(2)+' · ремонтов '+x.repairs,
+          'Применений '+x.uses+' · с усилением удара '+x.successes]);
+      }else{
+        const benefit={store:'Увеличивает вместимость общего фонда с 4 до 6 порций каждого вида.',water:'Ускоряет пополнение родника.',grove:'Ускоряет созревание плодов.'};
+        entry(GenesisCivilization.labels[x.kind],pct(x.condition),[
+          'Построено на такте '+x.tick, x.condition>=.4?benefit[x.kind]:'Жители могут восстановить постройку.']);
+      }
+    }
+    if(!selected&&p.civic.active){
+      const a=p.civic.active;
+      box.append(el('p','Строят — '+GenesisCivilization.labels[a.kind]+' · '+a.work+' из 8','report'));
+    }
+    sheet('inspect',selected?'На карте':'Жизнь поселения');
+  };
+  $('openColony').onclick=()=>window.inspectColony();
   window.inspectGenesis=o=>{
     if(o.role){who=o.role;thoughts.open();go('mind');return}
     const p=properties[o.i],box=$('inspectSheet');

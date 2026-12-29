@@ -4,7 +4,7 @@
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 const num=(v,lo,hi,fallback=lo)=>Number.isFinite(v)?clamp(v,lo,hi):fallback;
 const count=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,1000000):0;
-const lineage=id=>id==='A'||id==='B'||/^C[1-9][0-9]{0,5}$/.test(id);
+const lineage=id=>id==='A'||id==='B'||typeof id==='string'&&/^C[1-9][0-9]{0,5}$/.test(id);
 const traits=['curiosity','caution'];
 const maxPopulation=6;
 const safeTraits=t=>Object.fromEntries(traits.map(k=>[k,num(t?.[k],.5,1.5,1)]));
@@ -12,7 +12,7 @@ function restore(old,tick){
   const p={serial:count(old?.serial),births:count(old?.births),deaths:count(old?.deaths),next:Math.round(num(old?.next,0,tick+1200,tick+600)),members:[],history:[],founderBirths:{A:Math.round(num(old?.founderBirths?.A,0,tick)),B:Math.round(num(old?.founderBirths?.B,0,tick))}};
   const seen=new Set();
   for(const c of (Array.isArray(old?.members)?old.members.slice(0,maxPopulation):[])){
-    if(!c||!/^C[1-9][0-9]{0,5}$/.test(c.id)||seen.has(c.id)||!lineage(c.parent)||c.id===c.parent||!Number.isSafeInteger(c.born)||c.born<0||c.born>tick)continue;
+    if(!c||typeof c.id!=='string'||!/^C[1-9][0-9]{0,5}$/.test(c.id)||seen.has(c.id)||!lineage(c.parent)||c.id===c.parent||!Number.isSafeInteger(c.born)||c.born<0||c.born>tick)continue;
     seen.add(c.id);p.serial=Math.max(p.serial,Number(c.id.slice(1)));
     p.members.push({id:c.id,parent:c.parent,generation:Math.max(1,count(c.generation)),born:c.born,x:num(c.x,15,345,180),y:num(c.y,15,265,140),
       hunger:num(c.hunger,0,100,20),thirst:num(c.thirst,0,100,20),fatigue:num(c.fatigue,0,100,10),health:num(c.health,0,100,100),
@@ -22,8 +22,8 @@ function restore(old,tick){
   for(const e of (Array.isArray(old?.history)?old.history.slice(0,48):[])){
     if(e&&['birth','death'].includes(e.kind)&&lineage(e.id)&&lineage(e.parent)&&Number.isSafeInteger(e.tick)&&e.tick>=0&&e.tick<=tick)p.history.push({kind:e.kind,id:e.id,parent:e.parent,tick:e.tick,generation:Math.max(1,count(e.generation))});
   }
-  if(root.GenesisCivilization)p.civic=root.GenesisCivilization.restore(old?.civic,tick);
-  if(root.GenesisEconomy)p.community=root.GenesisEconomy.restore(old?.community,tick,p.members,p.civic?6:4);
+  if(root.GenesisCivilization)p.civic=root.GenesisCivilization.restore(old?.civic,tick,p.members);
+  if(root.GenesisEconomy)p.community=root.GenesisEconomy.restore(old?.community,tick,p.members,p.civic?.buildings.some(b=>b.kind==='store')?6:4);
   return p;
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);

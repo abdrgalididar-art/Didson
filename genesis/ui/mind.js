@@ -1,9 +1,9 @@
 'use strict';
 // The view observes the engine. No HTML is evaluated from saved text or user input.
-window.makeMindView=({el,text,all,buttons,select,metrics,agent,display,who,notify})=>{
+window.makeMindView=({el,text,all,buttons,select,metrics,agent,display,who,notify,go,clock})=>{
 
-  let pane='voice',horizon=120,selected='',historyKey='',messagesKey='',generation=0,busy=false;
-  const drafts={A:'',B:''};
+  let pane='voice',horizon=120,selected='',historyKey='',generation=0,busy=false;
+  const dialogue=window.makeDialogue({el,text,all,buttons,select,agent,display,who,notify,go,clock});
   const modeName={rank:'Собственный выбор',return:'Возвращение к замыслу',neural:'Предложение GGUF',time:'Поправка на время'};
   const whoName=id=>display(id)===id?'Существо '+id:display(id);
   const compact=id=>intentLabel(id).replaceAll(': ',' · ');
@@ -50,27 +50,6 @@ window.makeMindView=({el,text,all,buttons,select,metrics,agent,display,who,notif
     text('voiceWhy',v.why);text('voiceAlt',v.question);text('voiceNext',v.later.replaceAll(': ',' · '));
     history(a);
   }
-  function chat(id,a){
-    text('chatTitle','Диалог · '+display(id));
-    const key=id+JSON.stringify(a.intent.talk);
-    if(messagesKey===key)return;
-    messagesKey=key;
-    const box=$('conversation');box.replaceChildren();
-    if(!a.intent.talk.length)box.append(el('div','Можешь спросить меня, чем я занят или что запомнил.','reply'));
-    for(const m of a.intent.talk){
-      const ask=el('div',m.question,'question');
-      const answer=el('div',m.answer,'reply');
-      answer.append(el('small',id+' · такт '+m.tick));
-      box.append(ask,answer);
-    }
-    box.scrollTop=box.scrollHeight;
-  }
-  function say(q){
-    if(!askCreature(s,who(),q)){notify('Введите вопрос');return}
-    $('question').value='';drafts[who()]='';draw();
-  }
-  $('questionForm').onsubmit=e=>{e.preventDefault();say($('question').value)};
-  buttons('prompt',say);
   function resetTrial(){
     generation++;busy=false;
     $('scenario').replaceChildren();$('simulate').disabled=false;text('simulate','Сравнить варианты');
@@ -122,16 +101,14 @@ window.makeMindView=({el,text,all,buttons,select,metrics,agent,display,who,notif
   function render(){
     const id=who(),a=agent(id);
     if(selected!==id){
-      if(selected)drafts[selected]=$('question').value;
-      selected=id;$('question').value=drafts[id];
-      historyKey=messagesKey='';resetTrial();
+      selected=id;historyKey='';resetTrial();
     }
     $('mind').dataset.actor=id;
     for(const node of all('[data-mind]'))textForProfile(node,node.dataset.mind);
     all('[data-pane]').forEach(n=>n.hidden=n.dataset.pane!==pane);
     select('lens',pane);
     if(pane==='voice')voice(id,a);
-    if(pane==='ask')chat(id,a);
+    if(pane==='ask')dialogue.render(id);
     if(pane==='trial'){
       select('horizon',horizon);
       text('trialIntro','В первой копии '+display(id)+' выберет цель самостоятельно. Во второй — следующую по оценке. Сравним, что изменится за '+(horizon===120?'день':'два дня')+' с момента выбора.');
@@ -146,8 +123,8 @@ window.makeMindView=({el,text,all,buttons,select,metrics,agent,display,who,notif
   buttons('lens',navigate);
   $('askWhy').onclick=()=>{navigate('ask');$('mindBar').scrollIntoView({block:'start'})};
   $('tryBoth').onclick=()=>{navigate('trial');$('mindBar').scrollIntoView({block:'start'})};
-  return {render,open:()=>{pane='voice'},reset:()=>{
-    drafts.A=drafts.B='';selected=historyKey=messagesKey='';$('question').value='';
+  return {render,open:(dest='voice')=>{pane=dest},dialogue,reset:()=>{
+    dialogue.reset();selected=historyKey='';
     if(pane==='trial')resetTrial();
   }};
 };

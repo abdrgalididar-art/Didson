@@ -4,15 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 2.0</title>
+<title>EGO Genesis 3.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script defer src="ui/scene.js"></script>
+<script defer src="ui/dialogue.js"></script>
 <script defer src="ui/mind.js"></script>
 <script defer src="ui/shell.js"></script>
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">2.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">3.0</small></div>
   <button class="status subtle" id="openData" aria-label="Модель и сохранения"><i class="dot"></i><span id="modelFlag">Локально</span><i data-icon="tune"></i></button>
 </div></header>
 <main>
@@ -32,6 +33,11 @@
       </div>
     </div>
     <div class="overview">
+      <button id="openChat" class="contactLine" hidden>
+        <span id="contactIcon"></span>
+        <span class="flex"><small id="contactFrom"></small><b id="contactTitle"></b></span>
+        <i data-icon="chevron"></i>
+      </button>
       <div class="pair">
         <button class="creature" data-profile="A"><span class="line"><span class="avatar a">A</span><b id="nameA">A</b><i data-icon="chevron"></i></span><span class="task" id="taskA"></span><span id="needsA" class="meters"></span></button>
         <button class="creature" data-profile="B"><span class="line"><span class="avatar b">B</span><b id="nameB">B</b><i data-icon="chevron"></i></span><span class="task" id="taskB"></span><span id="needsB" class="meters"></span></button>
@@ -110,9 +116,35 @@
   </div>
   <div data-pane="ask" hidden>
     <div class="block dialogue">
-      <div class="line"><h2 id="chatTitle"></h2><small>На устройстве</small></div>
-      <p class="muted">Ответы опираются на события мира. Можно спросить о целях, словах, памяти и отношениях.</p>
-      <div id="conversation" role="log" aria-live="polite"></div>
+      <div class="line chatHead">
+        <h2 id="chatTitle">Диалог</h2>
+        <button class="minor" id="chatSetup">Подключить GGUF</button>
+        <div class="choices" id="chatModes" hidden aria-label="Режим ответа">
+          <button data-answer="world">Мир</button><button data-answer="gguf">GGUF</button>
+        </div>
+      </div>
+      <small id="chatModeInfo"></small>
+      <section id="invitation" hidden>
+        <div class="row">
+          <span id="askObject"></span>
+          <div class="flex"><small id="askLabel"></small><b id="askText"></b></div>
+          <button class="minor" id="askLater">Позже</button>
+        </div>
+        <form id="nameForm" class="row" autocomplete="off">
+          <input id="lessonName" maxlength="16" placeholder="Одно слово" aria-label="Название предмета">
+          <button class="primary" type="submit">Научить</button>
+        </form>
+        <small id="inviteHint" role="status"></small>
+      </section>
+      <div id="conversation" role="log" aria-live="polite" tabindex="0" aria-label="История диалога"></div>
+      <div class="line" id="thinking" hidden><span id="replyWait" role="status"></span><button class="minor" id="stopReply">Остановить</button></div>
+      <div id="chatTrip" class="line" hidden><span id="chatTripText"></span><button class="minor" id="toTrip">На карту</button></div>
+      <div id="chatReceipt" role="status" hidden></div>
+      <div id="actionsChat" class="row" hidden><button id="findWord" class="minor"></button></div>
+      <form id="questionForm" class="row">
+        <input id="question" required maxlength="120" autocomplete="off" aria-label="Сообщение существу" placeholder="Написать сообщение">
+        <button class="primary" type="submit" id="sendQuestion" aria-label="Отправить">↑</button>
+      </form>
       <div class="suggest" id="prompts">
         <button data-prompt="Почему ты выбрал эту цель?">Почему?</button>
         <button data-prompt="Что дальше?">Что дальше?</button>
@@ -121,11 +153,14 @@
         <button data-prompt="Кому ты доверяешь?">Доверие</button>
         <button data-prompt="Какие слова ты знаешь?">Слова</button>
       </div>
-      <form id="questionForm" class="row">
-        <input id="question" required maxlength="120" autocomplete="off" aria-label="Вопрос существу" placeholder="Задать вопрос">
-        <button class="primary" type="submit" id="sendQuestion" aria-label="Задать вопрос">↑</button>
-      </form>
-      <small>В мир сохраняются последние 16 вопросов и ответов. Они входят и в экспорт.</small>
+      <details id="chatNotes">
+        <summary id="noteCount">Память диалога</summary>
+        <p class="muted">Начни со слова «Запомни». Чтобы вернуть запись, напиши «Напомни» и тему. Чтобы попросить о поиске, напиши «Найди» и одно или два известных названия.</p>
+        <div id="noteList"></div>
+        <div class="row"><button id="writeNote" class="minor">Запомни…</button><button id="readNotes" class="minor">Напомни</button></div>
+        <p class="muted">Последние 16 пар сообщений и до 12 записей каждого существа входят в экспорт мира. Удаление записи не стирает переписку и ранее созданные копии.</p>
+        <button class="minor danger" id="clearDialogue">Очистить диалог и записи</button>
+      </details>
     </div>
   </div>
   <div data-pane="trial" hidden>
@@ -193,11 +228,12 @@
     <h2>Условия мира</h2>
     <label class="toggle"><span>Возобновлять запасы<small>Еда, вода и место для отдыха</small></span><input type="checkbox" id="renew"></label>
     <label class="toggle"><span>Просьбы между существами<small>Помощь и маршруты по словам</small></span><input type="checkbox" id="autoTalk"></label>
+    <label class="toggle"><span>Вопросы к тебе<small>A и B могут попросить назвать предмет</small></span><input type="checkbox" id="askHuman"></label>
     <div class="line"><span id="objectCount"></span><button class="minor" id="manageObjects">Предметы</button></div>
     <button id="reset" class="linkline danger">Новый мир<i data-icon="refresh"></i></button>
   </div>
   <div class="block">
-    <div class="line"><h2>Локальная модель</h2><small id="engineState"></small></div>
+    <div class="line"><h2 id="modelHeading">Локальная модель</h2><small id="engineState"></small></div>
     <p class="muted" id="modelStatus"></p>
     <div id="androidModel" hidden><button id="pickModel" class="full">Импорт GGUF</button>
       <label class="toggle"><span>Использовать GGUF</span><input type="checkbox" id="modelOn"></label>
@@ -207,7 +243,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 2.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 3.0 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -239,6 +275,7 @@
       <p>Следите за A и B. Касание существа открывает его профиль. Коснитесь предмета, чтобы узнать свойства или показать его одному из существ.</p>
       <p>Нажмите на A или B, чтобы увидеть текущую цель и следующий замысел. В разделе «Разум» можно задать вопрос или сравнить два возможных решения на копиях одного мира.</p>
       <p>Высокие значения голода, жажды и усталости означают, что скоро понадобится помощь. Когда запасы возобновляются, еда и вода появляются сами, пока на карте есть место.</p>
+      <p>Коснись вопроса под картой. Дай предмету имя и попроси существо его найти. Свободная беседа доступна с локальной моделью в «Разум» → «Диалог» → «GGUF».</p>
       <p>Один день длится 120 тактов. В обычном темпе это минута. На паузе можно двигаться по одному такту.</p>
       <p>В разделе «Язык» → «Взаимопомощь» выберите, кто попросит принести еду или воду. При передаче запас исчезнет с карты, а в истории появится изменение голода или жажды.</p>
       <p>На вкладке «Язык» дайте имя предмету, затем попросите найти его. Два слова через пробел задают порядок посещения.</p>
@@ -1534,6 +1571,7 @@ function endJourney(w,kind,i=null){
     incSpeech(v.stats,'arrivals');if(j.words.length>1)incSpeech(v.stats,'pairs');
   }
   speechEvent(w,kind,j.from,j.to,j.words,i);
+  reportSearch(w,j,kind,i);
   v.journey=null;v.cooldown=w.tick+96;return true;
 }
 function spokenAction(w,a,urgent){
@@ -2043,6 +2081,221 @@ function suggestionUnavailable(a,other,objects,id){
   if(d.kind==='mastery')return !objects.some(o=>o.i===d.i)||experienceCount(a,d.i)>=planLimit-2||!(a.memory.objects[d.i]?.value>=3);
   return !other||a.trust< -12;
 }
+// Links between people and creatures live in the world. Text generated by a model
+// never goes through the command interpreter or the simulation's evidence store.
+const turnSources=['gguf','lesson','memory','search','fallback'];
+const noteLimit=12;
+function cleanLine(value,limit=120){
+  if(typeof value!=='string')return '';
+  return value.replace(/[\u0000-\u001f\u007f]+/g,' ').replace(/\s+/g,' ').trim()
+    .slice(0,limit).replace(/[\uD800-\uDBFF]$/,'').trim();
+}
+function appendTurn(w,id,question,answer,source){
+  if(!validActor(id))return false;
+  const q=cleanLine(question),reply=cleanLine(answer,440);
+  if(!q||!reply)return false;
+  const messages=projectAgent(w,id).intent.talk;
+  messages.push({question:q,answer:reply,tick:w.tick,...(turnSources.includes(source)?{source}:{})});
+  if(messages.length>intentLimits.conversation)messages.splice(0,messages.length-intentLimits.conversation);
+  return true;
+}
+const sameWords=(a,b)=>validPhrase(a)&&validPhrase(b)&&a.length===b.length&&a.every((x,i)=>x===b[i]);
+const routeResults={arrival:'Нашёл',lost:'Предмета уже нет на карте',timeout:'Не успел дойти',cancel:'Поиск отменён',confused:'Не понял просьбу'};
+function matchesTask(j,id,t){
+  return !!(t&&j&&j.to===id&&j.from==='user'&&t.start===j.start&&sameWords(j.words,t.words)&&
+    Array.isArray(t.path)&&t.path.length===j.path.length&&t.path.every((v,n)=>v===j.path[n]));
+}
+function taskDetails(j){return {start:j.start,words:[...j.words],path:[...j.path]}}
+function validReceipt(w,id,r){
+  return r&&typeof r.kind==='string'&&Object.prototype.hasOwnProperty.call(routeResults,r.kind)&&scienceTick(r.tick,w.tick)!==null&&
+    scienceTick(r.start,r.tick)!==null&&r.tick-r.start<=161&&validPhrase(r.words)&&Array.isArray(r.path)&&
+    r.path.length===r.words.length&&r.path.every(validThing)&&
+    w.speech.records.some(e=>e.tick===r.tick&&e.from==='user'&&e.to===id&&e.kind===r.kind&&
+      sameWords(e.words,r.words)&&(r.kind!=='arrival'||e.i===r.path[r.path.length-1]));
+}
+function initDialogue(w){
+  const old=w.dialogue?.version===1?w.dialogue:{};
+  w.dialogue={version:1,questions:old.questions!==false};
+  for(const id of projectPeople){
+    const x=old[id]||{},a=projectAgent(w,id);
+    const c=w.dialogue[id]={pending:null,next:w.tick+(id==='A'?1:18),notes:[],lessons:[],task:null,receipt:null};
+    if(Number.isSafeInteger(x.next))c.next=intentClip(x.next,0,w.tick+180);
+    const seen=new Set();
+    for(const n of Array.isArray(x.notes)?x.notes.slice(0,noteLimit):[]){
+      const value=cleanLine(n?.value);
+      if(!value||scienceTick(n.tick,w.tick)===null||seen.has(value.toLowerCase()))continue;
+      seen.add(value.toLowerCase());c.notes.push({value,tick:n.tick});
+    }
+    for(const l of Array.isArray(x.lessons)?x.lessons.slice(0,12):[]){
+      if(scienceTick(l?.tick,w.tick)===null||!validThing(l.i)||!boundedWord(l.word)||boundedWord(l.word)!==l.word||
+         !entryFor(a,l.word,l.i)||c.lessons.some(z=>z.i===l.i))continue;
+      c.lessons.push({i:l.i,word:l.word,tick:l.tick});
+    }
+    const p=x.pending;
+    if(w.dialogue.questions&&validThing(p?.i)&&scienceTick(p.tick,w.tick)!==null&&
+      w.objects.some(o=>o.i===p.i)&&!c.lessons.some(l=>l.i===p.i))c.pending={i:p.i,tick:p.tick};
+    if(matchesTask(w.speech.journey,id,x.task))c.task=taskDetails(w.speech.journey);
+    if(!c.task&&validReceipt(w,id,x.receipt))c.receipt={...taskDetails(x.receipt),kind:x.receipt.kind,tick:x.receipt.tick};
+  }
+}
+function questionTick(w,force=false){
+  const v=w.dialogue;
+  for(const id of projectPeople){
+    const a=projectAgent(w,id),c=v[id];
+    if(c.receipt&&!validReceipt(w,id,c.receipt))c.receipt=null;
+    if(c.lessons.some(l=>!entryFor(a,l.word,l.i)))c.lessons=c.lessons.filter(l=>entryFor(a,l.word,l.i));
+    if(c.pending&&(!v.questions||!w.objects.some(o=>o.i===c.pending.i))){
+      c.pending=null;c.next=w.tick+12;
+    }
+    if(!v.questions||c.pending||(!force&&w.tick<c.next)||c.task)continue;
+    c.next=w.tick+24;
+    if(w.aid.active||w.speech.journey?.to===id||Math.max(a.thirst,a.hunger,a.fatigue)>=68)continue;
+    const other=v[otherPerson(id)].pending;
+    const learned=new Set([...c.lessons.map(l=>l.i),...a.lexicon.items.filter(e=>e.source==='user').map(e=>e.i)]);
+    const rank=o=>Math.hypot(o.x-a.x,o.y-a.y)+(types[o.i][2]==='explore'?0:28)+(chooseWord(a,o.i)?20:0);
+    const visible=w.objects.filter(o=>!learned.has(o.i)&&o.i!==other?.i&&nearThing(a,o,112)&&o!==aidResource(w));
+    const pick=visible.sort((x,y)=>rank(x)-rank(y))[0];
+    if(pick)c.pending={i:pick.i,tick:w.tick};
+  }
+}
+function hideQuestion(w,id){
+  if(!validActor(id))return;
+  const c=w.dialogue[id];c.pending=null;c.next=w.tick+120;
+}
+function setQuestions(w,on){
+  w.dialogue.questions=!!on;
+  if(on)questionTick(w,true);
+  else for(const id of projectPeople)hideQuestion(w,id);
+}
+function questionText(w,id){
+  const p=w.dialogue[id].pending;
+  if(!p)return '';
+  const e=chooseWord(projectAgent(w,id),p.i);
+  return e?'Я говорю «'+e.word+'». А как ты это называешь?':'Как ты называешь этот предмет?';
+}
+function answerQuestion(w,id,expected,raw){
+  if(!validActor(id))return 'Выберите существо';
+  const c=w.dialogue[id],a=projectAgent(w,id),p=c.pending,word=boundedWord(raw);
+  if(!p||p.i!==expected||!w.objects.some(o=>o.i===p.i))return 'Предмет изменился. Посмотри на карту.';
+  if(!word)return 'Нужно одно слово, от 1 до 16 букв';
+  if(a.lexicon.items.some(e=>e.word===word&&e.i!==p.i))return 'У этого слова уже есть другое значение. Выбери другое имя.';
+  const label=types[p.i][0];
+  if(!teachWord(w,id,p.i,word))return 'Предмет сейчас недоступен';
+  const e=entryFor(a,word,p.i);
+  if(!e)return 'Не удалось запомнить слово';
+  // A repeated label with earlier mistakes can still be ambiguous. Never claim recognition early.
+  const known=interpretWord(a,word)?.i===p.i;
+  if(known){
+    c.receipt=null;
+    c.lessons=[{i:p.i,word,tick:w.tick},...c.lessons.filter(x=>x.i!==p.i)].slice(0,12);
+    hideQuestion(w,id);
+  }
+  appendTurn(w,id,word,known?'Запомнил. Для меня «'+word+'» означает «'+label+'». Попробуй попросить меня найти этот предмет.':
+    'Пока путаюсь. Покажи ещё раз или предложи другое название.','lesson');
+  return '';
+}
+function taughtWord(w,id){
+  const a=projectAgent(w,id);
+  return w.dialogue[id].lessons.find(l=>interpretWord(a,l.word)?.i===l.i&&w.objects.some(o=>o.i===l.i));
+}
+function requestSearch(w,id,q,words){
+  if(!validActor(id))return false;
+  const a=projectAgent(w,id),c=w.dialogue[id];
+  let reply;
+  if(!validPhrase(words))reply='Укажи одно или два названия. Например, «Найди айна».';
+  else if(w.aid.active||w.speech.journey)reply='Сейчас идёт другая просьба. Попробуй снова, когда мы закончим.';
+  else{
+    const missing=words.find(x=>!interpretWord(a,x));
+    if(missing)reply='Пока не понимаю слово «'+missing+'». Покажи предмет в разделе «Язык».';
+    else if(!askWords(w,'user',id,words))reply='Нужны разные предметы, которые есть на карте.';
+    else{
+      c.task=taskDetails(w.speech.journey);c.receipt=null;
+      reply='Пойду искать «'+words.join('», затем «')+'».';
+    }
+  }
+  return appendTurn(w,id,q,reply,'search');
+}
+function reportSearch(w,j,kind,i){
+  const c=w.dialogue?.[j.to];
+  if(!c||!matchesTask(j,j.to,c.task))return;
+  c.task=null;
+  if(!Object.prototype.hasOwnProperty.call(routeResults,kind))return;
+  if(kind==='arrival'&&(j.step!==j.path.length||j.path[j.path.length-1]!==i||
+      !w.objects.some(o=>o.i===i&&nearThing(projectAgent(w,j.to),o,12))))return;
+  c.receipt={...taskDetails(j),kind,tick:w.tick};
+}
+function receiptText(r){
+  if(!r)return '';
+  const label=r.path.map((i,n)=>'«'+r.words[n]+'» ('+types[i][0].toLowerCase()+')').join(' → ');
+  return r.kind==='arrival'?'Нашёл '+label+'.':routeResults[r.kind]+' · '+r.words.join(' → ');
+}
+function relevantNotes(notes,q){
+  const words=line=>line.toLowerCase().replace(/ё/g,'е').match(/[а-яa-zәғқңөұүһі0-9]{3,}/g)||[];
+  const keys=new Set(words(q).map(x=>x.slice(0,5)));
+  const score=n=>words(n.value).reduce((sum,x)=>sum+(keys.has(x.slice(0,5))?1:0),0);
+  return notes.slice().sort((a,b)=>score(b)-score(a)||b.tick-a.tick);
+}
+function conversationCommand(w,id,text){
+  if(!validActor(id))return false;
+  const c=w.dialogue[id],q=cleanLine(text),lower=q.toLowerCase().replace(/ё/g,'е');
+  if(!q)return false;
+  const naming=/^это\s+[«"]?([а-яёәғқңөұүһіa-z]{1,16})[»"]?[.!]?$/i.exec(q);
+  if(c.pending&&naming){
+    const message=answerQuestion(w,id,c.pending.i,naming[1]);
+    return message?appendTurn(w,id,q,message,'lesson'):true;
+  }
+  const store=/^запомни(?:[ ,:]+|$)/i.exec(q);
+  if(store){
+    const value=q.slice(store[0].length).trim();
+    let answer;
+    if(!value)answer='Напиши после «Запомни», что мне сохранить.';
+    else{
+      const isName=t=>/^(меня зовут|мо[её] имя)\s+/i.test(t);
+      const other=c.notes.filter(x=>x.value.toLowerCase()!==value.toLowerCase()&&!(isName(value)&&isName(x.value)));
+      if(other.length>=noteLimit)answer='Все 12 мест заняты. Удали ненужную запись в разделе «Память диалога».';
+      else{c.notes=[{value,tick:w.tick},...other];answer='Буду помнить твои слова «'+value+'».'}
+    }
+    return appendTurn(w,id,q,answer,'memory');
+  }
+  if(/^(напомни|что (ты )?(запомнил|помнишь) (обо мне|про меня|из нашего|из разговора)|как меня зовут|мои записи)/.test(lower)){
+    const name=/^как меня зовут/.test(lower);
+    const notes=relevantNotes(c.notes,q).filter(n=>!name||/^(меня зовут|мое имя|моё имя)\s+/i.test(n.value));
+    return appendTurn(w,id,q,notes.length?'Ты просил запомнить «'+notes.slice(0,name?1:3).map(n=>n.value).join('», «')+'».':
+       'Такой записи у меня нет. Напиши «Запомни» и добавь свои слова.','memory');
+  }
+  if(/^найди(?:\s|$)/u.test(lower)){
+    const words=q.toLowerCase().slice(5).trim().replace(/[«»"]/g,'').replace(/[.!?]+$/,'').split(/(?:\s+(?:и|потом|затем)\s+|[\s,]+)/).filter(Boolean);
+    return requestSearch(w,id,q,words);
+  }
+  if(/^(что (ты )?наш[её]л|как прош[её]л поиск|где мой предмет|результат поиска)/.test(lower)){
+    return appendTurn(w,id,q,c.task?'Ещё ищу «'+c.task.words.join(' → ')+'».':receiptText(c.receipt)||'В недавней истории нет твоих поисковых просьб.','search');
+  }
+  return false;
+}
+function eraseDialogue(w,id){
+  if(!validActor(id))return;
+  w.dialogue[id].notes=[];projectAgent(w,id).intent.talk=[];
+}
+function modelEnvelope(w,id,text){
+  if(!validActor(id)||!cleanLine(text))return '';
+  const a=projectAgent(w,id),c=w.dialogue[id],voice=intentVoice(w,id),q=cleanLine(text);
+  const facts={имя:a.name,существо:id,день:1+Math.floor(w.tick/120),занятие:cleanLine(voice.title,64),
+    мотив:cleanLine(voice.why,106),далее:cleanLine(voice.later,84),
+    голод:Math.round(a.hunger),жажда:Math.round(a.thirst),усталость:Math.round(a.fatigue),
+    сосед:projectAgent(w,otherPerson(id)).name,доверие:Math.round(a.trust)};
+  const traits=identityModel(a);
+  const data={мир:facts,интересы:traits.likes.slice(0,2),событие:cleanLine(a.memory.events[0]?.text,86),
+    поиск:cleanLine(receiptText(c.receipt),70),слова:c.lessons.slice(0,3).map(l=>[l.word,types[l.i][0]]),
+    записи:relevantNotes(c.notes,q).slice(0,3).map(n=>n.value),
+    разговор:a.intent.talk.filter(m=>m.source!=='memory').slice(-3).map(m=>[cleanLine(m.question,92),cleanLine(m.answer,140)]),вопрос:q};
+  // Keep space for generation even when the model tokenizes Cyrillic inefficiently.
+  const encode=()=>JSON.stringify(data);
+  while(encode().length>1200&&data.разговор.length)data.разговор.shift();
+  while(encode().length>1200&&data.записи.length>1)data.записи.pop();
+  if(encode().length>1200)return JSON.stringify({мир:{имя:a.name,занятие:facts.занятие},вопрос:q});
+  return encode();
+}
+
 // v2. Every character owns its own clock estimates and prospective memory.
 // A forecast is frozen when a real plan starts. Only completed, witnessed plans teach timing.
 const intentLimits={records:24,conversation:16,validFor:300,search:300};
@@ -2101,7 +2354,7 @@ function initIntent(a,tick){
   if(Array.isArray(old.talk))for(const e of old.talk.slice(-intentLimits.conversation)){
     if(scienceTick(e?.tick,tick)===null||e.tick<v.since||typeof e.question!=='string'||typeof e.answer!=='string')continue;
     const question=cleanMemoryText(e.question),answer=e.answer.trim().slice(0,440);
-    if(question&&answer)v.talk.push({question,answer,tick:e.tick});
+    if(question&&answer)v.talk.push({question,answer,tick:e.tick,...(turnSources.includes(e.source)?{source:e.source}:{})});
   }
 }
 function travelForecast(a,other,objects,id){
@@ -2357,16 +2610,17 @@ function voiceAnswer(w,id,question){
     return (m?'Хорошо помню «'+types[m.i][0]+'». Число наблюдений — '+m.count+'. ':'')+(e?'В памяти осталось событие «'+e.text+'».':m?'':'Я ещё собираю опыт.');
   }
   if(/делаешь|делаю|хочешь|цель|цели|занят|думаешь|сейчас/.test(q))return voice.title+'. '+voice.why;
-  if(/привет|кто ты|зовут/.test(q))return 'Я '+a.name+'. '+voice.title+'. Можешь спросить о моей цели, опыте и доверии.';
+  if(/привет|кто ты|зовут/.test(q)){
+    const n=w.dialogue[id].notes.map(e=>/^(?:меня зовут|мо[её] имя)\s+([а-яёәғқңөұүһіa-z-]{2,24})[.!]?$/i.exec(e.value)).find(Boolean);
+    return (q.includes('привет')?'Привет'+(n?', '+n[1]:'')+'! ':'')+'Я '+a.name+'. '+voice.title+'. Можешь спросить о моей цели, опыте и доверии.';
+  }
   return 'Я могу ответить о целях, планах, памяти, словах и доверии. Например, спроси «Что у тебя получилось?»';
 }
 function askCreature(w,id,question){
+  if(conversationCommand(w,id,question))return true;
   const q=cleanMemoryText(question),answer=voiceAnswer(w,id,q);
   if(!answer)return false;
-  const messages=projectAgent(w,id).intent.talk;
-  messages.push({question:q,answer:answer.slice(0,440),tick:w.tick});
-  if(messages.length>intentLimits.conversation)messages.shift();
-  return true;
+  return appendTurn(w,id,q,answer);
 }
 
 function choosePlannedGoal(a,other,tick){
@@ -2679,7 +2933,7 @@ window.applyReviewAI=(id,choice,reason='')=>{
   neuralAddStat(a,'reviewed');audit(id+' оценка '+planLabel(e)+': '+choice+' | '+e.review.reason);note(id[0]+': GGUF оценил реальный результат цели');draw();
 };
 function requestAI(){
-  if(branchRun||!window.GenesisAI||s.tick%40!==0)return;
+  if(branchRun||!window.GenesisAI||s.tick%40!==0||window.isConversing?.())return;
   if(aiPending){if(s.tick-aiPending.tick<=neuralRequestTTL)return;const a=aiPending.id[0]==='A'?s:s.peer;neuralAddStat(a,'rejected');audit(aiPending.id+' ожидание ответа истекло');aiPending=null}
   const who=aiTurn,a=who==='A'?s:s.peer,other=who==='A'?s.peer:s,n=a.planning.neural;
   expireSuggestion(a,s.tick);
@@ -2715,7 +2969,7 @@ function step(force=false){if(paused&&!force)return;const world=s;world.tick++;
   for(const a of [world,world.peer]){
     if(a.intent?.next&&world.tick-a.intent.next.issued>intentLimits.validFor)settleIntention(a,'expired');
   }
-  refillHabitat(world);normBeforeStep(world);aidBeforeStep(world);agentStep(world.peer,world);const firstTarget=target;const p=world.peer;p.objects=world.objects;p.log=world.log;p.tick=world.tick;s=p;target=peerTarget;try{agentStep(world,world);peerTarget=target;world.log=p.log}finally{delete p.objects;delete p.log;delete p.tick;s=world;target=firstTarget}for(const a of [world,p]){const near=Math.hypot(world.x-p.x,world.y-p.y)<65;affect(a,'loneliness',near?-.6:.25);if(!near)affect(a,'attachment',-.015)}if(world.tick-world.socialAt>=20&&Math.hypot(world.x-p.x,world.y-p.y)<35){world.socialAt=world.tick;const scarce=world.objects.filter(o=>types[o.i][2]==='food').length<2&&world.hunger>65&&p.hunger>65;const delta=scarce?-5:3;for(const a of [world,p]){relationshipEvent(a,world.tick,scarce?'conflict':'contact');if(scarce)a.relationship.conflicts++}for(const a of [world,p]){affect(a,'attachment',scarce?-3:4);adapt(a,'sociability',scarce?-.008:.004);affect(a,scarce?'frustration':'pleasure',5)}world.trust=Math.max(-100,Math.min(100,world.trust+delta));p.trust=Math.max(-100,Math.min(100,p.trust+delta));note(scarce?'A и B: напряжение из-за нехватки еды':'A и B: спокойный социальный контакт')}aidAfterStep(world);offerHelp(world,world,p,'A','B');offerHelp(world,p,world,'B','A');communicate(world,p);scienceCommunicate(world,p);projectTick(world);normAfterStep(world);speechTick(world);recordDay(world);requestAI();draw(true)}
+  refillHabitat(world);normBeforeStep(world);aidBeforeStep(world);agentStep(world.peer,world);const firstTarget=target;const p=world.peer;p.objects=world.objects;p.log=world.log;p.tick=world.tick;s=p;target=peerTarget;try{agentStep(world,world);peerTarget=target;world.log=p.log}finally{delete p.objects;delete p.log;delete p.tick;s=world;target=firstTarget}for(const a of [world,p]){const near=Math.hypot(world.x-p.x,world.y-p.y)<65;affect(a,'loneliness',near?-.6:.25);if(!near)affect(a,'attachment',-.015)}if(world.tick-world.socialAt>=20&&Math.hypot(world.x-p.x,world.y-p.y)<35){world.socialAt=world.tick;const scarce=world.objects.filter(o=>types[o.i][2]==='food').length<2&&world.hunger>65&&p.hunger>65;const delta=scarce?-5:3;for(const a of [world,p]){relationshipEvent(a,world.tick,scarce?'conflict':'contact');if(scarce)a.relationship.conflicts++}for(const a of [world,p]){affect(a,'attachment',scarce?-3:4);adapt(a,'sociability',scarce?-.008:.004);affect(a,scarce?'frustration':'pleasure',5)}world.trust=Math.max(-100,Math.min(100,world.trust+delta));p.trust=Math.max(-100,Math.min(100,p.trust+delta));note(scarce?'A и B: напряжение из-за нехватки еды':'A и B: спокойный социальный контакт')}aidAfterStep(world);offerHelp(world,world,p,'A','B');offerHelp(world,p,world,'B','A');communicate(world,p);scienceCommunicate(world,p);projectTick(world);normAfterStep(world);speechTick(world);questionTick(world);recordDay(world);requestAI();draw(true)}
 function validAgent(a){const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);return obj(a)&&['x','y','hunger','thirst','fatigue','curiosity','trust','completedGoals'].every(k=>Number.isFinite(a[k]))&&a.x>=0&&a.x<=360&&a.y>=0&&a.y<=280&&['hunger','thirst','fatigue','curiosity'].every(k=>a[k]>=0&&a[k]<=100)&&['experience','values','discoveries','cooldowns','skills','heard','traits'].every(k=>obj(a[k]))&&Number.isFinite(a.traits.curiosity)&&Number.isFinite(a.traits.caution)&&Array.isArray(a.episodes)&&a.episodes.length<=60&&a.episodes.every(e=>obj(e)&&typeof e.text==='string'&&typeof e.kind==='string'&&Number.isFinite(e.tick))&&(!a.goal||(obj(a.goal)&&typeof a.goal.name==='string'&&Number.isInteger(a.goal.a)&&Number.isInteger(a.goal.b)))&&(!a.ai||(obj(a.ai)&&['FOOD','WATER','REST','EXPLORE'].includes(a.ai.choice)&&Number.isFinite(a.ai.until)))}
 // The UI creates a populated habitat only on first launch or explicit reset.
 // Upgrading keeps the map and its object positions intact.
@@ -2729,6 +2983,7 @@ function personName(raw,role){
 }
 function initHabitat(w){
   const old=w.habitat?.version===1?w.habitat:{};
+  initDialogue(w);
   w.habitat={version:1,renew:old.renew===true,autoTalk:old.autoTalk!==false,refills:planNumber(old.refills),days:[]};
   initAid(w);
   for(const who of projectPeople){
@@ -2750,6 +3005,7 @@ function seedHabitat(w){
   w.habitat.renew=true;w.habitat.autoTalk=true;
   w.objects=[[4,60,59],[12,111,43],[0,208,54],[19,289,58],[1,54,120],[3,287,113],[7,99,193],[18,128,234],[2,54,229],[20,231,206],[1,309,221],[5,173,178],[9,155,87],[6,267,155]].map(row=>itemPoint(...row));
   w.x=117;w.y=129;w.peer.x=219;w.peer.y=115;
+  w.dialogue.A.next=0;questionTick(w);
   return true;
 }
 function placeObject(w,i,x,y){

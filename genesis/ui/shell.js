@@ -76,8 +76,10 @@
   buttons('tab',go);
   $('openData').onclick=()=>go('data');$('openSpeech').onclick=()=>go('talk');$('openLog').onclick=()=>go('history');
   $('mapInfo').onclick=()=>sheet('info','Как устроен мир');
-  const thoughts=window.makeMindView({el,text,all,buttons,select,metrics,agent,display,who:()=>who,notify});
+  const thoughts=window.makeMindView({el,text,all,buttons,select,metrics,agent,display,who:()=>who,notify,go,clock});
   buttons('profile',id=>{who=id;thoughts.open();go('mind')});
+  window.openGenesisDialogue=id=>{if(!validActor(id))return;who=id;thoughts.open('ask');go('mind')};
+  $('openChat').onclick=()=>window.openGenesisDialogue($('openChat').dataset.actor);
   let featured='A';
   $('openVoice').onclick=()=>{who=featured;thoughts.open();go('mind')};
   buttons('speed',v=>{clockSpeed=Number(v);if(paused)paused=false;clock()});
@@ -145,6 +147,7 @@
   $('aidMap').onclick=()=>{if(paused){paused=false;clock()}go('home')};
   $('cancelAid').onclick=()=>{if(closeAid(s,'cancel')){draw();notify('Просьба отменена')}};
   function home(){
+    thoughts.dialogue.home();
     featured=(s.peer.intent.now?.started??-1)>(s.intent.now?.started??-1)?'B':'A';
     const a=agent(featured);
     text('voicePreview',a.intent.now?.follow?'План '+display(featured)+' · '+intentLabel(a.intent.now.follow).replaceAll(': ',' · '):'Мысли '+display(featured)+' · '+intentHeading(s,featured));
@@ -184,7 +187,7 @@
           if(n===-1){notify('Этого предмета уже нет');inventory(kind);return}
           if(!confirm('Убрать предмет «'+label+'» с карты?'))return;
           if(aidResource(s)===o)closeAid(s,'gone');
-          s.objects.splice(n,1);note('Убран предмет «'+label+'»');
+          s.objects.splice(n,1);questionTick(s);note('Убран предмет «'+label+'»');
         }else{
           const p=availablePosition(s);
           if(!placeObject(s,o.i,p.x,p.y)){notify('На карте уже 40 предметов');return}
@@ -345,9 +348,11 @@
     text('saveMeta',saveProblem||'Автосохранение на устройстве каждые 10 тактов. День '+day(s.tick)+'.');
     $('checkpoint').disabled=protectedStorage;$('restore').disabled=!hasPrevious;
     text('copyHint',hasPrevious?'Доступна копия · день '+day(previousTick)+' · такт '+previousTick:'Локальной копии пока нет.');
+    $('askHuman').checked=s.dialogue.questions;
     for(const k of ['renew','autoTalk'])$(k).checked=s.habitat[k];
     text('objectCount','На карте '+s.objects.length+' из 40');
   }
+  $('askHuman').onchange=()=>{setQuestions(s,$('askHuman').checked);draw();persistWorld()};
   for(const k of ['renew','autoTalk'])$(k).onchange=()=>{
     s.habitat[k]=$(k).checked;
     if(k==='autoTalk'&&!s.habitat.autoTalk&&s.aid.active&&!s.aid.active.manual)closeAid(s,'cancel');
@@ -387,12 +392,13 @@
     const exists=native?.hasModel?.()||false,active=exists&&native.isModelEnabled();
     $('androidModel').hidden=!native;$('modelOn').disabled=!exists;$('modelOn').checked=active;
     text('modelFlag',active?'GGUF':'Локально');text('engineState',active?'GGUF':'Алгоритм');
-    text('modelStatus',!native?'Импорт GGUF доступен в приложении Android.':!exists?'Мир работает автономно. Для подсказок нейросети можно подключить свой файл GGUF.':active?'Модель подключена. Ответы проверяются перед применением.':'Модель сохранена и отключена.');
+    text('modelStatus',!native?'Импорт GGUF доступен в приложении Android.':!exists?'Мир работает автономно. Для подсказок нейросети можно подключить свой файл GGUF.':active?'Модель подключена. Для свободной беседы выбери «Разум» → «Диалог» → «GGUF».':'Модель сохранена и отключена.');
     text('pickModel',exists?'Заменить GGUF':'Импорт GGUF');
+    thoughts.dialogue.modelChanged();
   }
   $('modelOn').onchange=()=>{
     native.setModelEnabled($('modelOn').checked);
-    if(!$('modelOn').checked)aiPending=null;
+    if(!$('modelOn').checked){aiPending=null;thoughts.dialogue.disable()}
     model();
   };
   $('pickModel').onclick=()=>{if(!native.hasModel()||confirm('Заменить сохранённую модель после проверки нового файла?'))native.pickModel()};

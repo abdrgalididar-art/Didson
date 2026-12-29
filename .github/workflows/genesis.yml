@@ -10,11 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Test simulation, language, mutual aid, intentions, decisions and world recovery
+      - name: Test simulation, language, mutual aid, intentions, decisions, dialogue and world recovery
         run: |
           node --check genesis/ui/shell.js
           node --check genesis/ui/scene.js
           node --check genesis/ui/mind.js
+          node --check genesis/ui/dialogue.js
           node --test genesis/tests/*.test.cjs
       - name: Use consistent Android settings directory
         run: |
@@ -24,11 +25,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Test local GGUF response protocol
+      - name: Test local GGUF decisions and dialogue
         run: |
           mkdir -p "$RUNNER_TEMP/genesis-protocol"
-          javac -encoding UTF-8 -d "$RUNNER_TEMP/genesis-protocol" genesis/app/src/main/java/org/didson/genesis/DecisionProtocol.java genesis/tests/DecisionProtocolTest.java
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/genesis-protocol" genesis/app/src/main/java/org/didson/genesis/{DecisionProtocol,DialogueProtocol}.java genesis/tests/{DecisionProtocol,DialogueProtocol}Test.java
           java -cp "$RUNNER_TEMP/genesis-protocol" org.didson.genesis.DecisionProtocolTest
+          java -cp "$RUNNER_TEMP/genesis-protocol" org.didson.genesis.DialogueProtocolTest
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
@@ -44,7 +46,7 @@ jobs:
           printf '%s' "$GENESIS_KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > "$HOME/.android/debug.keystore"
           chmod 600 "$HOME/.android/debug.keystore"
           keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
-      - name: Build Genesis 2.0 release
+      - name: Build Genesis 3.0 release
         run: gradle -p genesis :app:assembleRelease --no-daemon
       - name: Verify Android identity, release configuration and offline assets
         shell: bash
@@ -58,17 +60,17 @@ jobs:
           echo "Actual certificate SHA-256: $actual"
           test "$actual" = "$expected"
           "$TOOLS/aapt" dump badging "$APK" > "$RUNNER_TEMP/genesis-badging"
-          grep -F "package: name='org.didson.genesis' versionCode='200' versionName='2.0'" "$RUNNER_TEMP/genesis-badging"
+          grep -F "package: name='org.didson.genesis' versionCode='300' versionName='3.0'" "$RUNNER_TEMP/genesis-badging"
           grep -F "native-code: 'arm64-v8a'" "$RUNNER_TEMP/genesis-badging"
           if grep -E 'application-debuggable|android.permission.INTERNET' "$RUNNER_TEMP/genesis-badging"; then exit 1; fi
-          for asset in index.html ui/scene.js ui/mind.js ui/shell.js ui/theme.css; do
+          for asset in index.html ui/scene.js ui/mind.js ui/dialogue.js ui/shell.js ui/theme.css; do
             unzip -p "$APK" "assets/$asset" | cmp - "genesis/$asset"
           done
           unzip -t "$APK" > /dev/null
-          cp "$APK" EGO-Genesis-2.0.apk
-          sha256sum EGO-Genesis-2.0.apk
+          cp "$APK" EGO-Genesis-3.0.apk
+          sha256sum EGO-Genesis-3.0.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Genesis-2.0
-          path: EGO-Genesis-2.0.apk
+          name: Genesis-3.0
+          path: EGO-Genesis-3.0.apk
           if-no-files-found: error

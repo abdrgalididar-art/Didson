@@ -234,3 +234,46 @@ details[open] summary{margin-bottom:12px;color:var(--mint)}
  #voiceActor,#voiceTick,#mind #editProfile{font-size:12px}
  #intentTotals small{font-size:12px}
 }
+
+/* Genesis 3.0 · direct conversation and named objects */
+.contactLine{--voice:var(--mint);--veil:#1b3d36;display:flex;justify-content:flex-start;gap:11px;text-align:left;width:100%;margin:0 0 12px;border:1px solid #92ccbb22;background:linear-gradient(105deg,var(--veil),#15282d);border-radius:17px;padding:11px 13px}
+.contactLine[data-actor=B]{--voice:var(--gold);--veil:#393323}
+.contactLine .flex{display:grid;gap:3px}
+.contactLine b{font-size:14px;line-height:1.3;font-weight:500;overflow-wrap:anywhere}
+#contactIcon,#askObject{display:grid;place-items:center;color:var(--voice);flex:none;width:40px;height:40px;font-size:23px;border-radius:14px;background:#071e2580}
+#contactFrom,#askLabel,.contactLine i{font-weight:600;font-size:12px;color:var(--voice)}
+#chatModeInfo{display:block;line-height:1.45;margin:7px 0 13px}
+.chatHead h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chatHead #chatModes,.chatHead #chatSetup{flex:none}
+#chatModes button{padding:4px 10px;min-height:32px;font-size:13px}
+#chatModes [aria-pressed=true]{color:var(--ink);background:var(--voice)}
+#invitation{background:linear-gradient(105deg,var(--veil),#192d33);border:1px solid #a3fff516;border-radius:16px;padding:12px;margin:10px 0}
+#invitation .flex{flex:1}
+#askText{display:block;line-height:1.4;font-size:14px;font-weight:500}
+#askLater{background:transparent;color:var(--soft);padding:6px 2px;font-size:12px;flex:none}
+#inviteHint{color:#ffbea4}
+#nameForm{margin:7px 0 -4px;gap:6px}
+#nameForm button{flex:none}
+#questionForm{gap:7px;margin:7px 0 0}
+#questionForm input,#nameForm input{padding:10px}
+#sendQuestion{font-size:21px;line-height:1;flex:none;min-width:44px}
+#conversation:empty{display:none}
+#conversation>div{flex:none}
+#chatNotes{margin:8px 0 0;border-top:1px solid var(--hair)}
+#chatNotes summary{font-size:14px;font-weight:500;padding:14px 0 4px;color:var(--voice)}
+#chatNotes p,#noteList{font-size:13px}
+#noteList .line{margin:0 0 9px;padding:5px 0;border-bottom:1px solid var(--hair)}
+#noteList button{background:none;color:#ffb4a5;padding:6px 1px;flex:none}
+#chatTrip,#chatReceipt,#thinking{font-size:13px;color:var(--voice);margin:8px 0 10px;background:#0e1e23;border-radius:14px;padding:10px 13px}
+#chatTrip button,#thinking button{flex:none}
+#clearDialogue{color:#ffc0a6}
+#findWord{background:var(--veil);color:var(--voice);font-size:14px}
+#modelHeading{scroll-margin-top:20px}
+.dialogue .suggest{margin:6px 0 12px}
+@media(max-width:365px){
+ .dialogue{padding:12px}
+ #askObject{width:30px;height:34px;font-size:19px}
+ #invitation{padding:10px}
+ #nameForm .primary{padding:9px}
+ #chatSetup{font-size:12px;padding:7px}
+}

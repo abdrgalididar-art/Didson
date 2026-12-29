@@ -37,7 +37,7 @@ extern "C" JNIEXPORT jstring JNICALL Java_org_didson_genesis_MainActivity_native
 #include <atomic>
 static std::atomic<bool> stopped{false};
 extern "C" JNIEXPORT void JNICALL Java_org_didson_genesis_MainActivity_nativeStop(JNIEnv*,jobject){stopped=true;}
-extern "C" JNIEXPORT jbyteArray JNICALL Java_org_didson_genesis_MainActivity_nativeGenerate(JNIEnv* env,jobject self,jstring path,jbyteArray input,jint threads){
+extern "C" JNIEXPORT jbyteArray JNICALL Java_org_didson_genesis_MainActivity_nativeGenerate(JNIEnv* env,jobject self,jstring path,jbyteArray input,jint threads,jbyteArray instruction){
  init_backend();std::lock_guard<std::mutex> guard(model_mutex);stopped=false;
  auto bytes=[&](const std::string& s){auto a=env->NewByteArray(s.size());if(a)env->SetByteArrayRegion(a,0,s.size(),reinterpret_cast<const jbyte*>(s.data()));return a;};
  const char* p=env->GetStringUTFChars(path,nullptr);if(!p)return nullptr;
@@ -50,6 +50,20 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_org_didson_genesis_MainActivity_nat
  std::unique_ptr<llama_context,decltype(&llama_free)> ctx(llama_init_from_model(model,cp),llama_free);
  if(!ctx)return bytes("Ошибка создания контекста");
  std::string prompt(env->GetArrayLength(input),'\0');env->GetByteArrayRegion(input,0,prompt.size(),reinterpret_cast<jbyte*>(prompt.data()));
+ const bool chatting=instruction!=nullptr;
+ if(chatting){
+    std::string system(env->GetArrayLength(instruction),'\0');
+    env->GetByteArrayRegion(instruction,0,system.size(),reinterpret_cast<jbyte*>(system.data()));
+    const char* tmpl=llama_model_chat_template(model);
+    llama_chat_message turns[]={{"system",system.c_str()},{"user",prompt.c_str()}};
+    std::vector<char> buf(2*(system.size()+prompt.size())+1024);
+    int used=llama_chat_apply_template(tmpl,turns,2,true,buf.data(),static_cast<int32_t>(buf.size()));
+    if(used>0&&static_cast<size_t>(used)<buf.size()){
+       prompt.assign(buf.data(),static_cast<size_t>(used));
+    }else{
+       prompt="<|im_start|>system\n"+system+"<|im_end|>\n<|im_start|>user\n"+prompt+"<|im_end|>\n<|im_start|>assistant\n";
+    }
+ }
  auto vocab=llama_model_get_vocab(model);
  int n=llama_tokenize(vocab,prompt.data(),prompt.size(),nullptr,0,true,true);
  if(n>=0||-n>1536)return bytes("Слишком длинный запрос");
@@ -60,14 +74,16 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_org_didson_genesis_MainActivity_nat
  std::unique_ptr<llama_sampler,decltype(&llama_sampler_free)> sampler(llama_sampler_init_greedy(),llama_sampler_free);
  auto cls=env->GetObjectClass(self);auto callback=env->GetMethodID(cls,"onNativeProgress","([B)V");
  std::string result;
- for(int i=0;i<32&&!stopped;i++){
+ for(int i=0;i<(chatting?112:32)&&!stopped;i++){
  auto token=llama_sampler_sample(sampler.get(),ctx.get(),-1);
  if(llama_vocab_is_eog(vocab,token))break;
  char piece[256];int len=llama_token_to_piece(vocab,token,piece,sizeof(piece),0,false);
  if(len>0)result.append(piece,len);
- if(callback&&i%4==0){auto a=bytes(result);if(a){env->CallVoidMethod(self,callback,a);env->DeleteLocalRef(a);}if(env->ExceptionCheck()){env->ExceptionClear();break;}}
+ if(chatting&&(result.find("<|im_end|>")!=std::string::npos||result.find("<end_of_turn>")!=std::string::npos))break;
+ if(!chatting&&callback&&i%4==0){auto a=bytes(result);if(a){env->CallVoidMethod(self,callback,a);env->DeleteLocalRef(a);}if(env->ExceptionCheck()){env->ExceptionClear();break;}}
  if(llama_decode(ctx.get(),llama_batch_get_one(&token,1)))break;
  }
+ if(chatting&&stopped)return bytes("");
  return bytes(result.empty()?"Нет ответа":result);
 }
 

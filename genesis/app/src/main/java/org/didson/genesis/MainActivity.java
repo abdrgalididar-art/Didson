@@ -17,10 +17,11 @@ import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 public class MainActivity extends Activity {
     static { System.loadLibrary("ego_native"); }
-    private native byte[] nativeGenerate(String path, byte[] prompt, int threads);
+    private native byte[] nativeGenerate(String path, byte[] prompt, int threads, byte[] instruction);
     private native String nativeInspect(String path);
     private native void nativeStop();
     public void onNativeProgress(byte[] ignored) {}
@@ -31,6 +32,8 @@ public class MainActivity extends Activity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final ExecutorService storage = Executors.newSingleThreadExecutor();
     private final AtomicBoolean busy = new AtomicBoolean();
+    private final AtomicReference<String> chatId = new AtomicReference<>();
+    private volatile String runningChat;
     private volatile boolean closed, enabled, importing;
     private WebView web;
 
@@ -79,7 +82,7 @@ public class MainActivity extends Activity {
             Intent i = new Intent(action == EXPORT ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
             i.setType(action == EXPORT ? "application/json" : "*/*");
-            if (action == EXPORT) i.putExtra(Intent.EXTRA_TITLE, "genesis-world-2.0.json");
+            if (action == EXPORT) i.putExtra(Intent.EXTRA_TITLE, "genesis-world-3.0.json");
             try { startActivityForResult(i, action); }
             catch (RuntimeException e) { status("Не удалось открыть выбор файла", false); }
         });
@@ -194,8 +197,40 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean reviewGoal(String id, String snapshot) {
             return submit(DecisionProtocol.Mode.REVIEW, id, snapshot);
         }
+        // The executor serializes chat and autonomous decisions against one native model.
+        // A chat may wait behind a running decision, but a second chat cannot enter the queue.
+        @JavascriptInterface public boolean chat(String id, String envelope) {
+            if (!ready() || !DialogueProtocol.valid(id, envelope) || !chatId.compareAndSet(null, id)) return false;
+            try {
+                worker.execute(() -> {
+                    String answer = "";
+                    try {
+                        runningChat = id;
+                        if (!ready() || !id.equals(chatId.get())) return;
+                        byte[] prompt = DialogueProtocol.content(envelope).getBytes(StandardCharsets.UTF_8);
+                        byte[] instruction = DialogueProtocol.instruction().getBytes(StandardCharsets.UTF_8);
+                        byte[] raw = nativeGenerate(model().getAbsolutePath(), prompt, 4, instruction);
+                        if (raw != null && ready()) answer = DialogueProtocol.reply(new String(raw, StandardCharsets.UTF_8));
+                    } catch (Exception ignored) {
+                        // The view retains the question and can always answer using local simulation data.
+                    } finally {
+                        runningChat = null;
+                        if (chatId.compareAndSet(id, null)) {
+                            evaluate("window.genesisReply && window.genesisReply(" + JSONObject.quote(id)
+                                + "," + JSONObject.quote(answer) + ")");
+                        }
+                    }
+                });
+                return true;
+            } catch (RuntimeException e) { chatId.compareAndSet(id, null); return false; }
+        }
+        @JavascriptInterface public void cancelChat(String id) {
+            String active = chatId.get();
+            if (active != null && active.equals(id) && chatId.compareAndSet(active, null)
+                    && active.equals(runningChat)) nativeStop();
+        }
         private boolean submit(DecisionProtocol.Mode mode, String id, String snapshot) {
-            if (!ready() || !DecisionProtocol.validRequest(id, snapshot) || !busy.compareAndSet(false, true)) return false;
+            if (!ready() || chatId.get() != null || !DecisionProtocol.validRequest(id, snapshot) || !busy.compareAndSet(false, true)) return false;
             try {
                 worker.execute(() -> {
                     String choice = "", reason = "";
@@ -207,7 +242,7 @@ public class MainActivity extends Activity {
                         if (!ready()) return;
                         status("Нейросеть анализирует " + id, true);
                         String prompt = DecisionProtocol.prompt(mode, snapshot);
-                        byte[] raw = nativeGenerate(model().getAbsolutePath(), prompt.getBytes(StandardCharsets.UTF_8), 4);
+                        byte[] raw = nativeGenerate(model().getAbsolutePath(), prompt.getBytes(StandardCharsets.UTF_8), 4, null);
                         DecisionProtocol.Result result = DecisionProtocol.parse(mode, raw == null ? null : new String(raw, StandardCharsets.UTF_8));
                         if (enabled) {
                             choice = result.choice;

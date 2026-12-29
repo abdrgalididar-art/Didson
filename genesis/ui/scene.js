@@ -81,7 +81,32 @@
     oval(c,12,10,7.3,7.3,'#0c2c2b');c.textAlign='center';c.textBaseline='middle';c.font='bold 9px sans-serif';c.fillStyle=colors[0];c.fillText(role,12,10.7);
     c.restore();return {x,y,role};
   }
-  let hit=[];
+  let hit=[],inquiry=null;
+  function drawQuestion(w){
+    inquiry=null;
+    if(w.speech.journey||w.aid.active)return;
+    const id=projectPeople.filter(k=>w.dialogue[k].pending)
+      .sort((a,b)=>w.dialogue[a].pending.tick-w.dialogue[b].pending.tick)[0];
+    if(!id)return;
+    const actor=hit.find(o=>o.role===id),target=closestPlanObject(actor,w.dialogue[id].pending.i,w.objects);
+    if(!target)return;
+    const colors=faces[id];
+    const candidates=[[-18,-28],[18,-28],[-28,-12],[28,-12],[-26,15],[26,15]].map(([a,b])=>({x:actor.x+a,y:actor.y+b}));
+    const space=p=>Math.min(...w.objects.concat(hit).map(q=>Math.hypot(p.x-q.x,p.y-q.y)));
+    const point=candidates.filter(p=>p.x>13&&p.x<347&&p.y>13&&p.y<267).sort((a,b)=>space(b)-space(a))[0];
+    if(!point)return;
+    inquiry={...point,id};
+    ctx.save();
+    if(Math.hypot(target.x-actor.x,target.y-actor.y)>33){
+      ring(ctx,target.x,target.y,16+Math.sin(w.tick*.33),colors[1]+'b0',1.35);
+    }
+    const x=point.x,y=point.y,angle=Math.atan2(actor.y-y,actor.x-x);
+    ctx.translate(x,y);ctx.rotate(angle);
+    ctx.fillStyle=colors[0];ctx.beginPath();ctx.moveTo(6,-5);ctx.lineTo(15,0);ctx.lineTo(6,5);ctx.fill();
+    oval(ctx,0,0,10,10,colors[0]);ctx.rotate(-angle);
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 14px sans-serif';ctx.fillStyle='#112826';ctx.fillText('?',0,.9);
+    ctx.restore();
+  }
   window.paintWorld=w=>{
     ctx.setTransform(scale,0,0,scale,0,0);ctx.drawImage(base,0,0,360,280);
     const aid=w.aid.active,stock=aidResource(w);
@@ -112,6 +137,7 @@
     const close=Math.hypot(w.x-w.peer.x,w.y-w.peer.y)<29;
     const dx=close?(w.x<=w.peer.x?-13:13):0;
     hit=[pet(w,'A',dx),pet(w,'B',-dx)];
+    drawQuestion(w);
     if(aid&&stock&&aid.phase==='carry'){
       const carrier=hit.find(x=>x.role!==aid.caller);
       const x=carrier.x+(carrier.x>320?-16:16),y=Math.max(13,carrier.y-16);
@@ -122,6 +148,7 @@
   map.addEventListener('click',e=>{
     const r=map.getBoundingClientRect(),x=(e.clientX-r.left)*360/r.width,y=(e.clientY-r.top)*280/r.height;
     const dist=o=>Math.hypot(o.x-x,o.y-y);
+    if(inquiry&&dist(inquiry)<12){window.openGenesisDialogue(inquiry.id);return}
     const pick=hit.concat(s.objects).filter(o=>dist(o)<(o.role?17:15)).sort((a,b)=>dist(a)-dist(b))[0];
     if(pick)window.inspectGenesis(pick);
   });

@@ -12,6 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test simulation, autonomy, chronicle, settlement, language, mutual aid, intentions, decisions, dialogue and world recovery
         run: |
+          node --check genesis/ui/craft.js
           node --check genesis/ui/shell.js
           node --check genesis/ui/observer.js
           node --check genesis/ui/chronicle.js
@@ -49,7 +50,7 @@ jobs:
           printf '%s' "$GENESIS_KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > "$HOME/.android/debug.keystore"
           chmod 600 "$HOME/.android/debug.keystore"
           keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
-      - name: Build Genesis 6.0 release
+      - name: Build Genesis 7.0 release
         run: gradle -p genesis :app:assembleRelease --no-daemon
       - name: Verify Android identity, release configuration and offline assets
         shell: bash
@@ -63,17 +64,17 @@ jobs:
           echo "Actual certificate SHA-256: $actual"
           test "$actual" = "$expected"
           "$TOOLS/aapt" dump badging "$APK" > "$RUNNER_TEMP/genesis-badging"
-          grep -F "package: name='org.didson.genesis' versionCode='600' versionName='6.0'" "$RUNNER_TEMP/genesis-badging"
+          grep -F "package: name='org.didson.genesis' versionCode='700' versionName='7.0'" "$RUNNER_TEMP/genesis-badging"
           grep -F "native-code: 'arm64-v8a'" "$RUNNER_TEMP/genesis-badging"
           if grep -E 'application-debuggable|android.permission.INTERNET' "$RUNNER_TEMP/genesis-badging"; then exit 1; fi
-          for asset in index.html ui/observer.js ui/chronicle.js ui/settlement.js ui/scene.js ui/mind.js ui/dialogue.js ui/shell.js ui/theme.css; do
+          for asset in index.html ui/craft.js ui/observer.js ui/chronicle.js ui/settlement.js ui/scene.js ui/mind.js ui/dialogue.js ui/shell.js ui/theme.css; do
             unzip -p "$APK" "assets/$asset" | cmp - "genesis/$asset"
           done
           unzip -t "$APK" > /dev/null
-          cp "$APK" EGO-Genesis-6.0.apk
-          sha256sum EGO-Genesis-6.0.apk
+          cp "$APK" EGO-Genesis-7.0.apk
+          sha256sum EGO-Genesis-7.0.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Genesis-6.0
-          path: EGO-Genesis-6.0.apk
+          name: Genesis-7.0
+          path: EGO-Genesis-7.0.apk
           if-no-files-found: error

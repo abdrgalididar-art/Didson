@@ -15,7 +15,8 @@ function compare(composite,head){
   return {impact:composite.impact-head.mass,abrasion:composite.abrasion-head.hardness};
 }
 // Observations contain estimates, not privileged physical truth.
-function propose(items,history=[],curiosity=.5){
+function propose(items,history=[],curiosity=.5,claims=[]){
+  const reported=new Map(claims.filter(c=>Number.isFinite(c.result?.impact)).map(c=>[JSON.stringify(c.ids),c.result.impact]));
   const known=new Set(history.map(r=>JSON.stringify(r.ids)));
   let best=null;
   for(const h of items)for(const s of items)for(const b of items){
@@ -25,7 +26,8 @@ function propose(items,history=[],curiosity=.5){
     const estimates=[h,s,b].map(x=>x.estimate);
     let prediction=null;
     try{prediction=compare(combine(...estimates),estimates[0]).impact}catch{}
-    const score=(prediction===null?0:Math.max(-10,Math.min(10,prediction)))+Math.max(0,Math.min(1,curiosity))*estimates.filter(x=>!x).length;
+    const testimony=reported.get(JSON.stringify(ids));
+    const score=(prediction===null?0:Math.max(-10,Math.min(10,prediction)))+Math.max(0,Math.min(1,curiosity))*estimates.filter(x=>!x).length+(testimony===undefined?0:2+Math.max(-2,Math.min(8,testimony)));
     if(!best||score>best.score)best={ids,prediction,score};
   }
   return best;

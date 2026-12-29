@@ -159,6 +159,18 @@
     text('residentCount',2+pop.members.length);
     text('toolCount',s.craftTools.length);
     text('buildingCount',pop.civic.buildings.length);
+    const live=GenesisLifeBoard.snapshot(s,GenesisPopulation.birthStatus(s,pop),projectPeople.map(id=>({id,task:lifeTask(s,id)||townJobText(s,id)||planLabel(agent(id).planning.active)})));
+    text('lifeClock','День '+day(s.tick)+' · '+s.tick+' тактов');
+    text('lifeBirth',live.birth);
+    text('lifeStock',live.stock);
+    text('lifeWork',live.work);
+    text('lifeTasks',live.tasks);
+    text('lifeLatest',live.events[0]?.label||'Пока нет событий');
+    const list=$('lifeEvents'),key=JSON.stringify(live.events);
+    if(list.dataset.key!==key){
+      list.dataset.key=key;list.replaceChildren();
+      for(const e of live.events)list.append(el('p','Такт '+e.tick+' · '+e.label));
+    }
     featured=(s.peer.intent.now?.started??-1)>(s.intent.now?.started??-1)?'B':'A';
     const a=agent(featured);
     text('voicePreview',lifeTask(s,featured)?display(featured)+' · '+lifeTask(s,featured):a.intent.now?.follow?'План '+display(featured)+' · '+intentLabel(a.intent.now.follow).replaceAll(': ',' · '):'Мысли '+display(featured)+' · '+intentHeading(s,featured));
@@ -226,7 +238,7 @@
       }else if(p.members.includes(x)){
         const a=p.community.accounts[x.id]||{},skills=Object.keys(p.community.culture[x.id]||{}).map(k=>lifeLabels[k].toLowerCase());
         entry(x.id+' · поколение '+x.generation,actions[x.goal],[
-          'Родитель '+x.parent+' · возраст в тактах '+(s.tick-x.born),
+          'Родитель '+x.parent+' · '+GenesisLifeBoard.age(s.tick-x.born)+' · возраст в тактах '+(s.tick-x.born),
           'Здоровье '+Math.round(x.health)+' · Голод '+Math.round(x.hunger)+' · Жажда '+Math.round(x.thirst)+' · Усталость '+Math.round(x.fatigue),
           'Вклад в фонд — еды '+(a.food||0)+', воды '+(a.water||0)+'. Получено помощи — '+(a.received||0)+'.',
           skills.length?'Усвоенные советы — '+skills.join(', '):'Пока учится самостоятельно']);

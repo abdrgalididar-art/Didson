@@ -1,0 +1,28 @@
+/* Read-only view of observed progress, no generated or fabricated events. */
+(function(root){
+'use strict';
+const action={food:'ищет еду',water:'ищет воду',rest:'отдыхает',explore:'исследует',gather:'собирает припасы'};
+const sites={store:'склад',water:'водосборник',grove:'рощу'};
+const resource={food:'еду',water:'воду'};
+const age=n=>n<120?'новорождённый':n<360?'растёт':'взрослый';
+function snapshot(w,status,founders=[]){
+  const life=w.life,p=life.population,e=p.community,c=p.civic,prod=life.production;
+  const conditions={full:'Поколения: поселение заполнено',limit:'Предел поколений достигнут',wait:'До следующей возможности рождения: '+status.ticks+' тактов',stock:'Для рождения ждут '+[status.food?'еду':'',status.water?'воду':''].filter(Boolean).join(' и ')+' в тайнике',parent:'Для рождения нужен здоровый взрослый у стоянки',ready:'Условия рождения выполнены: '+status.parent};
+  const gen=p.members.length?Math.max(...p.members.map(x=>x.generation)):0;
+  const birth=conditions[status.state]+' · поколение '+gen+' · родилось '+p.births;
+  const stock='Фонд: '+e.stock.food.length+' еды / '+e.stock.water.length+' воды · помощь '+e.received;
+  const work='Сырьё '+prod.delivered+' · собрано '+prod.made+' · ремонт построек '+c.maintained;
+  const kids=p.members.map(x=>x.id+' '+action[x.goal]);
+  const tasks=[...founders.map(x=>x.id+' '+x.task),...kids].join(' · ');
+  const events=[];
+  const add=(tick,label)=>{if(Number.isSafeInteger(tick)&&tick<=w.tick&&label)events.push({tick,label})};
+  for(const x of p.history)add(x.tick,x.kind==='birth'?x.id+' родился от '+x.parent:x.id+' завершил жизнь');
+  for(const x of c.log)add(x.tick,({propose:'Предложили построить ',build:'Построили ',repair:'Восстановили ',cancel:'Отложили строительство '})[x.kind]+sites[x.site]);
+  for(const x of e.log)add(x.tick,({store:x.actor+' принёс '+resource[x.resource],take:x.actor+' получил '+resource[x.resource],teach:x.actor+' учится у '+x.source,loss:x.actor+' потерял груз'})[x.kind]);
+  for(const x of w.craftTools)add(x.tick,x.creator+' собрал инструмент');
+  for(const x of w.craftUses||[])add(x.tick,x.actor+(x.improved?' успешно применил инструмент':' испытал инструмент'));
+  const seen=new Set(),latest=events.sort((a,b)=>b.tick-a.tick).filter(x=>{const k=x.tick+'|'+x.label;if(seen.has(k))return false;seen.add(k);return true}).slice(0,8);
+  return {birth,stock,work,tasks,events:latest};
+}
+const api={snapshot,age};root.GenesisLifeBoard=api;if(typeof module!=='undefined')module.exports=api;
+})(globalThis);

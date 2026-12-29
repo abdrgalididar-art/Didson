@@ -466,3 +466,18 @@ html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#canc
 .colonyItem summary:after{content:'＋';color:var(--soft)}
 .colonyItem[open] summary:after{content:'−'}
 .colonyItem .report{margin:0 0 12px}
+
+/* Read-only live dashboard. A narrow viewport can read the status before scrolling the map. */
+#lifeBoard{background:#12252a;border:1px solid #35524c;border-radius:15px;padding:10px;margin:7px 0;color:var(--soft)}
+.lifeHeading{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px}
+.lifeHeading strong{color:var(--mint)}
+.lifeHeading small{font-size:11px;text-align:right}
+#lifeBoard #openColony{margin:7px 0;padding:6px;border-radius:9px}
+.lifeStatus{font-size:12px;line-height:1.35;margin-top:5px;overflow-wrap:anywhere}
+.lifeMetrics{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px;margin-top:5px}
+.lifeMetrics span{background:#20363a;border-radius:7px;padding:5px 6px;overflow-wrap:anywhere}
+#lifeTimeline{margin-top:6px;border-top:1px solid #35504f;padding-top:5px;font-size:12px}
+#lifeTimeline summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+#lifeLatest{color:var(--mint);font-weight:400;margin-left:4px}
+#lifeEvents p{margin:5px 0;font-size:12px;line-height:1.3}
+@media(max-width:344px){.lifeHeading{font-size:12px}.lifeMetrics{grid-template-columns:1fr}.lifeStatus{font-size:11px}}

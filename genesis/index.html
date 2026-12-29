@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 10.1</title>
+<title>EGO Genesis 10.2</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
 <script src="ui/civilization.js"></script>
 <script src="ui/population.js"></script>
+<script src="ui/lifeboard.js"></script>
 <script defer src="ui/settlement.js"></script>
 <script defer src="ui/observer.js"></script>
 <script defer src="ui/scene.js"></script>
@@ -20,7 +21,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">10.1</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">10.2</small></div>
   <button class="status subtle" id="openData" aria-label="Модель и сохранения"><i class="dot"></i><span id="modelFlag">Локально</span><i data-icon="tune"></i></button>
 </div></header>
 <main>
@@ -29,6 +30,19 @@
   <div class="homegrid">
     <div class="habitat">
       <div class="line clock"><h1 id="day">День 1</h1><span id="time"></span><button class="iconbtn" id="mapInfo" aria-label="Как устроен мир"><i data-icon="info"></i></button></div>
+            <section id="lifeBoard" aria-label="Жизнь поселения">
+        <div class="lifeHeading"><strong>Жизнь поселения</strong><small id="lifeClock">День 1</small></div>
+        <button id="openColony" class="full" aria-label="Жители, инструменты и постройки">
+          <span><b id="residentCount">2</b>Жители</span>
+          <span><b id="toolCount">0</b>Инструменты</span>
+          <span><b id="buildingCount">0</b>Постройки</span>
+          <i data-icon="chevron"></i>
+        </button>
+        <div class="lifeStatus" id="lifeBirth"></div>
+        <div class="lifeMetrics"><span id="lifeStock"></span><span id="lifeWork"></span></div>
+        <div class="lifeStatus" id="lifeTasks"></div>
+        <details id="lifeTimeline"><summary>Последние события <span id="lifeLatest"></span></summary><div id="lifeEvents"></div></details>
+      </section>
       <div id="arena"><canvas id="world" width="360" height="280" aria-label="Карта с предметами и существами A и B" role="img"></canvas>
         <div id="mapNote" hidden></div>
       </div>
@@ -38,12 +52,7 @@
         <button id="single" aria-label="Один такт" hidden><i data-icon="step"></i></button>
         <button class="primary" id="addObject"><i data-icon="plus"></i>Дать предмет</button>
       </div>
-      <button id="openColony" class="full" aria-label="Жители, инструменты и постройки">
-        <span><b id="residentCount">2</b>Жители</span>
-        <span><b id="toolCount">0</b>Инструменты</span>
-        <span><b id="buildingCount">0</b>Постройки</span>
-        <i data-icon="chevron"></i>
-      </button>
+
       <button id="openLab" class="full">
         <span class="labPair" id="labBadge" aria-hidden="true"></span>
         <span class="labIntro"><b id="labTitle">Опыты</b><small id="labBrief"></small></span>
@@ -415,7 +424,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 10.1 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 10.2 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>

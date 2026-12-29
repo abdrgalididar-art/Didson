@@ -35,11 +35,24 @@ function walk(c,point){
 function event(p,kind,c,tick){
   p.history.unshift({kind,id:c.id,parent:c.parent,generation:c.generation,tick});p.history.length=Math.min(48,p.history.length);
 }
-function birth(w,p,parents){
-  if(w.tick<p.next||p.members.length>=maxPopulation||!w.life.stock.food.length||!w.life.stock.water.length||p.serial>=999999)return;
-  const camp=w.life.camp;
-  const parent=parents.filter(a=>distance(a,camp)<20&&Math.max(a.hunger,a.thirst,a.fatigue)<50&&(a.health??100)>75&&w.tick-(a.lastBirth??0)>=600&&w.tick-(a.born??0)>=360).sort((a,b)=>(a.lastBirth??0)-(b.lastBirth??0))[0];
-  if(!parent)return;
+function parentCandidates(w,p){
+  return [{id:'A',lastBirth:p.founderBirths.A,x:w.x,y:w.y,hunger:w.hunger,thirst:w.thirst,fatigue:w.fatigue,traits:w.traits},
+    {id:'B',lastBirth:p.founderBirths.B,x:w.peer.x,y:w.peer.y,hunger:w.peer.hunger,thirst:w.peer.thirst,fatigue:w.peer.fatigue,traits:w.peer.traits},...p.members];
+}
+function birthStatus(w,p){
+  if(p.members.length>=maxPopulation)return {state:'full'};
+  if(p.serial>=999999)return {state:'limit'};
+  if(w.tick<p.next)return {state:'wait',ticks:p.next-w.tick};
+  const stock=w.life.stock;
+  if(!stock.food.length||!stock.water.length)return {state:'stock',food:!stock.food.length,water:!stock.water.length};
+  const parents=parentCandidates(w,p);
+  const parent=parents.filter(a=>distance(a,w.life.camp)<20&&Math.max(a.hunger,a.thirst,a.fatigue)<50&&(a.health??100)>75&&w.tick-(a.lastBirth??0)>=600&&w.tick-(a.born??0)>=360).sort((a,b)=>(a.lastBirth??0)-(b.lastBirth??0))[0];
+  return parent?{state:'ready',parent:parent.id}:{state:'parent'};
+}
+function birth(w,p){
+  const status=birthStatus(w,p);
+  if(status.state!=='ready')return;
+  const parent=parentCandidates(w,p).find(x=>x.id===status.parent);
   w.life.stock.food.shift();w.life.stock.water.shift();
   const id='C'+(++p.serial), inherited=safeTraits(parent.traits);
   for(const k of traits)inherited[k]=clamp(inherited[k]+((p.serial%3)-1)*.05,.5,1.5);
@@ -70,9 +83,9 @@ function tick(w){
     }
   }
   p.members=p.members.filter(c=>{if(c.health>0&&w.tick-c.born<9000)return true;p.deaths++;event(p,'death',c,w.tick);return false});
-  birth(w,p,[{id:'A',lastBirth:p.founderBirths.A,x:w.x,y:w.y,hunger:w.hunger,thirst:w.thirst,fatigue:w.fatigue,traits:w.traits},{id:'B',lastBirth:p.founderBirths.B,x:w.peer.x,y:w.peer.y,hunger:w.peer.hunger,thirst:w.peer.thirst,fatigue:w.peer.fatigue,traits:w.peer.traits},...p.members]);
+  birth(w,p);
   if(p.community)root.GenesisEconomy.after(w,p);
   if(p.civic)root.GenesisCivilization.tick(w,p);
 }
-const api={restore,tick,maxPopulation};root.GenesisPopulation=api;if(typeof module!=='undefined')module.exports=api;
+const api={restore,tick,maxPopulation,birthStatus};root.GenesisPopulation=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

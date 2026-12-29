@@ -23,6 +23,9 @@ function verify(version){
       check(!failures.length,failures.join(', '));
       check(d.title==='EGO Genesis '+version&&find('.build').innerText===version,'Incorrect header');
       check(typeof w.onWorldFrame==='function'&&find('#time').textContent,'Shell startup');
+      check(find('#lifeBoard').getClientRects().length&&find('#lifeBirth').textContent.includes('рождения'),'Live board visible');
+      check(find('#lifeBoard').getBoundingClientRect().top<find('#arena').getBoundingClientRect().top,'Life board above map');
+      check(find('#lifeStock').textContent.includes('Фонд')&&find('#lifeWork').textContent.includes('Сырьё'),'Real stock and work');
       if(phase===0){
         click('#pause');
         const initial=state();
@@ -47,11 +50,15 @@ function verify(version){
       const data=JSON.parse(saved),world=data.world,life=world.life;
       world.tick=240;
       life.population.members=[{id:'C1',generation:1,parent:'A',born:200,x:150,y:120}];
+      life.population.history=[{kind:'birth',id:'C1',parent:'A',generation:1,tick:200}];life.population.births=1;
       life.population.civic.buildings=[{kind:'store',x:150,y:120,condition:.9,tick:199}];
       const ids=[101,102,103];
       [3,25,30].forEach((i,k)=>world.objects.push({uid:ids[k],i,x:150,y:120}));
       world.craftTools=[{creator:'A',tick:175,x:150,y:120,condition:.8,ids}];
       check(w.importWorld(JSON.stringify(data)),'Population fixture');
+      check(find('#residentCount').textContent==='3'&&find('#lifeLatest').textContent.includes('C1'),'Live lineage and verified event');
+      check(find('#lifeTasks').textContent.includes('C1'),'Descendant current task');
+      check(d.documentElement.scrollWidth<=d.documentElement.clientWidth+2,'Narrow layout has horizontal overflow');
       click('#openColony');
       check(d.querySelectorAll('.colonyItem').length===5,'All colony cards');
       click('#close');

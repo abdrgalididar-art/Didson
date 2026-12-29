@@ -39,6 +39,7 @@ function event(e,tick){
   if(e.kind==='transfer'&&actor(e.actor)&&has(destinations,e.to))return {kind:'transfer',tick:e.tick,actor:e.actor,to:e.to,...(point(e)?point(e):{})};
   if(e.kind==='consume'&&has(reasonLabels,e.reason))return {kind:'consume',tick:e.tick,actor:actor(e.actor),reason:e.reason};
   if(e.kind==='assemble'&&actor(e.actor))return {kind:'assemble',tick:e.tick,actor:e.actor};
+  if(e.kind==='transform'&&actor(e.actor)&&type(e.from)!==null&&type(e.to)!==null&&e.from!==e.to&&typeof e.recipe==='string'&&e.recipe.length<=30)return {kind:'transform',tick:e.tick,actor:e.actor,from:e.from,to:e.to,recipe:e.recipe};
   return null;
 }
 function normalizedItem(key,r,tick){
@@ -134,7 +135,7 @@ function restore(old,tick,objects){
     }
     for(const [k,n] of Object.entries(old.harvested||{}).slice(0,4))if(/^[1-9][0-9]{0,9}$/.test(k)&&integer(+k,1,1000000000)&&integer(n,1,1000000))v.harvested[k]=n;
     for(const e of (Array.isArray(old.log)?old.log:[]).slice(0,MAX_LOG)){
-      if(!e||!time(e.tick,tick)||!isId(e.id)||!['gift','natural','manufactured','transfer','consume','assemble'].includes(e.kind))continue;
+      if(!e||!time(e.tick,tick)||!isId(e.id)||!['gift','natural','manufactured','transfer','consume','assemble','transform'].includes(e.kind))continue;
       v.log.push({kind:e.kind,id:e.id,tick:e.tick});
     }
   }
@@ -253,6 +254,11 @@ function harvest(w,o,id,tree){
   for(const k of Object.keys(v.harvested))if(!f.trees.some(t=>String(t.id)===k))delete v.harvested[k];
   return true;
 }
+function transform(w,o,id,from,recipe){
+ const v=ledger(w),r=v?.items[o?.provenanceId];if(!v||!r||r.state!=='present'||r.uid!==uid(o.uid)||r.type!==from||!w.objects.includes(o)||!actor(id)||typeof recipe!=='string'||type(o.i)===null||from===o.i)return false;
+ const prior=w.life.materials?.events.find(e=>e.event==='transform'&&e.actor===id&&e.tick===w.tick&&e.uid===o.uid&&e.inputType===from&&e.outputType===o.i&&e.kind===recipe);if(!prior)return false;
+ r.type=o.i;return record(v,r,{kind:'transform',tick:w.tick,actor:id,from,to:o.i,recipe});
+}
 function originText(o){
   if(o?.kind==='gift')return 'Подарок наблюдателя · такт '+o.tick;
   if(o?.kind==='manufactured')return 'Приготовлено: '+cookLabels[o.recipe]+' · '+o.actor+' · такт '+o.tick;
@@ -266,6 +272,7 @@ function lines(w,o){
   for(const e of r.events.slice(0,4)){
     if(e.kind==='transfer')result.push('Такт '+e.tick+' · '+e.actor+' доставил: '+destinations[e.to]);
     else if(e.kind==='assemble')result.push('Такт '+e.tick+' · '+e.actor+' включил в составной инструмент');
+    else if(e.kind==='transform')result.push('Такт '+e.tick+' · '+e.actor+' переработал материал '+e.from+' → '+e.to+' · '+e.recipe);
     else if(e.kind==='consume')result.push('Такт '+e.tick+' · '+reasonLabels[e.reason]);
   }
   if(r.origin.kind==='manufactured')result.push(...productLines(w,o));
@@ -278,6 +285,6 @@ function productLines(w,product){
   for(const p of r.parts)result.push('Материал '+(p.uid!==null&&p.uid!==undefined?'UID '+p.uid:p.foodUid!==null&&p.foodUid!==undefined?'пищевой UID '+p.foodUid:p.id)+' · тип '+p.type+' · '+originText(p.origin));
   return result;
 }
-const api={restore,sync,gift,natural,transfer,consume,assemble,build,produce,harvest,lines,productLines,originText};
+const api={restore,sync,gift,natural,transfer,consume,assemble,build,produce,harvest,transform,lines,productLines,originText};
 root.GenesisProvenance=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

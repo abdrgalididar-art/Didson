@@ -1,0 +1,93 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs');const local=fs.existsSync(__dirname+'/materials.js');const M=local?require('./materials.js'):require('../ui/materials.js'),T=local?require('./technology-reference.js'):require('../ui/technology.js'),api=M.create(T);
+const actor=(x=30,y=30)=>({x,y,hunger:10,thirst:10,fatigue:10});
+const input=(i,uid=7,x=30,y=30)=>({i,uid,x,y});
+const stone={id:1,x:30,y:30,physical:{material:'камень',mass:5,hardness:8,length:1,flexibility:0,tensile:1,temperature:20}};
+const wood={id:2,x:30,y:30,physical:{material:'дерево',mass:1,hardness:5,length:4,flexibility:0,tensile:1,temperature:20}};
+const rope={id:3,x:30,y:30,physical:{material:'волокно',mass:.3,hardness:2,length:1,flexibility:3,tensile:20,temperature:20}};
+const equipment={kind:'support',ids:[1,2],x:30,y:30,items:[stone,wood]};
+const fastener={kind:'fastener',ids:[2,3],x:30,y:30,items:[wood,rope]};
+const hearth={kind:'hearth',x:30,y:30};
+const transform=(o,i)=>{o.i=i;return true};
+const ctx=(over={})=>({tick:0,actorId:'A',actor:actor(),input:input(40),equipment,kind:'mill',transform,...over});
+test('physical products have distinct type, material, mass or mechanical properties; no created mass',()=>{
+ assert.deepEqual(M.types.map(o=>o.i),[40,41,42,43]);
+ assert.ok(M.properties[41].mass<M.properties[40].mass);
+ assert.ok(M.properties[42].mass<1&&M.properties[42].length===3);
+ assert.ok(M.properties[43].mass<1&&M.properties[43].hardness>2);
+ assert.equal(M.properties[43].material,'керамика');
+ assert.ok(M.types.every(x=>x.group==='explore'));
+});
+test('harvest only at real source contact, no cost/depletion without physical output; finite renewable patch',()=>{
+ const state=M.restore(null,0),a=actor(),source={kind:'grove',x:30,y:30};let serial=20;
+ const spawn=(i,x,y)=>input(i,serial++,x,y),base={state,tick:0,actorId:'A',actor:a,source};
+ assert.equal(M.harvest(state,{...base,source:{...source,x:200},spawn}).status,'blocked');assert.equal(state.grain.stock,2);
+ assert.equal(M.harvest(state,{...base,spawn:()=>null}).status,'no-space');assert.equal(a.fatigue,10);assert.equal(state.harvested,0);
+ const first=M.harvest(state,{...base,spawn});assert.equal(first.status,'complete');assert.equal(first.output.i,40);assert.equal(state.grain.stock,1);assert.equal(a.fatigue,12);
+ assert.equal(M.harvest(state,{...base,spawn}).status,'depleted');
+ const second=M.harvest(state,{...base,tick:8,spawn});assert.equal(second.status,'complete');assert.equal(state.grain.stock,0);
+ assert.equal(M.harvest(state,{...base,tick:16,spawn}).status,'depleted');
+ assert.equal(M.renew(state,120,{kind:'not-source',x:30,y:30}),false);assert.equal(state.grain.stock,0);
+ assert.equal(M.renew(state,120,source),true);assert.equal(state.grain.stock,1);
+ M.renew(state,10000,source);assert.equal(state.grain.stock,2);assert.equal(state.harvested,2);
+});
+test('mill reserves actual input, verifies real qualified civil tool and physical contact',()=>{
+ const state=M.restore(null,0),c=ctx();
+ assert.equal(api.begin(state,{...c,actor:actor(200)}).status,'blocked');
+ assert.equal(api.begin(state,{...c,input:input(41)}).status,'blocked');
+ assert.equal(api.begin(state,{...c,blocked:new Set([c.input.uid])}).status,'blocked');
+ assert.equal(api.begin(state,{...c,equipment:null}).status,'equipment');
+ assert.equal(api.begin(state,{...c,equipment:{...equipment,items:[stone]}}).status,'equipment');
+ assert.equal(api.begin(state,{...c,equipment:{...equipment,items:[{...stone,x:180},wood]}}).status,'equipment');
+ assert.equal(api.begin(state,c).status,'started');assert.ok(M.reserved(state).has(c.input.uid));
+ assert.equal(api.begin(state,{...c,actorId:'B',input:input(40,8)}).status,'equipment');
+ assert.equal(api.begin(state,{...c,actorId:'B'}).status,'blocked');
+});
+test('mill consumes modeled effort over three real timed contact steps; output same UID, never counted before physical conversion',()=>{
+ const state=M.restore(null,0),c=ctx();
+ assert.equal(api.begin(state,c).status,'started');
+ assert.equal(api.advance(state,{...c,tick:7}).status,'waiting');assert.equal(c.actor.fatigue,10);
+ assert.equal(api.advance(state,{...c,tick:8}).status,'working');assert.equal(c.actor.fatigue,12);
+ assert.equal(api.advance(state,{...c,tick:8}).status,'waiting');
+ assert.equal(api.advance(state,{...c,tick:16,actor:actor(200)}).status,'contact');
+ assert.equal(api.advance(state,{...c,tick:16}).status,'working');assert.equal(c.actor.fatigue,14);
+ assert.equal(api.advance(state,{...c,tick:24,transform:()=>false}).status,'blocked');assert.equal(state.transformed,0);assert.equal(c.input.i,40);
+ const result=api.advance(state,{...c,tick:24});assert.equal(result.status,'complete');assert.equal(result.output.uid,7);assert.equal(result.output.i,41);
+ assert.equal(state.transformed,1);assert.equal(state.counts.mill,1);assert.equal(c.actor.fatigue,16);assert.equal(M.reserved(state).size,0);
+ assert.equal(api.advance(state,{...c,tick:32}).status,'idle');
+});
+test('wood accepts actual fastener alternative; clay requires real hearth contact; processed object cannot repeat recipe',()=>{
+ const state=M.restore(null,0),w=ctx({input:input(25),kind:'shape',equipment:fastener});
+ assert.equal(api.begin(state,w).status,'started');
+ for(let t=8;t<=32;t+=8)api.advance(state,{...w,tick:t});
+ assert.equal(w.input.i,42);assert.equal(state.counts.shape,1);
+ assert.equal(api.begin(state,{...w,tick:40}).status,'blocked');
+ const clay=ctx({tick:40,input:input(27,9),kind:'fire',equipment:null,hearth});
+ assert.equal(api.begin(state,{...clay,hearth:null}).status,'equipment');
+ assert.equal(api.begin(state,{...clay,hearth:{...hearth,x:100}}).status,'equipment');
+ assert.equal(api.begin(state,clay).status,'started');
+ for(let t=48;t<=80;t+=8)api.advance(state,{...clay,tick:t});
+ assert.equal(clay.input.i,43);assert.equal(state.counts.fire,1);assert.equal(state.transformed,2);
+});
+test('needs interrupt without new credits, missing input cancels, restored old world retains bounded valid in-flight jobs',()=>{
+ let state=M.restore(null,0),c=ctx();
+ api.begin(state,c);api.advance(state,{...c,tick:8});
+ c.actor.hunger=80;assert.equal(api.advance(state,{...c,tick:16}).status,'needs');assert.equal(state.jobs.A.work,1);
+ c.actor.hunger=10;state=M.restore(JSON.parse(JSON.stringify(state)),16,[c.input,{uid:1,i:3,x:30,y:30},{uid:2,i:25,x:30,y:30}],['A','B']);
+ assert.equal(state.jobs.A.work,1);
+ assert.equal(api.advance(state,{...c,tick:16}).status,'working');
+ assert.equal(api.advance(state,{...c,tick:24}).status,'complete');assert.equal(state.transformed,1);
+ let old=M.restore(null,100);assert.equal(old.transformed,0);assert.equal(old.grain.stock,2);
+ const c2=ctx({tick:100,input:input(40,10)});api.begin(old,c2);assert.equal(api.advance(old,{...c2,tick:108,input:null}).status,'cancelled');assert.equal(old.transformed,0);assert.equal(old.cancelled,1);
+ const malformed={...old,jobs:{A:{kind:'mill',started:10,inputUid:99,inputType:40,outputType:41,lastWork:99,work:999}},grain:{stock:999,next:99999}};
+ const restored=M.restore(malformed,100,[],['A']);assert.deepEqual(restored.jobs,{});assert.equal(restored.grain.stock,2);assert.equal(restored.grain.next,220);
+});
+
+test('dead workers and expired projects release reserved material, and failed transform rolls back physical identity',()=>{
+ const state=M.restore(null,0),c=ctx();api.begin(state,c);api.advance(state,{...c,tick:8});api.advance(state,{...c,tick:16});
+ assert.equal(api.advance(state,{...c,tick:24,transform:o=>{o.i=41;o.x=200;return false}}).status,'blocked');
+ assert.equal(c.input.i,40);assert.equal(c.input.x,30);assert.equal(state.transformed,0);
+ state.lastHarvest.C1=100;api.maintain(state,121,['B'],{kind:'grove',x:30,y:30});
+ assert.equal(state.jobs.A,undefined);assert.equal(state.lastHarvest.C1,undefined);assert.equal(state.cancelled,1);assert.equal(M.reserved(state).size,0);
+});

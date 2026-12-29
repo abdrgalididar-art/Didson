@@ -56,6 +56,8 @@ function tick(w,p){
   const blocked=new Set((w.craftTools||[]).flatMap(x=>x.ids));
   for(const tool of v.technology?.tools||[])for(const uid of tool.ids)blocked.add(uid);
   for(const uid of v.technology?.job?.ids||[])blocked.add(uid);
+  for(const r of Object.values(v.materialRoutes||{}))if(r.uid)blocked.add(r.uid);
+  for(const uid of root.GenesisMaterials?.reserved(v.materials)||[])blocked.add(uid);
   for(const k of [v.active?.left,v.active?.right])if(Number.isInteger(k))blocked.add(k);
   for(const j of Object.values(v.production?.jobs||{}))if(Number.isInteger(j?.uid))blocked.add(j.uid);
   if(c.active){

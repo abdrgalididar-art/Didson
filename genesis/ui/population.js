@@ -80,6 +80,7 @@ function tick(w){
     if(w.life.technology?.job?.actor===c.id&&Math.max(c.hunger,c.thirst,c.fatigue)<48&&root.techAction?.(w,c,c.id))continue;
     if(root.GenesisFood?.action(w,c,c.id,walk))continue;
     if(root.techRest?.(w,c,c.id))continue;
+    if(root.materialAction?.(w,c,c.id))continue;
     if(root.techMaintain?.(w,c,c.id))continue;
     if(p.adaptation&&Math.max(c.hunger,c.thirst,c.fatigue)>=38&&root.GenesisAdaptation.action(w,p,c,walk))continue;
     if(p.culture&&!p.invention?.jobs[c.id]&&root.GenesisCulture.action(w,p,c,walk))continue;

@@ -163,7 +163,7 @@
     if(tool){
       const p=tool.physical||{};
       const uses=(Array.isArray(s.craftUses)?s.craftUses:[]).filter(e=>{try{return JSON.stringify(JSON.parse(e.key)[0])===JSON.stringify(tool.ids)}catch{return false}});
-      const lines=['Составной инструмент','Создатель: '+tool.creator,'Материалы: '+(tool.types||[]).map(i=>types[i]?.[0]||'?').join(', '),'Масса: '+Number(p.mass||0).toFixed(2),'Устойчивость: '+Math.round((p.stability||0)*100)+'%','Сила удара: '+Number(p.impact||0).toFixed(2),'Использований: '+uses.length,'Успешных: '+uses.filter(e=>e.improved).length];
+      const lines=['Составной инструмент','Создатель: '+tool.creator,'Материалы: '+(tool.types||[]).map(i=>types[i]?.[0]||'?').join(', '),'Масса: '+Number(p.mass||0).toFixed(2),'Устойчивость: '+Math.round((p.stability||0)*100)+'%','Сила удара: '+Number(p.impact||0).toFixed(2),'Состояние: '+Math.round((tool.condition??1)*100)+'%','Ремонтов: '+(tool.repairs||0),'Использований: '+uses.length,'Успешных: '+uses.filter(e=>e.improved).length];
       window.alert(lines.join('\n'));return;
     }
     const pick=hit.concat(s.objects).filter(o=>dist(o)<(o.role?17:15)).sort((a,b)=>dist(a)-dist(b))[0];

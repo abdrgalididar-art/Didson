@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 7.0</title>
+<title>EGO Genesis 7.2</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script defer src="ui/settlement.js"></script>
@@ -17,7 +17,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">7.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">7.2</small></div>
   <button class="status subtle" id="openData" aria-label="Модель и сохранения"><i class="dot"></i><span id="modelFlag">Локально</span><i data-icon="tune"></i></button>
 </div></header>
 <main>
@@ -406,7 +406,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 7.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 7.2 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -3869,7 +3869,7 @@ function restoreCraft(w){
     if(!validIds(t?.ids)||!validActor(t.creator)||scienceTick(t.tick,w.tick)===null||!Number.isFinite(t.x)||!Number.isFinite(t.y)||t.x<0||t.x>360||t.y<0||t.y>280||t.ids.some(id=>reserved.has(id)))continue;
     const parts=t.ids.map(id=>lifeMatch(w,id));if(parts.some(p=>!p))continue;
     const p=t.physical;if(!p||!['mass','stability','impact','abrasion'].every(k=>Number.isFinite(p[k])&&p[k]>=0)||p.stability>1||p.mass<=0)continue;
-    tools.push({ids:t.ids.slice(),types:parts.map(o=>o.i),creator:t.creator,tick:t.tick,x:t.x,y:t.y,condition:Number.isFinite(t.condition)?Math.max(0,Math.min(1,t.condition)):1,physical:{mass:p.mass,stability:p.stability,impact:p.impact,abrasion:p.abrasion}});
+    tools.push({ids:t.ids.slice(),types:parts.map(o=>o.i),creator:t.creator,tick:t.tick,x:t.x,y:t.y,condition:Number.isFinite(t.condition)?Math.max(0,Math.min(1,t.condition)):1,repairs:planNumber(t.repairs),physical:{mass:p.mass,stability:p.stability,impact:p.impact,abrasion:p.abrasion}});
     t.ids.forEach(id=>reserved.add(id));
   }
   w.craftTools=tools;
@@ -4188,7 +4188,7 @@ function craftUse(w,a,id){
     if(!target)continue;
     const key=JSON.stringify([tool.ids,target.uid,id]);
     if(!Array.isArray(w.craftUses))w.craftUses=[];
-    if(w.craftUses.some(e=>e.key===key))continue;
+    if(w.craftUses.some(e=>e.key===key&&w.tick-e.tick<72))continue;
     const baseline=properties[parts[0].i].mass;
     const condition=Number.isFinite(tool.condition)?Math.max(0,Math.min(1,tool.condition)):1;
     if(condition<=0)continue;
@@ -4201,6 +4201,23 @@ function craftUse(w,a,id){
     measureScience(a,target.i,'hardness',w.tick);
     a.experience[target.i]=Math.min(planLimit,experienceCount(a,target.i)+1);
     note(id+' · '+(improved?'Использует составной инструмент':'Проверяет составной инструмент')+' · '+types[target.i][0]);
+    return true;
+  }
+  return false;
+}
+function craftRepair(w,a,id){
+  if(w.tick%24!==0||!Array.isArray(w.craftTools))return false;
+  for(const tool of w.craftTools){
+    if(!Number.isFinite(tool.condition)||tool.condition<=0||tool.condition>=.65||townRange(a,tool)>11)continue;
+    const parts=tool.ids.map(uid=>lifeMatch(w,uid));
+    if(parts.some(p=>!p||townRange(p,tool)>24))continue;
+    // Re-seating intact components restores part of the wear, at a real energy cost.
+    if(Math.max(a.hunger,a.thirst,a.fatigue)>=55)continue;
+    tool.condition=Math.min(.85,tool.condition+.18);
+    tool.repairs=planNumber(tool.repairs)+1;
+    a.fatigue=Math.min(100,a.fatigue+5);
+    rememberEpisode(a,w.tick,'skill','Восстановил составной инструмент');
+    note(id+' · Восстановил составной инструмент');
     return true;
   }
   return false;
@@ -4227,7 +4244,7 @@ function craftOpportunity(w,a,id){
     if(parts.every(Boolean)){
       const tools=Array.isArray(w.craftTools)?w.craftTools:[];
       if(tools.length<40&&!tools.some(t=>t.ids.some(uid=>result.ids.includes(uid)))){
-        w.craftTools=tools.concat({ids:result.ids.slice(),types:parts.map(o=>o.i),creator:id,tick:w.tick,x:a.x,y:a.y,physical:result.composite});
+        w.craftTools=tools.concat({ids:result.ids.slice(),types:parts.map(o=>o.i),creator:id,tick:w.tick,x:a.x,y:a.y,condition:1,repairs:0,physical:result.composite});
       }
     }
   }
@@ -4243,6 +4260,7 @@ function lifeAction(w,a,urgent){
   if(w.town.active&&w.town.active[id].placed===null)return false;
   if(!lifeDestination(w,id)&&townService(w,a,urgent))return false;
   if(lifeWork(w,a,id))return true;
+  if(craftRepair(w,a,id))return true;
   if(craftUse(w,a,id))return true;
   if(craftOpportunity(w,a,id))return true;
   return lifeHaul(w,a,id);

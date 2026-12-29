@@ -5,7 +5,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const source=html.match(/<script>([\s\S]+)<\/script>/)[1];
-function load(storage=new Map(),observe=false,craft=false,population=false){
+function load(storage=new Map(),observe=false,craft=false,population=false,economy=false){
   const nodes=new Map();
   const noop=()=>{};
   const canvas={clearRect:noop,fillText:noop,beginPath:noop,arc:noop,fill:noop,fillRect:noop};
@@ -13,7 +13,7 @@ function load(storage=new Map(),observe=false,craft=false,population=false){
   let seed=0x12345678;const math=Object.create(Math);math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
   const ctx={Math:math,document:{getElementById(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id)},createElement:element},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},setInterval:noop,confirm:()=>true,console};
   if(observe)ctx.document.documentElement={dataset:{start:'garden',mode:'observe'}};
-  ctx.window=ctx;vm.createContext(ctx);if(craft)vm.runInContext(fs.readFileSync(path.join(__dirname,"..","ui","craft.js"),"utf8"),ctx);if(population)vm.runInContext(fs.readFileSync(path.join(__dirname,"..","ui","population.js"),"utf8"),ctx);vm.runInContext(source,ctx);
+  ctx.window=ctx;vm.createContext(ctx);if(craft)vm.runInContext(fs.readFileSync(path.join(__dirname,"..","ui","craft.js"),"utf8"),ctx);if(economy)vm.runInContext(fs.readFileSync(path.join(__dirname,"..","ui","economy.js"),"utf8"),ctx);if(population)vm.runInContext(fs.readFileSync(path.join(__dirname,"..","ui","population.js"),"utf8"),ctx);vm.runInContext(source,ctx);
   return {storage,run:(js)=>vm.runInContext(js,ctx),nodes};
 }
 module.exports={load,test,assert,read:(run,expr)=>JSON.parse(run('JSON.stringify('+expr+')'))}

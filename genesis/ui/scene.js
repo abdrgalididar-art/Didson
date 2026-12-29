@@ -164,7 +164,7 @@
     const dist=o=>Math.hypot(o.x-x,o.y-y);
     if(inquiry&&dist(inquiry)<12){window.openGenesisDialogue(inquiry.id);return}
     const child=(s.life?.population?.members||[]).find(c=>dist(c)<9);
-    if(child){window.alert([child.id+' · поколение '+child.generation,'Родитель: '+child.parent,'Возраст: '+(s.tick-child.born)+' тактов','Здоровье: '+Math.round(child.health),'Голод: '+Math.round(child.hunger),'Жажда: '+Math.round(child.thirst),'Усталость: '+Math.round(child.fatigue),'Цель: '+({food:'Еда',water:'Вода',rest:'Отдых',explore:'Исследование',gather:'Сбор'})[child.goal]].join('\n'));return;}
+    if(child){window.alert([child.id+' · поколение '+child.generation,'Родитель: '+child.parent,'Возраст: '+(s.tick-child.born)+' тактов','Здоровье: '+Math.round(child.health),'Голод: '+Math.round(child.hunger),'Жажда: '+Math.round(child.thirst),'Усталость: '+Math.round(child.fatigue),'Вклад в фонд: '+Object.values(s.life.population.community?.accounts[child.id]||{}).join('/')+' (еда/вода/получено)','Освоенные советы: '+Object.keys(s.life.population.community?.culture[child.id]||{}).join(', '),'Цель: '+({food:'Еда',water:'Вода',rest:'Отдых',explore:'Исследование',gather:'Сбор'})[child.goal]].join('\n'));return;}
     const tool=(Array.isArray(s.craftTools)?s.craftTools:[]).find(t=>dist(t)<10);
     if(tool){
       const p=tool.physical||{};

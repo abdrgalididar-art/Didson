@@ -22,6 +22,7 @@ function restore(old,tick){
   for(const e of (Array.isArray(old?.history)?old.history.slice(0,48):[])){
     if(e&&['birth','death'].includes(e.kind)&&lineage(e.id)&&lineage(e.parent)&&Number.isSafeInteger(e.tick)&&e.tick>=0&&e.tick<=tick)p.history.push({kind:e.kind,id:e.id,parent:e.parent,tick:e.tick,generation:Math.max(1,count(e.generation))});
   }
+  if(root.GenesisEconomy)p.community=root.GenesisEconomy.restore(old?.community,tick,p.members);
   return p;
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -52,6 +53,7 @@ function tick(w){
     c.hunger=clamp(c.hunger+.12,0,100);c.thirst=clamp(c.thirst+.18,0,100);c.fatigue=clamp(c.fatigue+.10,0,100);
     if(Math.max(c.hunger,c.thirst,c.fatigue)>=93)c.health=Math.max(0,c.health-.22);
     else if(Math.max(c.hunger,c.thirst,c.fatigue)<45)c.health=Math.min(100,c.health+.1);
+    if(p.community&&root.GenesisEconomy.action(w,p,c,walk))continue;
     const needs=[['food',c.hunger,v.grove],['water',c.thirst,v.spring],['rest',c.fatigue,v.camp]].sort((a,b)=>b[1]-a[1]);
     const [kind,level,source]=needs[0];
     if(level>=48){
@@ -68,6 +70,7 @@ function tick(w){
   }
   p.members=p.members.filter(c=>{if(c.health>0&&w.tick-c.born<9000)return true;p.deaths++;event(p,'death',c,w.tick);return false});
   birth(w,p,[{id:'A',lastBirth:p.founderBirths.A,x:w.x,y:w.y,hunger:w.hunger,thirst:w.thirst,fatigue:w.fatigue,traits:w.traits},{id:'B',lastBirth:p.founderBirths.B,x:w.peer.x,y:w.peer.y,hunger:w.peer.hunger,thirst:w.peer.thirst,fatigue:w.peer.fatigue,traits:w.peer.traits},...p.members]);
+  if(p.community)root.GenesisEconomy.after(w,p);
 }
 const api={restore,tick,maxPopulation};root.GenesisPopulation=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

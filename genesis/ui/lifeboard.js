@@ -10,7 +10,7 @@ function snapshot(w,status,founders=[]){
   const conditions={full:'Поколения: поселение заполнено',limit:'Предел поколений достигнут',wait:'До следующей возможности рождения: '+status.ticks+' тактов',stock:'Для рождения ждут '+[status.food?'еду':'',status.water?'воду':''].filter(Boolean).join(' и ')+' в тайнике',parent:'Для рождения нужен здоровый взрослый у стоянки',ready:'Условия рождения выполнены: '+status.parent};
   const gen=p.members.length?Math.max(...p.members.map(x=>x.generation)):0;
   const birth=conditions[status.state]+' · поколение '+gen+' · родилось '+p.births;
-  const stock='Фонд: '+e.stock.food.length+' еды / '+e.stock.water.length+' воды · помощь '+e.received;
+  const stock='Фонд: '+e.stock.food.length+' еды / '+e.stock.water.length+' воды · помощь '+e.received+(p.social?' · споров '+p.social.contests+' · соглашений '+p.social.agreements:'');
   const work='Сырьё '+prod.delivered+' · собрано '+prod.made+' · ремонт построек '+c.maintained+(p.invention?' · опытов потомков '+p.invention.completed+' · ошибок '+p.invention.incorrect+' · улучшений '+p.invention.improved:'');
   const kids=p.members.map(x=>x.id+' '+action[x.goal]);
   const tasks=[...founders.map(x=>x.id+' '+x.task),...kids].join(' · ');

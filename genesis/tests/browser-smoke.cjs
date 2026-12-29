@@ -63,6 +63,7 @@ function verify(version){
       check(d.querySelectorAll('.colonyItem').length===5,'All colony cards');
       check(find('#inspectSheet').textContent.includes('Личность:')&&find('#inspectSheet').textContent.includes('Память:'),'Descendant mind visible');
       check(find('#inspectSheet').textContent.includes('Свои опыты:'),'Descendant experiments visible');
+      check(find('#inspectSheet').textContent.includes('Отношения:'),'Descendant relationships visible');
       click('#close');
       const canvas=find('#world'),rect=canvas.getBoundingClientRect();
       canvas.dispatchEvent(new w.MouseEvent('click',{bubbles:true,clientX:rect.left+rect.width*150/360,clientY:rect.top+rect.height*120/280}));

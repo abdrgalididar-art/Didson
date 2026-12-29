@@ -26,6 +26,7 @@ function restore(old,tick){
   if(root.GenesisCivilization)p.civic=root.GenesisCivilization.restore(old?.civic,tick,p.members);
   if(root.GenesisEconomy)p.community=root.GenesisEconomy.restore(old?.community,tick,p.members,p.civic?.buildings.some(b=>b.kind==='store')?6:4);
   if(root.GenesisInvention)p.invention=root.GenesisInvention.restore(old?.invention,tick,p.members);
+  if(root.GenesisSociety)p.social=root.GenesisSociety.restore(old?.social,tick,p.members);
   return p;
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -96,6 +97,7 @@ function tick(w){
   if(p.community)root.GenesisEconomy.after(w,p);
   if(p.civic)root.GenesisCivilization.tick(w,p);
   if(p.invention)root.GenesisInvention.after(w,p);
+  if(p.social)root.GenesisSociety.after(w,p);
 }
 const api={restore,tick,maxPopulation,birthStatus};root.GenesisPopulation=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

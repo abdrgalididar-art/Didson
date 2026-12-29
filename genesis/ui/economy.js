@@ -26,6 +26,7 @@ function record(e,kind,actor,resource,tick,source=null){
 }
 function take(w,p,c,kind){
   const e=p.community, stock=e.stock[kind];if(!stock.length)return false;
+  if(root.GenesisSociety&&p.social&&!root.GenesisSociety.canWithdraw(w,p,c,kind))return false;
   const donor=stock.shift();c[kind==='food'?'hunger':'thirst']=Math.max(0,c[kind==='food'?'hunger':'thirst']-55);c[kind]++;
   if(donor!==c.id){account(e,c.id).received++;e.received++;record(e,'take',c.id,kind,w.tick,donor)}
   else record(e,'take',c.id,kind,w.tick,donor);
@@ -51,7 +52,7 @@ function action(w,p,c,walk){
   if(!j){
     if(w.tick-c.born<360||max>=36||(w.tick+c.born)%24!==0)return false;
     const options=kinds.filter(k=>e.stock[k].length<capacity(p)&&(k==='food'?v.grove:v.spring).supply>1);
-    options.sort((a,b)=>e.stock[a].length-e.stock[b].length+((e.culture[c.id]?.[b]?1:0)-(e.culture[c.id]?.[a]?1:0)));
+    options.sort((a,b)=>e.stock[a].length-e.stock[b].length+((e.culture[c.id]?.[b]?1:0)-(e.culture[c.id]?.[a]?1:0))+(root.GenesisSociety&&p.social?root.GenesisSociety.priority(w,p,c,b)-root.GenesisSociety.priority(w,p,c,a):0));
     if(!options.length)return false;
     j=e.jobs[c.id]={kind:options[0],phase:'get'};
   }

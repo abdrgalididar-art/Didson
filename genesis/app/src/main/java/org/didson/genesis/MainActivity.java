@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
             Intent i = new Intent(action == EXPORT ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
             i.setType(action == EXPORT ? "application/json" : "*/*");
-            if (action == EXPORT) i.putExtra(Intent.EXTRA_TITLE, "genesis-world-3.0.json");
+            if (action == EXPORT) i.putExtra(Intent.EXTRA_TITLE, "genesis-world-4.0.json");
             try { startActivityForResult(i, action); }
             catch (RuntimeException e) { status("Не удалось открыть выбор файла", false); }
         });

@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 3.0</title>
+<title>EGO Genesis 4.0</title>
 <link rel="stylesheet" href="ui/theme.css">
+<script defer src="ui/settlement.js"></script>
 <script defer src="ui/scene.js"></script>
 <script defer src="ui/dialogue.js"></script>
 <script defer src="ui/mind.js"></script>
@@ -13,7 +14,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">3.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">4.0</small></div>
   <button class="status subtle" id="openData" aria-label="Модель и сохранения"><i class="dot"></i><span id="modelFlag">Локально</span><i data-icon="tune"></i></button>
 </div></header>
 <main>
@@ -31,6 +32,11 @@
         <button id="single" aria-label="Один такт" hidden><i data-icon="step"></i></button>
         <button class="primary" id="addObject"><i data-icon="plus"></i>Предмет</button>
       </div>
+      <button id="openTown">
+        <canvas id="townBadge" width="216" height="144" aria-hidden="true"></canvas>
+        <span><b id="townSummary">Поселение</b><small id="townSubtitle"></small></span>
+        <i data-icon="chevron"></i>
+      </button>
     </div>
     <div class="overview">
       <button id="openChat" class="contactLine" hidden>
@@ -49,6 +55,51 @@
     </div>
   </div>
   <div id="legacyStats" hidden><div id="stats"></div><div id="second"></div></div>
+</section>
+<section id="settlement" data-view="town" class="view" hidden>
+  <div class="line townHead">
+    <button id="townBack" class="minor" aria-label="Вернуться на карту">‹ Мир</button>
+    <h1>Поселение</h1>
+    <button id="townClock" class="round" aria-label="Пауза"></button>
+  </div>
+  <div class="townGrid">
+    <div>
+      <div class="line townDay"><span id="townDay"></span><span id="townCount"></span></div>
+      <div class="townMap"><canvas id="townMap" width="1080" height="840" role="img" aria-label="Выбери на карте место для постройки"></canvas></div>
+      <div class="line townHint"><span class="muted" id="placeHint"></span><button id="smartPlace" class="minor">Подобрать</button></div>
+    </div>
+    <div>
+      <div class="blueprints" role="group" aria-label="Постройки">
+        <button data-build="well"><canvas width="144" height="124"></canvas>Колодец<small id="badgeWell"></small></button>
+        <button data-build="garden"><canvas width="144" height="124"></canvas>Сад<small id="badgeGarden"></small></button>
+        <button data-build="hearth"><canvas width="144" height="124"></canvas>Очаг<small id="badgeHearth"></small></button>
+      </div>
+      <article id="townCard" class="block">
+        <div class="line"><h2 id="townTitle"></h2><small id="townStatus"></small></div>
+        <p class="muted" id="townInfo"></p>
+        <div id="townMeter" hidden><i></i></div>
+        <div id="townJobs" hidden>
+          <div class="row"><span class="avatar a">A</span><span id="townA"></span></div>
+          <div class="row"><span class="avatar b">B</span><span id="townB"></span></div>
+        </div>
+        <div id="townStats" class="metricstrip" hidden></div>
+        <p id="townProblem" role="status" hidden></p>
+        <button id="buildTown" class="full primary">Строить вместе</button>
+        <button id="townSupply" class="full" hidden></button>
+        <button id="followTown" class="full primary" hidden>Наблюдать на карте</button>
+        <button id="cancelTown" class="minor danger" hidden>Отменить стройку</button>
+      </article>
+      <label class="toggle block" id="townSwitch"><span>Строить самостоятельно<small>Существа выбирают следующее место и проект сами</small></span><input type="checkbox" id="townAuto"></label>
+    </div>
+  </div>
+  <div class="line titlebar"><h2>Жизнь поселения</h2><small id="townVisits"></small></div>
+  <div id="townHistory" class="block"></div>
+  <details class="block townHelp"><summary>Как работают постройки</summary>
+    <p>В «Разум» → «Диалог» можно написать «Построй колодец», «Разбей сад» или «Разожги очаг». Существа подберут место сами.</p>
+    <p>Каждый приносит на площадку свой материал. Образцы берутся рядом с предметами, сами предметы остаются в мире. Помощь, поиск по твоей просьбе и срочные нужды могут отложить стройку.</p>
+    <p>Если материал исчез, его можно добавить на карту. Через четыре игровых дня незавершённая стройка прекращается. При потере доверия A и B также могут отказаться от проекта.</p>
+    <p>Колодец и сад хранят по две порции. Запасы восстанавливаются со временем даже при отключённом пополнении обычных предметов. У очага можно отдыхать без запаса. Польза учитывается только после посещения.</p>
+  </details>
 </section>
 <section id="talk" class="view" data-view="talk" hidden>
   <h1>Язык</h1>
@@ -152,6 +203,7 @@
         <button data-prompt="Что ты помнишь?">Память</button>
         <button data-prompt="Кому ты доверяешь?">Доверие</button>
         <button data-prompt="Какие слова ты знаешь?">Слова</button>
+        <button data-prompt="Что вы строите?">Поселение</button>
       </div>
       <details id="chatNotes">
         <summary id="noteCount">Память диалога</summary>
@@ -243,7 +295,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 3.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 4.0 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -276,6 +328,7 @@
       <p>Нажмите на A или B, чтобы увидеть текущую цель и следующий замысел. В разделе «Разум» можно задать вопрос или сравнить два возможных решения на копиях одного мира.</p>
       <p>Высокие значения голода, жажды и усталости означают, что скоро понадобится помощь. Когда запасы возобновляются, еда и вода появляются сами, пока на карте есть место.</p>
       <p>Коснись вопроса под картой. Дай предмету имя и попроси существо его найти. Свободная беседа доступна с локальной моделью в «Разум» → «Диалог» → «GGUF».</p>
+      <p>В «Поселении» можно выбрать место для колодца, сада и очага. В новом мире с предметами A и B также предлагают стройку сами. Для перенесённого мира включи эту возможность в «Поселении».</p>
       <p>Один день длится 120 тактов. В обычном темпе это минута. На паузе можно двигаться по одному такту.</p>
       <p>В разделе «Язык» → «Взаимопомощь» выберите, кто попросит принести еду или воду. При передаче запас исчезнет с карты, а в истории появится изменение голода или жажды.</p>
       <p>На вкладке «Язык» дайте имя предмету, затем попросите найти его. Два слова через пробел задают порядок посещения.</p>
@@ -2239,11 +2292,19 @@ function conversationCommand(w,id,text){
   if(!validActor(id))return false;
   const c=w.dialogue[id],q=cleanLine(text),lower=q.toLowerCase().replace(/ё/g,'е');
   if(!q)return false;
+  const offer=/^(?:построй(?:те|им)?|давай(?:те)? построим|разожги|разбей) (колодец|очаг|сад)[.!]?$/i.exec(lower);
+  if(offer){
+    const kind=({колодец:'well',сад:'garden',очаг:'hearth'})[offer[1]];
+    const reason=townCheck(w,kind);
+    const answer=reason||(startTown(w,kind,townSpot(w))?'Договорились. '+townAnswer(w,id):'Сейчас нет свободного места. Загляни в «Поселение».');
+    return appendTurn(w,id,q,answer);
+  }
   const naming=/^это\s+[«"]?([а-яёәғқңөұүһіa-z]{1,16})[»"]?[.!]?$/i.exec(q);
   if(c.pending&&naming){
     const message=answerQuestion(w,id,c.pending.i,naming[1]);
     return message?appendTurn(w,id,q,message,'lesson'):true;
   }
+  if(/поселени|что (вы |ты )?(построили|строите|строишь|построил)|твой вклад|наш дом/.test(lower)&&!/^(запомни|напомни|найди|это)/.test(lower))return appendTurn(w,id,q,townAnswer(w,id));
   const store=/^запомни(?:[ ,:]+|$)/i.exec(q);
   if(store){
     const value=q.slice(store[0].length).trim();
@@ -2283,6 +2344,7 @@ function modelEnvelope(w,id,text){
     мотив:cleanLine(voice.why,106),далее:cleanLine(voice.later,84),
     голод:Math.round(a.hunger),жажда:Math.round(a.thirst),усталость:Math.round(a.fatigue),
     сосед:projectAgent(w,otherPerson(id)).name,доверие:Math.round(a.trust)};
+  if(w.town.active||w.town.sites.length)facts.поселение=cleanLine(townAnswer(w,id),125);
   const traits=identityModel(a);
   const data={мир:facts,интересы:traits.likes.slice(0,2),событие:cleanLine(a.memory.events[0]?.text,86),
     поиск:cleanLine(receiptText(c.receipt),70),слова:c.lessons.slice(0,3).map(l=>[l.word,types[l.i][0]]),
@@ -2514,6 +2576,7 @@ function intentDuration(ticks){
 function intentHeading(w,id){
   const a=projectAgent(w,id),p=a.planning.active,j=w.speech.journey,t=w.aid.active;
   if(t)return t.caller===id?'Иду навстречу '+otherPerson(id):'Помогаю '+t.caller+' · '+types[t.i][0];
+  const job=townJobText(w,id);if(job)return job;
   const need=urgentNeed(a,w.objects);
   if(need)return {food:'Ищу еду',water:'Ищу воду',rest:'Ищу место для отдыха'}[need];
   if(j?.to===id)return 'По просьбе ищу '+types[j.path[j.step]][0].toLowerCase();
@@ -2528,6 +2591,7 @@ function intentVoice(w,id){
   let why,question,later;
   if(t)why=t.caller===id?'Мне нужна помощь. Жду, когда '+otherPerson(id)+' принесёт предмет.':
     'У '+t.caller+' есть просьба. '+(t.word?'Мы оба понимаем слово «'+t.word+'».':'Я вижу жест и сам предмет.');
+  else if(townJobText(w,id))why=townJob(w,id,need).stage==='visit'?'Мне пригодится то, что мы сделали вместе. '+townAnswer(w,id):townAnswer(w,id);
   else if(need)why='Сейчас важнее '+aspirationNeedNames[need]+'.'+(p?' Возвращусь к цели «'+planLabel(p)+'», когда смогу.':'');
   else if(j?.to===id)why='Мне назвали '+j.words.map(x=>'«'+x+'»').join(' и ')+'. Сейчас ищу предмет '+(j.step+1)+' из '+j.words.length+'.';
   else if(p?.phase==='waiting')why='Пока приходится ждать. '+p.reason+'.';
@@ -2574,6 +2638,7 @@ function voiceAnswer(w,id,question){
   const q=cleanMemoryText(question).toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-яәғқңөұүһі0-9 ]/g,' ').replace(/\s+/g,' ').trim();
   const voice=intentVoice(w,id);
   if(!q)return '';
+  if(/поселени|постро|стройк|строим|строит|строишь|строю|строят|строительств|мой вклад|твой вклад|колодец|колодц|очаг|наш дом|наш сад/.test(q))return townAnswer(w,id);
   if(/другой вариант|иначе|альтернатив|сомнева|если бы/.test(q))return voice.question;
   if(/что дальше|потом|следующ|замысел|намерен|планиру|будущ|после этого/.test(q))return voice.later;
   if(/почему|зачем|причин|выбрал/.test(q))return voice.title+'. '+voice.why;
@@ -2894,7 +2959,7 @@ function experiment(){
   s.values[r.a]=(s.values[r.a]||0)+r.reward*.3;s.values[r.b]=(s.values[r.b]||0)+r.reward*.3;
   recordWorldview(s,'skill',s.tick,r.name);rememberEpisode(s,s.tick,'skill',r.name);note('Новый навык: '+r.name+' — '+r.effect);return true;
 }
-function rememberEpisode(a,tick,kind,text){a.episodes.unshift({tick,kind,text});a.episodes=a.episodes.slice(0,60);recordPermanentEvent(a,tick,kind,text)}function recall(a){const need=a.thirst>=a.hunger&&a.thirst>=a.fatigue?'water':a.hunger>=a.fatigue?'food':'rest';return a.episodes.map((e,i)=>({e,score:(e.kind===need?100:0)+(e.kind==='skill'?30:0)-i})).sort((a,b)=>b.score-a.score).slice(0,4).map(x=>x.e.text)}function agentStep(other,world=s.peer?s:other){for(const [k,v] of [['hunger',.35],['thirst',.5],['fatigue',.25],['curiosity',.4]])s[k]=Math.min(100,s[k]+v);emotionalTick(s);const urgent=urgentNeed(s,s.objects),norm=normDirective(world,s,urgent);if(!norm?.target&&(aidAction(world,s)||spokenAction(world,s,urgent))){aspirationUrgency(s,null,s.tick);expireSuggestion(s,s.tick);target=null;return}if(!norm?.target&&projectAction(world,s,other,urgent)){aspirationUrgency(s,null,s.tick);expireSuggestion(s,s.tick);target=null;return}updatePlanner(s,other,urgent);if(!norm?.target&&!urgent&&directPlanAction(s,other)){target=null;return}const focus=!urgent&&!s.planning.active?safetyFocus(s,s.objects):null;if(focus&&target&&types[target.i][2]!==focus)target=null;if(!norm?.target&&!urgent&&!s.planning.active&&!focus&&other&&socialMove(s,other)){target=null;return}const ordinaryPlan=!urgent?plannedTarget(s):null;const planned=norm?.target||(ordinaryPlan===norm?.avoid?null:ordinaryPlan);const hold=!urgent&&!planned&&(!!s.planning.active||!!s.planning.neural.suggestion);const score=o=>{if(o===norm?.avoid)return -1000;let k=types[o.i][2],n=s.experience[o.i]||0;if(urgent)return k===urgent?1000-Math.hypot(o.x-s.x,o.y-s.y): -1000;if((hold&&k==='explore')||(s.cooldowns[o.i]||0)>s.tick)return -1000;return (k==='food'?s.hunger:k==='water'?s.thirst:k==='rest'?s.fatigue:s.curiosity*s.traits.curiosity/(1+n*.3)+(s.values[o.i]||0)*s.traits.caution)-Math.hypot(o.x-s.x,o.y-s.y)*.08+learnedBonus(s,o.i)+(k==='explore'?memoryBias(s,o.i):0)+(k==='explore'?(s.emotionalMemory[o.i]||0)*(1+s.emotions.fear/100)-s.emotions.fear*.15/s.temperament.risk-s.emotions.frustration*.1:0)+(s.ai?.until>=s.tick&&Math.max(s.hunger,s.thirst,s.fatigue)<70&&s.ai.choice.toLowerCase()===k?25:0)+(k==='food'&&s.heard?.food?.until>=s.tick&&Math.hypot(o.x-s.heard.food.x,o.y-s.heard.food.y)<10?20:0)+(s.heard?.['knowledge:'+o.i]&&!s.experience[o.i]?10:0)+(focus===k?25:0)};if(planned){target=planned}else if(!target||!s.objects.includes(target)||score(target)<8||s.tick%10===0){target=s.objects.slice().sort((a,b)=>score(b)-score(a))[0];if(target&&score(target)<8)target=null}if(target){let dx=target.x-s.x,dy=target.y-s.y,d=Math.hypot(dx,dy);if(d>6){s.x+=dx/d*5;s.y+=dy/d*5}else{let k=types[target.i][2];const before=s.hunger+s.thirst+s.fatigue;const novelty=!s.experience[target.i];s.experience[target.i]=(s.experience[target.i]||0)+1;if(k==='food'||k==='water'){const beforeHunger=s.hunger;s[k==='food'?'hunger':'thirst']=Math.max(0,s[k==='food'?'hunger':'thirst']-65);s.objects.splice(s.objects.indexOf(target),1);if(k==='food')normFoodConsumed(world,s,target,beforeHunger,s.hunger)}else if(k==='rest')s.fatigue=Math.max(0,s.fatigue-65);else {s.curiosity=Math.max(0,s.curiosity-35);const reward=objectReward(target.i);s.values[target.i]=.7*(s.values[target.i]||0)+.3*reward;s.traits.curiosity=Math.max(.5,Math.min(1.5,s.traits.curiosity+reward*.001));s.traits.caution=Math.max(.5,Math.min(1.5,s.traits.caution-reward*.001));s.cooldowns[target.i]=s.tick+20;observeScience(s,target.i,s.tick);const discoveries={3:'Твёрдость камня',4:'Отражение',5:'Символы',7:'Качение',13:'Холод',19:'Магнетизм'};if(discoveries[target.i]&&!s.discoveries[target.i]){s.discoveries[target.i]=discoveries[target.i];note('Открытие: '+discoveries[target.i])}if(reward<0)note('Неприятный опыт: холод');}const outcome=k==='explore'?objectReward(target.i):before-s.hunger-s.thirst-s.fatigue;learn(s,target.i,outcome+(k==='explore'&&novelty?8:0));rememberObject(s,target.i,outcome,s.tick);if(k==='explore'){recordWorldview(s,outcome<0?'danger':novelty?'novelty':'repeat',s.tick,types[target.i][0]);if(novelty)recordMilestone(s,'discover:'+target.i,s.tick)}else if(outcome>0){recordWorldview(s,'relief',s.tick,types[target.i][0]);if(outcome>=25)recordMilestone(s,k,s.tick)}emotionalExperience(s,target.i,k);rememberEpisode(s,s.tick,k,types[target.i][0]+'; '+(k==='food'?'голод '+Math.round(s.hunger):k==='water'?'жажда '+Math.round(s.thirst):k==='rest'?'усталость '+Math.round(s.fatigue):'исследование'));note((k==='food'?'Съел ':k==='water'?'Выпил ':k==='rest'?'Отдохнул: ':'Исследовал: ')+types[target.i][0]);target=null;if(s.planning.active&&planDone(s,s.planning.active))finishPlan(s,'completed','Подтверждено действием')}}else{s.x=Math.max(15,Math.min(345,s.x+(worldRandom()-.5)*8));s.y=Math.max(15,Math.min(265,s.y+(worldRandom()-.5)*8))} }function communicate(w,p){if(w.tick%24!==0||Math.hypot(w.x-p.x,w.y-p.y)>65)return;const pairs=[[w,p,'A','B'],[p,w,'B','A']];for(const [a,b,from,to] of pairs){if(b.trust< -20)continue;let msg=null;const unknown=Object.keys(a.discoveries).find(k=>!b.discoveries[k]&&!b.heard['knowledge:'+k]);const food=w.objects.find(o=>types[o.i][2]==='food'&&Math.hypot(a.x-o.x,a.y-o.y)<80);if(a.values[13]<0&&!b.heard.cold){b.heard.cold=true;b.values[13]=Math.min(b.values[13]||0,-3);msg='Предупреждение: холод'}else if(unknown!==undefined){b.heard['knowledge:'+unknown]=a.discoveries[unknown];msg='Знание: '+a.discoveries[unknown]}else if(food&&b.hunger>40){b.heard.food={x:food.x,y:food.y,until:w.tick+40};msg='Еда поблизости'}else if(a.trust>=15){msg='Приглашение к контакту';b.trust=Math.min(100,b.trust+1)}if(msg){rememberEpisode(b,w.tick,'social',from+': '+msg);w.signals.unshift({from,to,text:msg,tick:w.tick});w.signals=w.signals.slice(0,30);note(from+' → '+to+': '+msg)}}}function urgentNeed(a,objects){const available=new Set(objects.map(o=>types[o.i][2]));return [['water',a.thirst],['food',a.hunger],['rest',a.fatigue]].filter(([k,v])=>v>=70&&available.has(k)).sort((a,b)=>b[1]-a[1])[0]?.[0]||null}function audit(t){s.audit.unshift('Такт '+s.tick+': '+t);s.audit=s.audit.slice(0,40)}
+function rememberEpisode(a,tick,kind,text){a.episodes.unshift({tick,kind,text});a.episodes=a.episodes.slice(0,60);recordPermanentEvent(a,tick,kind,text)}function recall(a){const need=a.thirst>=a.hunger&&a.thirst>=a.fatigue?'water':a.hunger>=a.fatigue?'food':'rest';return a.episodes.map((e,i)=>({e,score:(e.kind===need?100:0)+(e.kind==='skill'?30:0)-i})).sort((a,b)=>b.score-a.score).slice(0,4).map(x=>x.e.text)}function agentStep(other,world=s.peer?s:other){for(const [k,v] of [['hunger',.35],['thirst',.5],['fatigue',.25],['curiosity',.4]])s[k]=Math.min(100,s[k]+v);emotionalTick(s);const urgent=urgentNeed(s,s.objects),norm=normDirective(world,s,urgent);if(!norm?.target&&(aidAction(world,s)||spokenAction(world,s,urgent))){aspirationUrgency(s,null,s.tick);expireSuggestion(s,s.tick);target=null;return}if(!norm?.target&&townAction(world,s,urgent)){aspirationUrgency(s,urgent,s.tick);expireSuggestion(s,s.tick);target=null;return}if(!norm?.target&&projectAction(world,s,other,urgent)){aspirationUrgency(s,null,s.tick);expireSuggestion(s,s.tick);target=null;return}updatePlanner(s,other,urgent);if(!norm?.target&&!urgent&&directPlanAction(s,other)){target=null;return}const focus=!urgent&&!s.planning.active?safetyFocus(s,s.objects):null;if(focus&&target&&types[target.i][2]!==focus)target=null;if(!norm?.target&&!urgent&&!s.planning.active&&!focus&&other&&socialMove(s,other)){target=null;return}const ordinaryPlan=!urgent?plannedTarget(s):null;const planned=norm?.target||(ordinaryPlan===norm?.avoid?null:ordinaryPlan);const hold=!urgent&&!planned&&(!!s.planning.active||!!s.planning.neural.suggestion);const score=o=>{if(o===norm?.avoid)return -1000;let k=types[o.i][2],n=s.experience[o.i]||0;if(urgent)return k===urgent?1000-Math.hypot(o.x-s.x,o.y-s.y): -1000;if((hold&&k==='explore')||(s.cooldowns[o.i]||0)>s.tick)return -1000;return (k==='food'?s.hunger:k==='water'?s.thirst:k==='rest'?s.fatigue:s.curiosity*s.traits.curiosity/(1+n*.3)+(s.values[o.i]||0)*s.traits.caution)-Math.hypot(o.x-s.x,o.y-s.y)*.08+learnedBonus(s,o.i)+(k==='explore'?memoryBias(s,o.i):0)+(k==='explore'?(s.emotionalMemory[o.i]||0)*(1+s.emotions.fear/100)-s.emotions.fear*.15/s.temperament.risk-s.emotions.frustration*.1:0)+(s.ai?.until>=s.tick&&Math.max(s.hunger,s.thirst,s.fatigue)<70&&s.ai.choice.toLowerCase()===k?25:0)+(k==='food'&&s.heard?.food?.until>=s.tick&&Math.hypot(o.x-s.heard.food.x,o.y-s.heard.food.y)<10?20:0)+(s.heard?.['knowledge:'+o.i]&&!s.experience[o.i]?10:0)+(focus===k?25:0)};if(planned){target=planned}else if(!target||!s.objects.includes(target)||score(target)<8||s.tick%10===0){target=s.objects.slice().sort((a,b)=>score(b)-score(a))[0];if(target&&score(target)<8)target=null}if(target){let dx=target.x-s.x,dy=target.y-s.y,d=Math.hypot(dx,dy);if(d>6){s.x+=dx/d*5;s.y+=dy/d*5}else{let k=types[target.i][2];const before=s.hunger+s.thirst+s.fatigue;const novelty=!s.experience[target.i];s.experience[target.i]=(s.experience[target.i]||0)+1;if(k==='food'||k==='water'){const beforeHunger=s.hunger;s[k==='food'?'hunger':'thirst']=Math.max(0,s[k==='food'?'hunger':'thirst']-65);s.objects.splice(s.objects.indexOf(target),1);if(k==='food')normFoodConsumed(world,s,target,beforeHunger,s.hunger)}else if(k==='rest')s.fatigue=Math.max(0,s.fatigue-65);else {s.curiosity=Math.max(0,s.curiosity-35);const reward=objectReward(target.i);s.values[target.i]=.7*(s.values[target.i]||0)+.3*reward;s.traits.curiosity=Math.max(.5,Math.min(1.5,s.traits.curiosity+reward*.001));s.traits.caution=Math.max(.5,Math.min(1.5,s.traits.caution-reward*.001));s.cooldowns[target.i]=s.tick+20;observeScience(s,target.i,s.tick);const discoveries={3:'Твёрдость камня',4:'Отражение',5:'Символы',7:'Качение',13:'Холод',19:'Магнетизм'};if(discoveries[target.i]&&!s.discoveries[target.i]){s.discoveries[target.i]=discoveries[target.i];note('Открытие: '+discoveries[target.i])}if(reward<0)note('Неприятный опыт: холод');}const outcome=k==='explore'?objectReward(target.i):before-s.hunger-s.thirst-s.fatigue;learn(s,target.i,outcome+(k==='explore'&&novelty?8:0));rememberObject(s,target.i,outcome,s.tick);if(k==='explore'){recordWorldview(s,outcome<0?'danger':novelty?'novelty':'repeat',s.tick,types[target.i][0]);if(novelty)recordMilestone(s,'discover:'+target.i,s.tick)}else if(outcome>0){recordWorldview(s,'relief',s.tick,types[target.i][0]);if(outcome>=25)recordMilestone(s,k,s.tick)}emotionalExperience(s,target.i,k);rememberEpisode(s,s.tick,k,types[target.i][0]+'; '+(k==='food'?'голод '+Math.round(s.hunger):k==='water'?'жажда '+Math.round(s.thirst):k==='rest'?'усталость '+Math.round(s.fatigue):'исследование'));note((k==='food'?'Съел ':k==='water'?'Выпил ':k==='rest'?'Отдохнул: ':'Исследовал: ')+types[target.i][0]);target=null;if(s.planning.active&&planDone(s,s.planning.active))finishPlan(s,'completed','Подтверждено действием')}}else{s.x=Math.max(15,Math.min(345,s.x+(worldRandom()-.5)*8));s.y=Math.max(15,Math.min(265,s.y+(worldRandom()-.5)*8))} }function communicate(w,p){if(w.tick%24!==0||Math.hypot(w.x-p.x,w.y-p.y)>65)return;const pairs=[[w,p,'A','B'],[p,w,'B','A']];for(const [a,b,from,to] of pairs){if(b.trust< -20)continue;let msg=null;const unknown=Object.keys(a.discoveries).find(k=>!b.discoveries[k]&&!b.heard['knowledge:'+k]);const food=w.objects.find(o=>types[o.i][2]==='food'&&Math.hypot(a.x-o.x,a.y-o.y)<80);if(a.values[13]<0&&!b.heard.cold){b.heard.cold=true;b.values[13]=Math.min(b.values[13]||0,-3);msg='Предупреждение: холод'}else if(unknown!==undefined){b.heard['knowledge:'+unknown]=a.discoveries[unknown];msg='Знание: '+a.discoveries[unknown]}else if(food&&b.hunger>40){b.heard.food={x:food.x,y:food.y,until:w.tick+40};msg='Еда поблизости'}else if(a.trust>=15){msg='Приглашение к контакту';b.trust=Math.min(100,b.trust+1)}if(msg){rememberEpisode(b,w.tick,'social',from+': '+msg);w.signals.unshift({from,to,text:msg,tick:w.tick});w.signals=w.signals.slice(0,30);note(from+' → '+to+': '+msg)}}}function urgentNeed(a,objects){const available=new Set(objects.map(o=>types[o.i][2]));return [['water',a.thirst],['food',a.hunger],['rest',a.fatigue]].filter(([k,v])=>v>=70&&available.has(k)).sort((a,b)=>b[1]-a[1])[0]?.[0]||null}function audit(t){s.audit.unshift('Такт '+s.tick+': '+t);s.audit=s.audit.slice(0,40)}
 function takePending(id,mode){
   if(!aiPending||aiPending.id!==id||aiPending.mode!==mode)return null;
   const pending=aiPending;aiPending=null;
@@ -2969,7 +3034,7 @@ function step(force=false){if(paused&&!force)return;const world=s;world.tick++;
   for(const a of [world,world.peer]){
     if(a.intent?.next&&world.tick-a.intent.next.issued>intentLimits.validFor)settleIntention(a,'expired');
   }
-  refillHabitat(world);normBeforeStep(world);aidBeforeStep(world);agentStep(world.peer,world);const firstTarget=target;const p=world.peer;p.objects=world.objects;p.log=world.log;p.tick=world.tick;s=p;target=peerTarget;try{agentStep(world,world);peerTarget=target;world.log=p.log}finally{delete p.objects;delete p.log;delete p.tick;s=world;target=firstTarget}for(const a of [world,p]){const near=Math.hypot(world.x-p.x,world.y-p.y)<65;affect(a,'loneliness',near?-.6:.25);if(!near)affect(a,'attachment',-.015)}if(world.tick-world.socialAt>=20&&Math.hypot(world.x-p.x,world.y-p.y)<35){world.socialAt=world.tick;const scarce=world.objects.filter(o=>types[o.i][2]==='food').length<2&&world.hunger>65&&p.hunger>65;const delta=scarce?-5:3;for(const a of [world,p]){relationshipEvent(a,world.tick,scarce?'conflict':'contact');if(scarce)a.relationship.conflicts++}for(const a of [world,p]){affect(a,'attachment',scarce?-3:4);adapt(a,'sociability',scarce?-.008:.004);affect(a,scarce?'frustration':'pleasure',5)}world.trust=Math.max(-100,Math.min(100,world.trust+delta));p.trust=Math.max(-100,Math.min(100,p.trust+delta));note(scarce?'A и B: напряжение из-за нехватки еды':'A и B: спокойный социальный контакт')}aidAfterStep(world);offerHelp(world,world,p,'A','B');offerHelp(world,p,world,'B','A');communicate(world,p);scienceCommunicate(world,p);projectTick(world);normAfterStep(world);speechTick(world);questionTick(world);recordDay(world);requestAI();draw(true)}
+  refillHabitat(world);normBeforeStep(world);aidBeforeStep(world);townBefore(world);agentStep(world.peer,world);const firstTarget=target;const p=world.peer;p.objects=world.objects;p.log=world.log;p.tick=world.tick;s=p;target=peerTarget;try{agentStep(world,world);peerTarget=target;world.log=p.log}finally{delete p.objects;delete p.log;delete p.tick;s=world;target=firstTarget}for(const a of [world,p]){const near=Math.hypot(world.x-p.x,world.y-p.y)<65;affect(a,'loneliness',near?-.6:.25);if(!near)affect(a,'attachment',-.015)}if(world.tick-world.socialAt>=20&&Math.hypot(world.x-p.x,world.y-p.y)<35){world.socialAt=world.tick;const scarce=world.objects.filter(o=>types[o.i][2]==='food').length<2&&world.hunger>65&&p.hunger>65;const delta=scarce?-5:3;for(const a of [world,p]){relationshipEvent(a,world.tick,scarce?'conflict':'contact');if(scarce)a.relationship.conflicts++}for(const a of [world,p]){affect(a,'attachment',scarce?-3:4);adapt(a,'sociability',scarce?-.008:.004);affect(a,scarce?'frustration':'pleasure',5)}world.trust=Math.max(-100,Math.min(100,world.trust+delta));p.trust=Math.max(-100,Math.min(100,p.trust+delta));note(scarce?'A и B: напряжение из-за нехватки еды':'A и B: спокойный социальный контакт')}townAfter(world);aidAfterStep(world);offerHelp(world,world,p,'A','B');offerHelp(world,p,world,'B','A');communicate(world,p);scienceCommunicate(world,p);projectTick(world);normAfterStep(world);speechTick(world);questionTick(world);recordDay(world);requestAI();draw(true)}
 function validAgent(a){const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);return obj(a)&&['x','y','hunger','thirst','fatigue','curiosity','trust','completedGoals'].every(k=>Number.isFinite(a[k]))&&a.x>=0&&a.x<=360&&a.y>=0&&a.y<=280&&['hunger','thirst','fatigue','curiosity'].every(k=>a[k]>=0&&a[k]<=100)&&['experience','values','discoveries','cooldowns','skills','heard','traits'].every(k=>obj(a[k]))&&Number.isFinite(a.traits.curiosity)&&Number.isFinite(a.traits.caution)&&Array.isArray(a.episodes)&&a.episodes.length<=60&&a.episodes.every(e=>obj(e)&&typeof e.text==='string'&&typeof e.kind==='string'&&Number.isFinite(e.tick))&&(!a.goal||(obj(a.goal)&&typeof a.goal.name==='string'&&Number.isInteger(a.goal.a)&&Number.isInteger(a.goal.b)))&&(!a.ai||(obj(a.ai)&&['FOOD','WATER','REST','EXPLORE'].includes(a.ai.choice)&&Number.isFinite(a.ai.until)))}
 // The UI creates a populated habitat only on first launch or explicit reset.
 // Upgrading keeps the map and its object positions intact.
@@ -2981,9 +3046,273 @@ function personName(raw,role){
   const text=typeof raw==='string'?raw.replace(/[^a-zа-яёәғқңөұүһі0-9 -]/gi,'').trim().slice(0,16):'';
   return text||role;
 }
+// A settlement is part of the saved world. A build needs two separate journeys.
+// The sources provide samples. They remain available for lessons and experiments.
+const townKinds=['well','garden','hearth'],townDeadline=480,townHistory=36;
+const townPlans={
+  well:{label:'Колодец',need:'thirst',word:'Жажда',resource:'water',effect:60,interval:72,
+    benefit:'Вода рядом с домом',purpose:'Соберём камни для стенок и песок для фильтра.',
+    roles:[{title:'Камни',from:[3]},{title:'Песок',from:[18]}]},
+  garden:{label:'Сад',need:'hunger',word:'Голод',resource:'food',effect:55,interval:108,
+    benefit:'Плоды для обоих',purpose:'Соберём пыльцу с цветка и семена из яблока, груши или кокоса.',
+    roles:[{title:'Пыльца',from:[6]},{title:'Семена',from:[0,20,22]}]},
+  hearth:{label:'Очаг',need:'fatigue',word:'Усталость',resource:'rest',effect:50,interval:0,
+    benefit:'Место для отдыха',purpose:'Выложим круг из камней и зажжём огонь от фонаря.',
+    roles:[{title:'Камни',from:[3]},{title:'Огонь',from:[12]}]}
+};
+const townRange=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const townPoint=p=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=25&&p.x<=335&&p.y>=31&&p.y<=253;
+const townSites=w=>w.town.active?[...w.town.sites,w.town.active]:w.town.sites;
+const townSpotOK=(w,p)=>!!townPoint(p)&&townSites(w).every(o=>townRange(o,p)>=50)&&w.objects.every(o=>townRange(o,p)>=31);
+const townPlaced=p=>projectPeople.filter(id=>p[id].placed!==null).length;
+const townProgress=p=>projectPeople.reduce((sum,id)=>sum+(p[id].taken?1:0)+(p[id].placed!==null?1:0),0);
+function townSpot(w){
+  let best=null,score=-Infinity;
+  const occupied=townSites(w);
+  for(let y=36;y<=252;y+=12)for(let x=30;x<=330;x+=12){
+    const p={x,y};
+    if(occupied.some(o=>townRange(o,p)<50))continue;
+    const gap=Math.min(52,...w.objects.map(o=>townRange(o,p)));
+    if(gap<31)continue;
+    const crowd=Math.max(0,43-Math.min(townRange(w,p),townRange(w.peer,p)));
+    const value=gap-.095*(townRange(w,p)+townRange(w.peer,p))-.09*townRange(p,{x:180,y:140})-crowd*1.8;
+    if(value>score){best=p;score=value}
+  }
+  return best;
+}
+function townSource(w,a,role){
+  let nearest=null,dist=Infinity;
+  for(const o of w.objects){
+    if(!role.from.includes(o.i)||o===aidResource(w))continue;
+    const d=townRange(o,a);if(d<dist){dist=d;nearest=o}
+  }
+  return nearest;
+}
+function townEvent(w,type,p,actor='',before=0,after=0){
+  w.town.events.unshift({type,kind:p.kind,tick:w.tick,actor,before,after});
+  w.town.events.length=Math.min(townHistory,w.town.events.length);
+}
+function townDescription(e){
+  const d=townPlans[e.kind],who=e.actor;
+  if(e.type==='opened')return 'A и B завершили работу · '+d.label;
+  if(e.type==='start')return (who==='user'?'Твоя идея':who+' предложил')+' · '+d.label;
+  if(e.type==='cancel')return 'Работа отменена · '+d.label;
+  if(e.type==='late')return 'Не успели за четыре дня · '+d.label;
+  if(e.type==='refusal')return 'Сотрудничество прервано · '+d.label;
+  if(e.type==='load')return who+' взял материал · '+d.label;
+  if(e.type==='drop')return who+' доставил материал · '+d.label;
+  return who+' · '+d.label+' · '+d.word.toLowerCase()+' '+Math.round(e.before)+' → '+Math.round(e.after);
+}
+function restoreTownProject(raw,w,done){
+  if(!raw||!townKinds.includes(raw.kind)||!townPoint(raw)||!['A','B','user'].includes(raw.by)||
+     scienceTick(raw.start,w.tick)===null||raw.start<w.town.since||townSites(w).some(o=>o.kind===raw.kind||townRange(o,raw)<50))return null;
+  const end=done?scienceTick(raw.built,w.tick):w.tick;
+  if(end===null||end<raw.start||end-raw.start>townDeadline||(!done&&raw.built!==null))return null;
+  const p={kind:raw.kind,x:raw.x,y:raw.y,by:raw.by,start:raw.start,built:done?end:null};
+  const d=townPlans[p.kind];
+  for(const id of projectPeople){
+    const r=raw[id];
+    if(!r||![0,1].includes(r.role))return null;
+    const job=p[id]={role:r.role,taken:null,placed:null};
+    if(r.taken!==null){
+      const t=r.taken;
+      if(!t||!d.roles[r.role].from.includes(t.i)||scienceTick(t.tick,end)===null||t.tick<p.start||
+         !Number.isFinite(t.x)||!Number.isFinite(t.y)||t.x<0||t.x>360||t.y<0||t.y>280)return null;
+      job.taken={i:t.i,x:t.x,y:t.y,tick:t.tick};
+    }
+    if(r.placed!==null){
+      if(!job.taken||scienceTick(r.placed,end)===null||r.placed<=job.taken.tick||
+        townRange(job.taken,p)>5*(r.placed-job.taken.tick)+22)return null;
+      job.placed=r.placed;
+    }
+  }
+  if(p.A.role===p.B.role||done!==(townPlaced(p)===2))return null;
+  if(done){
+    if(Math.max(p.A.placed,p.B.placed)!==end)return null;
+    p.stock=d.interval?planNumber(raw.stock,2):0;
+    p.next=d.interval&&p.stock<2&&Number.isSafeInteger(raw.next)?intentClip(raw.next,w.tick,w.tick+d.interval):null;
+    if(d.interval&&p.stock<2&&p.next===null)p.next=w.tick+d.interval;
+    p.visits={A:planNumber(raw.visits?.A),B:planNumber(raw.visits?.B)};
+    p.relief=Number.isFinite(raw.relief)?intentClip(raw.relief,0,(p.visits.A+p.visits.B)*d.effect):0;
+  }
+  return p;
+}
+function initTown(w){
+  const old=w.town?.version===1?w.town:{};
+  const v=w.town={version:1,since:scienceTick(old.since,w.tick)??w.tick,auto:old.auto===true,
+    next:Number.isSafeInteger(old.next)?intentClip(old.next,0,w.tick+240):w.tick+120,active:null,sites:[],events:[]};
+  for(const x of Array.isArray(old.sites)?old.sites.slice(0,3):[]){
+    const site=restoreTownProject(x,w,true);
+    if(site)v.sites.push(site);
+  }
+  v.active=restoreTownProject(old.active,w,false);
+  for(const e of Array.isArray(old.events)?old.events.slice(0,townHistory):[]){
+    if(!e||!townKinds.includes(e.kind)||scienceTick(e.tick,w.tick)===null||e.tick<v.since||
+      !['start','opened','load','drop','cancel','refusal','late','visit'].includes(e.type))continue;
+    if(['load','drop','visit'].includes(e.type)&&!validActor(e.actor))continue;
+    if(e.type==='start'&&!validActor(e.actor)&&e.actor!=='user')continue;
+    if(e.type==='visit'||e.type==='opened'){
+      const site=v.sites.find(p=>p.kind===e.kind);
+      if(!site||(e.type==='opened'?site.built!==e.tick:site.built>=e.tick))continue;
+      if(e.type==='visit'&&(!site.visits[e.actor]||!Number.isFinite(e.before)||e.before>100||e.before<=0||
+        e.after!==Math.max(0,e.before-townPlans[e.kind].effect)))continue;
+    }
+    v.events.push({type:e.type,kind:e.kind,tick:e.tick,actor:['user','A','B'].includes(e.actor)?e.actor:'',
+      before:e.type==='visit'?e.before:0,after:e.type==='visit'?e.after:0});
+  }
+}
+function townCheck(w,kind){
+  if(!townKinds.includes(kind))return 'Неизвестная постройка';
+  if(w.town.active)return 'Сначала нужно закончить начатое';
+  if(w.town.sites.some(x=>x.kind===kind))return 'Уже построено';
+  if(Math.min(w.trust,w.peer.trust)<-12)return 'A и B пока не доверяют друг другу';
+  const missing=townPlans[kind].roles.filter(r=>!townSource(w,w,r));
+  return missing.length?'На карте нужен предмет «'+missing.map(r=>r.from.map(i=>types[i][0]).join('» или «')).join('» и «')+'».':'';
+}
+function startTown(w,kind,spot,by='user'){
+  if(!['user','A','B'].includes(by)||townCheck(w,kind)||!townSpotOK(w,spot))return false;
+  const d=townPlans[kind];
+  const distance=(a,role)=>{
+    const o=townSource(w,a,d.roles[role]);return townRange(a,o)+townRange(o,spot);
+  };
+  const first=distance(w,0)+distance(w.peer,1)<=distance(w,1)+distance(w.peer,0)?0:1;
+  const p=w.town.active={kind,x:spot.x,y:spot.y,by,start:w.tick,built:null,
+    A:{role:first,taken:null,placed:null},B:{role:1-first,taken:null,placed:null}};
+  townEvent(w,'start',p,by);
+  note((by==='user'?'По твоему предложению':by+' предлагает')+' · '+d.label);
+  return true;
+}
+function cancelTown(w,reason='cancel'){
+  const v=w.town,p=v.active;
+  if(!p||!['late','refusal','cancel'].includes(reason))return false;
+  townEvent(w,reason,p);v.active=null;v.next=w.tick+240;note(townDescription(v.events[0]));return true;
+}
+function townBefore(w){
+  const v=w.town;
+  for(const p of v.sites){
+    if(p.next!==null&&w.tick>=p.next){
+      p.stock=Math.min(2,p.stock+1);p.next=p.stock<2?w.tick+townPlans[p.kind].interval:null;
+    }
+  }
+  if(v.active){
+    if(w.tick-v.active.start>townDeadline)cancelTown(w,'late');
+    else if(Math.min(w.trust,w.peer.trust)<-12)cancelTown(w,'refusal');
+    return;
+  }
+  if(!v.auto||v.sites.length>=3||w.tick<v.next||w.projects.active||w.aid.active||w.norms.active||w.speech.journey)return;
+  v.next=w.tick+30;
+  let pick=null;
+  for(const kind of townKinds){
+    if(townCheck(w,kind))continue;
+    const d=townPlans[kind],supply=w.objects.filter(o=>types[o.i][2]===d.resource);
+    // Current need, the partner's need and the distance to an alternative determine the proposal.
+    for(const id of projectPeople){
+      const a=projectAgent(w,id),other=projectAgent(w,otherPerson(id));
+      const dist=Math.min(240,...supply.map(o=>townRange(o,a)));
+      const score=a[d.need]+.4*other[d.need]+dist*.1+(supply.length?0:26);
+      if(!pick||score>pick.score)pick={kind,id,score};
+    }
+  }
+  if(pick)startTown(w,pick.kind,townSpot(w),pick.id);
+}
+function townService(w,a,urgent){
+  let choice=null;
+  for(const p of w.town.sites){
+    const d=townPlans[p.kind],value=a[d.need];
+    if((d.interval&&p.stock===0)||value<48||(urgent&&d.resource!==urgent))continue;
+    const dist=townRange(p,a);
+    // Give the last serving to the more depleted neighbour already at the same site.
+    if(d.interval&&p.stock===1&&dist<=11){
+      const other=a===w?w.peer:w,peerId=a===w?'B':'A';
+      const otherUrgent=urgentNeed(other,w.objects);
+      if(townRange(p,other)<=11&&other[d.need]>value+1&&w.speech.journey?.to!==peerId&&
+         (!otherUrgent||otherUrgent===d.resource))continue;
+    }
+    const regular=Math.min(Infinity,...w.objects.filter(o=>types[o.i][2]===d.resource).map(o=>townRange(a,o)));
+    if(urgent&&dist>regular+12)continue;
+    const score=value-Math.max(0,dist-regular)*.12;
+    if(!choice||score>choice.score)choice={point:p,score};
+  }
+  return choice?.point||null;
+}
+function townJob(w,id,urgent=null){
+  const a=projectAgent(w,id);
+  if(w.aid.active||w.speech.journey?.to===id||w.norms.active)return null;
+  const site=townService(w,a,urgent);
+  if(site)return {stage:'visit',point:site,kind:site.kind};
+  const p=w.town.active;
+  if(!p||urgent||p[id].placed!==null||w.projects.active?.agreement||safetyFocus(a,w.objects))return null;
+  if(p[id].taken)return {stage:'drop',point:p,kind:p.kind};
+  const o=townSource(w,a,townPlans[p.kind].roles[p[id].role]);
+  return o?{stage:'load',point:o,kind:p.kind}:null;
+}
+function townAction(w,a,urgent){
+  if(!w?.town||(!w.town.active&&!w.town.sites.length))return false;
+  const id=a===w?'A':'B',job=townJob(w,id,urgent);
+  if(!job)return false;
+  const o=job.point,d=townPlans[job.kind];
+  if(townRange(a,o)>11){moveToPlan(a,o.x,o.y,7);return true}
+  if(job.stage==='visit'){
+    const before=a[d.need];
+    a[d.need]=Math.max(0,before-d.effect);
+    if(d.interval){
+      o.stock--;
+      if(o.next===null)o.next=w.tick+d.interval;
+    }
+    o.visits[id]=Math.min(planLimit,o.visits[id]+1);
+    o.relief+=before-a[d.need];
+    townEvent(w,'visit',o,id,before,a[d.need]);
+    recordWorldview(a,'relief',w.tick,d.label);recordMilestone(a,d.resource,w.tick);
+    rememberEpisode(a,w.tick,d.resource,townDescription(w.town.events[0]));
+    affect(a,'pleasure',6);
+    return true;
+  }
+  const p=w.town.active,r=p[id];
+  if(job.stage==='load'){
+    r.taken={i:o.i,x:o.x,y:o.y,tick:w.tick};townEvent(w,'load',p,id);
+  }else if(w.tick>r.taken.tick){
+    r.placed=w.tick;townEvent(w,'drop',p,id);
+  }
+  return true;
+}
+function townAfter(w){
+  const v=w.town,p=v.active;
+  if(!p||townPlaced(p)!==2)return;
+  const d=townPlans[p.kind];
+  Object.assign(p,{built:w.tick,stock:d.interval?2:0,next:null,visits:{A:0,B:0},relief:0});
+  v.active=null;v.sites.push(p);v.next=w.tick+180;townEvent(w,'opened',p);
+  for(const id of projectPeople){
+    const a=projectAgent(w,id);a.trust=Math.min(100,a.trust+2);
+    rememberEpisode(a,w.tick,'social','Мы вместе завершили работу · '+d.label+'. Мой вклад — '+d.roles[p[id].role].title.toLowerCase());
+    affect(a,'attachment',3);
+  }
+  note(townDescription(v.events[0]));
+}
+function townJobText(w,id){
+  const a=projectAgent(w,id),job=townJob(w,id,urgentNeed(a,w.objects));
+  if(!job)return '';
+  if(job.stage==='visit')return {well:'Иду за водой к колодцу',garden:'Иду за плодами в сад',hearth:'Иду отдохнуть у огня'}[job.kind];
+  const p=w.town.active,r=townPlans[p.kind].roles[p[id].role];
+  return (job.stage==='load'?'Собираю материалы':'Несу на стройку')+' · '+r.title.toLowerCase();
+}
+function townAnswer(w,id){
+  const v=w.town,p=v.active;
+  const built=v.sites.map(x=>townPlans[x.kind].label.toLowerCase()).join(', ');
+  const first=built?'Мы уже построили '+built+'. ':'';
+  if(p){
+    const a=p[id],d=townPlans[p.kind];
+    return first+'Сейчас у нас общий проект «'+d.label+'». Мой вклад — '+d.roles[a.role].title.toLowerCase()+'. '+
+      (a.placed!==null?'Я уже доставил материал. Жду '+otherPerson(id)+'.':a.taken?'Материал у меня. Осталось принести его на место.':'Мне ещё нужно собрать материал.');
+  }
+  if(!built)return 'Мы ещё ничего не построили. Можешь написать «Построй колодец» или выбрать место в «Поселении».';
+  const n=v.sites.reduce((s,p)=>s+p.visits[id],0);
+  const used=v.sites.filter(p=>p.visits[id]).map(p=>townPlans[p.kind].label.toLowerCase()+' — '+p.visits[id]);
+  return first+(n?'Мои посещения — '+used.join(', ')+'.':'Я пока не успел воспользоваться нашими постройками.');
+}
+
 function initHabitat(w){
   const old=w.habitat?.version===1?w.habitat:{};
-  initDialogue(w);
+  initDialogue(w);initTown(w);
   w.habitat={version:1,renew:old.renew===true,autoTalk:old.autoTalk!==false,refills:planNumber(old.refills),days:[]};
   initAid(w);
   for(const who of projectPeople){
@@ -3005,7 +3334,7 @@ function seedHabitat(w){
   w.habitat.renew=true;w.habitat.autoTalk=true;
   w.objects=[[4,60,59],[12,111,43],[0,208,54],[19,289,58],[1,54,120],[3,287,113],[7,99,193],[18,128,234],[2,54,229],[20,231,206],[1,309,221],[5,173,178],[9,155,87],[6,267,155]].map(row=>itemPoint(...row));
   w.x=117;w.y=129;w.peer.x=219;w.peer.y=115;
-  w.dialogue.A.next=0;questionTick(w);
+  w.dialogue.A.next=0;questionTick(w);w.town.auto=true;
   return true;
 }
 function placeObject(w,i,x,y){
@@ -3016,7 +3345,7 @@ function availablePosition(w){
   let best=null,clearance=-1;
   for(let n=0;n<20;n++){
     const x=30+worldRandom()*300,y=32+worldRandom()*216;
-    const distance=Math.min(...[w,w.peer,...w.objects].map(o=>Math.hypot(x-o.x,y-o.y)));
+    const distance=Math.min(...[w,w.peer,...w.objects].map(o=>Math.hypot(x-o.x,y-o.y)),...townSites(w).map(o=>Math.hypot(x-o.x,y-o.y)-14));
     if(distance>clearance){best={x,y};clearance=distance}
   }
   return best;

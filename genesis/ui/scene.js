@@ -84,7 +84,7 @@
   let hit=[],inquiry=null;
   function drawQuestion(w){
     inquiry=null;
-    if(w.speech.journey||w.aid.active)return;
+    if(w.speech.journey||w.aid.active||w.town.active)return;
     const id=projectPeople.filter(k=>w.dialogue[k].pending)
       .sort((a,b)=>w.dialogue[a].pending.tick-w.dialogue[b].pending.tick)[0];
     if(!id)return;
@@ -109,6 +109,7 @@
   }
   window.paintWorld=w=>{
     ctx.setTransform(scale,0,0,scale,0,0);ctx.drawImage(base,0,0,360,280);
+    window.townArt.drawMap(ctx,w);
     const aid=w.aid.active,stock=aidResource(w);
     if(aid&&stock){
       const giver=otherPerson(aid.caller),a=projectAgent(w,giver);
@@ -137,6 +138,7 @@
     const close=Math.hypot(w.x-w.peer.x,w.y-w.peer.y)<29;
     const dx=close?(w.x<=w.peer.x?-13:13):0;
     hit=[pet(w,'A',dx),pet(w,'B',-dx)];
+    window.townArt.parcels(ctx,w,hit);
     drawQuestion(w);
     if(aid&&stock&&aid.phase==='carry'){
       const carrier=hit.find(x=>x.role!==aid.caller);
@@ -150,6 +152,8 @@
     const dist=o=>Math.hypot(o.x-x,o.y-y);
     if(inquiry&&dist(inquiry)<12){window.openGenesisDialogue(inquiry.id);return}
     const pick=hit.concat(s.objects).filter(o=>dist(o)<(o.role?17:15)).sort((a,b)=>dist(a)-dist(b))[0];
-    if(pick)window.inspectGenesis(pick);
+    if(pick){window.inspectGenesis(pick);return}
+    const site=townSites(s).find(o=>dist(o)<23);
+    if(site)window.openTownSite(site.kind);
   });
 })();

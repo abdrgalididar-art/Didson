@@ -277,3 +277,60 @@ details[open] summary{margin-bottom:12px;color:var(--mint)}
  #nameForm .primary{padding:9px}
  #chatSetup{font-size:12px;padding:7px}
 }
+
+/* Settlement and map tools */
+#openTown{display:flex;justify-content:flex-start;width:100%;margin-top:12px;text-align:left;padding:6px 12px 6px 9px;gap:10px;border:1px solid #b6ecda19;border-radius:16px;background:linear-gradient(115deg,#263f38,#18272f 75%)}
+#townBadge{display:block;width:66px;height:44px;flex:none}
+#openTown>span{display:grid;gap:3px;line-height:1.28;font-weight:500}
+#openTown b{font-size:15px;font-weight:600}
+#openTown small{font-size:12px;color:#b8d2c9}
+#settlement{max-width:540px}
+.townHead h1{font-size:23px;margin:0}
+.townHead{margin-bottom:14px}
+#townBack{color:var(--mint);min-height:40px;padding:8px 12px}
+#townClock{background:#193732;color:var(--mint)}
+.townGrid{display:grid;gap:10px;min-width:0}
+.townGrid>*{min-width:0}
+.townDay{color:var(--soft);font-size:13px;margin:0 2px 9px}
+#townCount{color:var(--mint)}
+.townMap{position:relative;overflow:hidden;border-radius:20px;background:#132924}
+#townMap{display:block;width:100%;height:auto;cursor:crosshair;touch-action:manipulation}
+.townHint{min-height:40px;padding:5px 2px 0}
+.townHint span{font-size:12px}
+#smartPlace{flex:none;min-height:34px;background:none;color:var(--mint);padding:5px 0}
+.blueprints{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 10px}
+.blueprints button{display:flex;flex-direction:column;gap:2px;padding:5px 2px 9px;border-radius:17px;background:#15262d;border:1px solid #24383e}
+.blueprints canvas{width:58px;height:50px;display:block}
+.blueprints [aria-pressed=true]{border-color:#82d5b6;background:#18382f;color:#beffeb}
+.blueprints small{font-size:12px}
+#townCard{margin-bottom:10px;background:linear-gradient(145deg,#1a3135,#15252b 80%)}
+#townInfo{margin:7px 0 10px}
+#townMeter{height:6px;border-radius:6px;overflow:hidden;background:#31494d;margin:12px 0}
+#townMeter i{display:block;height:100%;border-radius:inherit;background:var(--mint)}
+#townProblem{color:#ffd7a6;font-size:13px;line-height:1.4}
+#townJobs{margin:8px 0 13px}
+#townJobs .row{font-size:13px;margin:8px 0}
+#townJobs .avatar{flex:none;width:24px;height:24px;font-size:12px}
+#townClock svg{width:20px;height:20px}
+#townStats strong{font-size:clamp(16px,5vw,22px)}
+#townStats{margin:9px 0}
+#cancelTown{display:block;background:none;color:#ffb591;margin:9px auto -4px}
+#townSwitch{display:flex;margin:0;font-weight:500;color:var(--txt);padding:13px 16px}
+#townSwitch small{display:block;margin-top:3px;font-size:12px}
+#townHistory{padding:5px 16px;max-height:310px;overflow:auto}
+.townEntry{display:grid;gap:3px;font-size:14px;padding:11px 0}
+.townEntry+.townEntry{border-top:1px solid var(--hair)}
+.townEntry small{color:#98b4b5;font-size:12px}
+.townHelp summary{cursor:pointer;font-weight:500;color:var(--mint)}
+.townHelp p{font-size:14px;color:#bfd1d2}
+@media(min-width:740px){
+ #settlement{max-width:none}
+ .townGrid{grid-template-columns:1.1fr 1fr;align-items:start;gap:22px}
+}
+@media(max-width:365px){
+ .blueprints button{font-size:13px}
+ .blueprints canvas{width:48px;height:42px}
+ #townCard{padding:13px}
+ #townBadge{width:55px;height:37px}
+ .townHead h1{font-size:21px}
+}

@@ -52,7 +52,7 @@
   function go(dest){
     closeSheet();tab=dest;
     all('[data-view]').forEach(v=>v.hidden=v.dataset.view!==tab);
-    all('[data-tab]').forEach(n=>n.dataset.tab===tab?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current'));
+    all('[data-tab]').forEach(n=>n.dataset.tab===(tab==='town'?'home':tab)?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current'));
     window.scrollTo(0,0);render();
   }
   function sheet(id,title){
@@ -76,6 +76,7 @@
   buttons('tab',go);
   $('openData').onclick=()=>go('data');$('openSpeech').onclick=()=>go('talk');$('openLog').onclick=()=>go('history');
   $('mapInfo').onclick=()=>sheet('info','Как устроен мир');
+  const town=window.makeTownView({el,text,all,buttons,select,metrics,display,go,clock,notify,icon});
   const thoughts=window.makeMindView({el,text,all,buttons,select,metrics,agent,display,who:()=>who,notify,go,clock});
   buttons('profile',id=>{who=id;thoughts.open();go('mind')});
   window.openGenesisDialogue=id=>{if(!validActor(id))return;who=id;thoughts.open('ask');go('mind')};
@@ -147,7 +148,7 @@
   $('aidMap').onclick=()=>{if(paused){paused=false;clock()}go('home')};
   $('cancelAid').onclick=()=>{if(closeAid(s,'cancel')){draw();notify('Просьба отменена')}};
   function home(){
-    thoughts.dialogue.home();
+    thoughts.dialogue.home();town.home();
     featured=(s.peer.intent.now?.started??-1)>(s.intent.now?.started??-1)?'B':'A';
     const a=agent(featured);
     text('voicePreview',a.intent.now?.follow?'План '+display(featured)+' · '+intentLabel(a.intent.now.follow).replaceAll(': ',' · '):'Мысли '+display(featured)+' · '+intentHeading(s,featured));
@@ -156,7 +157,8 @@
       const a=agent(id);text('name'+id,a.name===id?'Существо':a.name);
       const j=s.speech.journey;
       const urgent=[['thirst','Ищет воду'],['hunger','Ищет еду'],['fatigue','Ищет отдых']].find(([k])=>a[k]>=68);
-      text('task'+id,s.aid.active?actionLabel(s.aid.active,id):urgent?urgent[1]:j?.to===id?'Просьба · '+types[j.path[j.step]][0]:planLabel(a.planning.active));
+      const ongoing=townJobText(s,id);
+      text('task'+id,s.aid.active?actionLabel(s.aid.active,id):ongoing||(urgent?urgent[1]:j?.to===id?'Просьба · '+types[j.path[j.step]][0]:planLabel(a.planning.active)));
       meters[id].forEach(f=>f(a));
     }
     const e=s.speech.records[0];
@@ -408,11 +410,11 @@
   };
   function render(){
     $('warning').hidden=!saveProblem;text('warning',saveProblem);
-    ({home,talk,mind,history:journal,data})[tab]();
+    ({home,town:town.render,talk,mind,history:journal,data})[tab]();
   }
   window.onWorldFrame=render;
   window.onWorldChanged=()=>{
-    thoughts.reset();
+    town.reset();thoughts.reset();
     closeSheet();vocabKey=sceneKey=eventsKey='';$('chart').dataset.key='';
     $('phrase').value='';$('lexFilter').value='all';mode='ask';learner=who=caller='A';lastAidError=previousAidKey='';
     clock();lessonHelp();render();

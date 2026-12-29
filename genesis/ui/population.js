@@ -30,6 +30,7 @@ function restore(old,tick){
   if(root.GenesisCulture)p.culture=root.GenesisCulture.restore(old?.culture,tick,p.members);
   if(root.GenesisAdaptation)p.adaptation=root.GenesisAdaptation.restore(old?.adaptation,tick,p.members);
   if(root.GenesisVocations)p.vocations=root.GenesisVocations.restore(old?.vocations,tick,p.members);
+  if(root.GenesisApprentice)p.apprentice=root.GenesisApprentice.restore(old?.apprentice,tick,p.members);
   return p;
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -85,6 +86,7 @@ function tick(w){
     if(p.adaptation&&Math.max(c.hunger,c.thirst,c.fatigue)>=38&&root.GenesisAdaptation.action(w,p,c,walk))continue;
     if(p.culture&&!p.invention?.jobs[c.id]&&root.GenesisCulture.action(w,p,c,walk))continue;
     if(p.invention&&root.GenesisInvention.action(w,p,c,walk))continue;
+    if(p.apprentice&&p.apprentice.profiles[c.id]?.plan&&!v.materialRoutes?.[c.id]&&!v.materials?.jobs[c.id]&&!v.foodSystem?.jobs[c.id]&&root.GenesisApprentice.action(w,p,c,walk))continue;
     if(p.community&&root.GenesisEconomy.action(w,p,c,walk))continue;
     const needs=[['food',c.hunger,v.grove],['water',c.thirst,v.spring],['rest',c.fatigue,v.camp]].sort((a,b)=>b[1]-a[1]);
     const [kind,level,source]=needs[0];
@@ -96,6 +98,7 @@ function tick(w){
       }
     }else{
       if(p.adaptation&&Math.max(c.hunger,c.thirst,c.fatigue)<38&&root.GenesisAdaptation.action(w,p,c,walk))continue;
+      if(p.apprentice&&root.GenesisApprentice.action(w,p,c,walk))continue;
       if(c.mind&&root.GenesisPersonality.action(w,p,c,walk))continue;
       c.goal='explore';
       const i=Math.floor((w.tick+c.born)/75)%3,point=[v.camp,v.grove,v.spring][i];

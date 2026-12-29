@@ -26,7 +26,7 @@ function verify(version){
       check(find('#lifeBoard').getClientRects().length&&find('#lifeBirth').textContent.includes('рождения'),'Live board visible');
       check(find('#lifeBoard').getBoundingClientRect().top<find('#arena').getBoundingClientRect().top,'Life board above map');
       check(find('#lifeStock').textContent.includes('Фонд')&&find('#lifeWork').textContent.includes('Сырьё'),'Real stock and work');
-      check(find('#vocationsDetails').getClientRects().length&&find('#vocationsReport').textContent.includes('Доставка')&&find('#vocationsReport').textContent.includes('Деревья')&&find('#vocationsReport').textContent.includes('Материалы'),'Experience and resource provenance board');
+      check(find('#vocationsDetails').getClientRects().length&&find('#vocationsReport').textContent.includes('Доставка')&&find('#vocationsReport').textContent.includes('Деревья')&&find('#vocationsReport').textContent.includes('Материалы')&&find('#vocationsReport').textContent.includes('Уроки мастеров'),'Experience and resource provenance board');
       check(find('#workshopDetails').getClientRects().length&&find('#workshopDiagnostic').textContent.includes('мастерской'),'Workshop diagnostic visible');
       if(phase===0){
         click('#pause');

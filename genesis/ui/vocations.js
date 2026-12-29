@@ -60,7 +60,9 @@ function record(w,p,id,skill,units=1){
   if(!validTick(tick,tick)||tick<s.evaluated)return false;
   s.practice=Math.min(30,practice(s,tick)+n);s.evaluated=tick;s.last=tick;
   s.experience=Math.min(1000000,s.experience+n);v.tick=tick;
-  updateRole(v,id,profile,tick);return true;
+  updateRole(v,id,profile,tick);
+  const a=agent(w,p,id),nearHearth=skill!=='cooking'||w.town?.sites?.some(h=>h.kind==='hearth'&&Math.hypot(a.x-h.x,a.y-h.y)<=15);
+  if(nearHearth)root.GenesisApprentice?.demonstrate(w,p,id,skill);return true;
 }
 function evidence(w,p,id){
   const founder=id==='A'||id==='B',l=w.life?.labor?.[id]||{},a=p.community?.accounts?.[id]||{},r=p.invention?.books?.[id]||{},f=w.life?.foodSystem?.skills?.[id]||{};
@@ -92,7 +94,7 @@ function score(w,p,id,skill){
   const v=p?.vocations,pr=v?.profiles[id],a=agent(w,p,id);
   if(!pr||!skills.includes(skill)||!a||Math.max(a.hunger||0,a.thirst||0,a.fatigue||0)>=48)return 0;
   // A skilled inhabitant receives a modest preference, never an exclusive job.
-  return cap(practice(pr.skills[skill],w.tick)*.23,0,6);
+  return cap(practice(pr.skills[skill],w.tick)*.23+(root.GenesisApprentice?.score(w,p,id,skill)||0),0,6);
 }
 function profile(p,id,tick=p?.vocations?.tick||0){
   const pr=p?.vocations?.profiles[id];if(!pr)return null;

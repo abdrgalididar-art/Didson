@@ -154,7 +154,7 @@
   $('aidMap').onclick=()=>{if(paused){paused=false;clock()}go('home')};
   $('cancelAid').onclick=()=>{if(closeAid(s,'cancel')){draw();notify('Просьба отменена')}};
   function vocationLabel(role){return ({cooking:'кулинар',gardening:'садовод',crafting:'мастер',research:'исследователь',hauling:'сборщик и переносчик',building:'строитель'})[role]||'ищет своё дело';}
-  function vocationLines(p,id){const v=GenesisVocations.profile(p,id);return v?['Опыт и специализация: '+vocationLabel(v.role),'Практика: '+Object.entries(v.skills).filter(([,x])=>x.experience>0).map(([k,x])=>vocationLabel(k)+' '+x.experience).join(' · ')+' · смен роли '+v.changes]:[];}
+  function vocationLines(p,id){const v=GenesisVocations.profile(p,id);return v?['Опыт и специализация: '+vocationLabel(v.role),'Практика: '+Object.entries(v.skills).filter(([,x])=>x.experience>0).map(([k,x])=>vocationLabel(k)+' '+x.experience).join(' · ')+' · смен роли '+v.changes,...(p.apprentice?['Ученичество: '+Object.entries(GenesisApprentice.profile(p,id)?.skills||{}).filter(([,s])=>s.lessons).map(([k,s])=>vocationLabel(k)+' '+s.lessons+' (мастер '+s.mentor+')').join(' · ')]:[])]:[];}
   function home(){
     thoughts.dialogue.home();town.home();chronicle.home();observer.home();
     const pop=s.life.population;
@@ -169,7 +169,7 @@
     text('lifeTasks',live.tasks);
     const tech=s.life.technology,food=s.life.foodSystem;
     const roles=['A','B',...pop.members.map(c=>c.id)].map(id=>id+' · '+vocationLabel(GenesisVocations.profile(pop,id)?.role));
-    text('vocationsReport',roles.join('\n')+'\nИзобретения: '+(tech?.tools.map(t=>GenesisTechnology.labels[t.kind]+' ('+t.uses+' исп.)').join(', ')||'пока нет')+'\nДеревья: '+(food?.trees.length||0)+' · созревшие: '+(food?.trees.filter(t=>t.ripe).length||0)+' · готовится: '+(food?.pots.length||0)+'\nСобрано яблок в роще '+(food?.stats.sourceFruit||0)+' · воды в роднике '+(food?.stats.sourceWater||0)+' · урожай '+(food?.stats.harvest||0)+' · приготовлено '+(food?.stats.cook||0)+'\nМатериалы: зерно '+(s.life.materials?.harvested||0)+' · мука '+(s.life.materials?.counts.mill||0)+' · детали '+(s.life.materials?.counts.shape||0)+' · обожжено '+(s.life.materials?.counts.fire||0)+'\nДоставка — перенос существующего предмета; нажмите на изделие или предмет, чтобы увидеть материалы и происхождение.');
+    text('vocationsReport',roles.join('\n')+'\nИзобретения: '+(tech?.tools.map(t=>GenesisTechnology.labels[t.kind]+' ('+t.uses+' исп.)').join(', ')||'пока нет')+'\nДеревья: '+(food?.trees.length||0)+' · созревшие: '+(food?.trees.filter(t=>t.ripe).length||0)+' · готовится: '+(food?.pots.length||0)+'\nСобрано яблок в роще '+(food?.stats.sourceFruit||0)+' · воды в роднике '+(food?.stats.sourceWater||0)+' · урожай '+(food?.stats.harvest||0)+' · приготовлено '+(food?.stats.cook||0)+'\nУроки мастеров '+(pop.apprentice?.lessons||0)+' · от родителей '+(pop.apprentice?.family||0)+' · между поколениями '+(pop.apprentice?.generations||0)+'\nМатериалы: зерно '+(s.life.materials?.harvested||0)+' · мука '+(s.life.materials?.counts.mill||0)+' · детали '+(s.life.materials?.counts.shape||0)+' · обожжено '+(s.life.materials?.counts.fire||0)+'\nДоставка — перенос существующего предмета; нажмите на изделие или предмет, чтобы увидеть материалы и происхождение.');
     text('lifeLatest',live.events[0]?.label||'Пока нет событий');
     const workshop=workshopStatus(s);text('workshopHeadline',' · '+workshop.headline);text('workshopDiagnostic',workshop.detail);
     const list=$('lifeEvents'),key=JSON.stringify(live.events);

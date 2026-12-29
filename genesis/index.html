@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 17.0</title>
+<title>EGO Genesis 18.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
@@ -19,6 +19,7 @@
 <script src="ui/provenance.js"></script>
 <script src="ui/food.js"></script>
 <script src="ui/materials.js"></script>
+<script src="ui/apprentice.js"></script>
 <script src="ui/population.js"></script>
 <script src="ui/lifeboard.js"></script>
 <script defer src="ui/settlement.js"></script>
@@ -31,7 +32,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">17.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">18.0</small></div>
   <button class="status subtle" id="openData" aria-label="Модель и сохранения"><i class="dot"></i><span id="modelFlag">Локально</span><i data-icon="tune"></i></button>
 </div></header>
 <main>
@@ -436,7 +437,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 17.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 18.0 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -4697,6 +4698,7 @@ function lifeAfter(w){
   if(v.materials){GenesisMaterials.maintain(v.materials,w.tick,materialActors(w),materialSource(w));for(const [id,r] of Object.entries(v.materialRoutes))if(!techActor(w,id)||w.tick-r.start>480)delete v.materialRoutes[id];}
   if(globalThis.GenesisFood)GenesisFood.after(w);
   if(globalThis.GenesisVocations&&v.population)GenesisVocations.after(w,v.population);
+  if(globalThis.GenesisApprentice&&v.population)GenesisApprentice.after(w,v.population);
   if(globalThis.GenesisProvenance&&w.tick%6===0)GenesisProvenance.sync(w);
   const t=v.active;
   if(t?.stage==='carry'&&!lifeReach(projectAgent(w,t.lead),lifeMatch(w,t.left)))t.stage='seek';

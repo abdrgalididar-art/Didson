@@ -256,7 +256,7 @@ function harvest(w,o,id,tree){
 }
 function transform(w,o,id,from,recipe){
  const v=ledger(w),r=v?.items[o?.provenanceId];if(!v||!r||r.state!=='present'||r.uid!==uid(o.uid)||r.type!==from||!w.objects.includes(o)||!actor(id)||typeof recipe!=='string'||type(o.i)===null||from===o.i)return false;
- const prior=w.life.materials?.events.find(e=>e.event==='transform'&&e.actor===id&&e.tick===w.tick&&e.uid===o.uid&&e.inputType===from&&e.outputType===o.i&&e.kind===recipe);if(!prior)return false;
+ const prior=[...(w.life.materials?.events||[]),...(w.life.workshopEvolution?.events||[])].find(e=>['transform','complete'].includes(e.event)&&e.actor===id&&e.tick===w.tick&&e.uid===o.uid&&e.inputType===from&&e.outputType===o.i&&e.kind===recipe);if(!prior)return false;
  r.type=o.i;return record(v,r,{kind:'transform',tick:w.tick,actor:id,from,to:o.i,recipe});
 }
 function originText(o){

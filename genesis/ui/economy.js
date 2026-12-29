@@ -1,13 +1,13 @@
 /* Genesis 9.0: physical shared stores, contribution accounting, and transmitted skills. */
 (function(root){
 'use strict';
-const kinds=['food','water'], cap=4, valid=id=>id==='A'||id==='B'||/^C[1-9][0-9]{0,5}$/.test(id);
+const kinds=['food','water'], capacity=p=>root.GenesisCivilization?root.GenesisCivilization.capacity(p):4, valid=id=>id==='A'||id==='B'||/^C[1-9][0-9]{0,5}$/.test(id);
 const count=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,1000000):0;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-function restore(old,tick,members){
+function restore(old,tick,members,limit=4){
   const ids=new Set(members.map(c=>c.id));
   const out={stock:{food:[],water:[]},jobs:{},accounts:{},culture:{},log:[],stored:count(old?.stored),received:count(old?.received),lessons:count(old?.lessons),lost:count(old?.lost)};
-  for(const k of kinds)out.stock[k]=(Array.isArray(old?.stock?.[k])?old.stock[k]:[]).filter(valid).slice(0,cap);
+  for(const k of kinds)out.stock[k]=(Array.isArray(old?.stock?.[k])?old.stock[k]:[]).filter(valid).slice(0,limit);
   for(const id of ids){
     const j=old?.jobs?.[id];
     if(j&&kinds.includes(j.kind)&&['get','bring'].includes(j.phase))out.jobs[id]={kind:j.kind,phase:j.phase};
@@ -50,7 +50,7 @@ function action(w,p,c,walk){
   if(max>=48)return false;
   if(!j){
     if(w.tick-c.born<360||max>=36||(w.tick+c.born)%24!==0)return false;
-    const options=kinds.filter(k=>e.stock[k].length<cap&&(k==='food'?v.grove:v.spring).supply>1);
+    const options=kinds.filter(k=>e.stock[k].length<capacity(p)&&(k==='food'?v.grove:v.spring).supply>1);
     options.sort((a,b)=>e.stock[a].length-e.stock[b].length+((e.culture[c.id]?.[b]?1:0)-(e.culture[c.id]?.[a]?1:0)));
     if(!options.length)return false;
     j=e.jobs[c.id]={kind:options[0],phase:'get'};
@@ -63,7 +63,7 @@ function action(w,p,c,walk){
       point.supply--;j.phase='bring';
     }
   }else if(walk(c,v.camp)){
-    if(e.stock[j.kind].length>=cap)return false;
+    if(e.stock[j.kind].length>=capacity(p))return false;
     e.stock[j.kind].push(c.id);account(e,c.id)[j.kind]++;e.stored++;record(e,'store',c.id,j.kind,w.tick);delete e.jobs[c.id];
   }
   return true;

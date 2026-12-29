@@ -22,7 +22,8 @@ function restore(old,tick){
   for(const e of (Array.isArray(old?.history)?old.history.slice(0,48):[])){
     if(e&&['birth','death'].includes(e.kind)&&lineage(e.id)&&lineage(e.parent)&&Number.isSafeInteger(e.tick)&&e.tick>=0&&e.tick<=tick)p.history.push({kind:e.kind,id:e.id,parent:e.parent,tick:e.tick,generation:Math.max(1,count(e.generation))});
   }
-  if(root.GenesisEconomy)p.community=root.GenesisEconomy.restore(old?.community,tick,p.members);
+  if(root.GenesisCivilization)p.civic=root.GenesisCivilization.restore(old?.civic,tick);
+  if(root.GenesisEconomy)p.community=root.GenesisEconomy.restore(old?.community,tick,p.members,p.civic?6:4);
   return p;
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -71,6 +72,7 @@ function tick(w){
   p.members=p.members.filter(c=>{if(c.health>0&&w.tick-c.born<9000)return true;p.deaths++;event(p,'death',c,w.tick);return false});
   birth(w,p,[{id:'A',lastBirth:p.founderBirths.A,x:w.x,y:w.y,hunger:w.hunger,thirst:w.thirst,fatigue:w.fatigue,traits:w.traits},{id:'B',lastBirth:p.founderBirths.B,x:w.peer.x,y:w.peer.y,hunger:w.peer.hunger,thirst:w.peer.thirst,fatigue:w.peer.fatigue,traits:w.peer.traits},...p.members]);
   if(p.community)root.GenesisEconomy.after(w,p);
+  if(p.civic)root.GenesisCivilization.tick(w,p);
 }
 const api={restore,tick,maxPopulation};root.GenesisPopulation=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

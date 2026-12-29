@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 9.0</title>
+<title>EGO Genesis 10.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
+<script src="ui/civilization.js"></script>
 <script src="ui/population.js"></script>
 <script defer src="ui/settlement.js"></script>
 <script defer src="ui/observer.js"></script>
@@ -19,7 +20,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">9.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">10.0</small></div>
   <button class="status subtle" id="openData" aria-label="Модель и сохранения"><i class="dot"></i><span id="modelFlag">Локально</span><i data-icon="tune"></i></button>
 </div></header>
 <main>
@@ -408,7 +409,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 9.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 10.0 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -3921,7 +3922,7 @@ function productionAction(w,a,id){
   const p=w.life.production;if(!p||!globalThis.GenesisCraft)return false;
   let j=p.jobs[id];
   if(!j){
-    const reserved=new Set((w.craftTools||[]).flatMap(x=>x.ids));
+    const reserved=new Set([...(w.craftTools||[]).flatMap(x=>x.ids),...(w.life.population?.civic?.active?.ids||[])]);
     const ready=productionTypes.every(i=>w.objects.some(o=>o.i===i&&townRange(o,w.life.camp)<11&&!reserved.has(o.uid)));
     if(ready&&!w.life.active&&!w.life.haul[id]&&!w.town.active){
       if(!lifeReach(a,w.life.camp)){moveToPlan(a,w.life.camp.x,w.life.camp.y,5);return true}
@@ -4032,7 +4033,7 @@ function lifeSelect(w){
   for(const id of projectPeople){
     const a=projectAgent(w,id);
     if(v.haul[id]||w.speech.journey?.to===id||Math.max(a.hunger,a.thirst,a.fatigue)>70)continue;
-    const items=w.objects.filter(o=>lifeTool(o.i)&&v.seen[id].includes(o.uid));
+    const items=w.objects.filter(o=>lifeTool(o.i)&&v.seen[id].includes(o.uid)&&!v.population?.civic?.active?.ids.includes(o.uid));
     const practice=v.book.filter(r=>r.lead===id).slice(0,5).length;
     for(const y of items)for(const x of items){
       const i=x.i,j=y.i,act=j===19?'field':j===33?'warm':'press';
@@ -4307,7 +4308,7 @@ function craftOpportunity(w,a,id){
   const api=globalThis.GenesisCraft;
   if(!api||w.tick%24!==0||w.life.active||w.life.haul[id]||w.town.active)return false;
   if(Array.isArray(w.craftTools))w.craftTools=w.craftTools.filter(t=>t.condition===undefined||t.condition>0);
-  const reserved=new Set((Array.isArray(w.craftTools)?w.craftTools:[]).flatMap(t=>Array.isArray(t.ids)?t.ids:[]));
+  const reserved=new Set([...(Array.isArray(w.craftTools)?w.craftTools:[]).flatMap(t=>Array.isArray(t.ids)?t.ids:[]),...(w.life.population?.civic?.active?.ids||[])]);
   const items=w.objects.filter(o=>lifeTool(o.i)&&o.uid&&!reserved.has(o.uid)&&lifeReach(a,o)&&w.life.seen[id].includes(o.uid)).map(o=>{
     const p=properties[o.i],m=p.material;
     const physical={mass:p.mass,hardness:p.hardness,length:m==='дерево'?4:1,flexibility:['ткань','волокно','резина'].includes(m)?3:0,tensile:['волокно','ткань','смола'].includes(m)?20:1};

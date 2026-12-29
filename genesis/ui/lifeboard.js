@@ -22,6 +22,7 @@ function snapshot(w,status,founders=[]){
   for(const x of life.foodSystem?.log||[]){const labels={plant:'посадил яблоню',water:'полил яблоню',harvest:'собрал яблоко с дерева',cook:'приготовил '+(x.recipe==='pie'?'яблочный пирог':'тушёное яблоко'),'source-fruit':'собрал плод в роще','source-water':'набрал воду в роднике'};if(labels[x.kind])add(x.tick,x.actor+' '+labels[x.kind]);}
   for(const x of p.exchange?.log||[])if(x.kind==='trade')add(x.tick,x.actor+' ↔ '+x.peer+' · обменяли физические припасы');
   for(const x of p.apprentice?.log||[])add(x.tick,x.learner+' · наблюдал работу '+x.teacher);
+  for(const x of p.history22?.events||[])if(x.kind==='master')add(x.tick,x.actor+' · стал мастером по реальному опыту');
   for(const x of life.ecology?.log||[])add(x.tick,'Сезон: '+root.GenesisEcology.season(x.tick).label);
   for(const x of life.workshopEvolution?.events||[])if(x.event==='complete')add(x.tick,x.actor+' · '+root.GenesisWorkshopEvolution.recipes[x.kind].label);
   for(const x of life.materials?.events||[])if(x.event==='transform')add(x.tick,x.actor+' · '+root.GenesisMaterials.recipes[x.kind].label);

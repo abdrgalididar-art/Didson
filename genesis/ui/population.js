@@ -32,6 +32,7 @@ function restore(old,tick){
   if(root.GenesisVocations)p.vocations=root.GenesisVocations.restore(old?.vocations,tick,p.members);
   if(root.GenesisApprentice)p.apprentice=root.GenesisApprentice.restore(old?.apprentice,tick,p.members);
   if(root.GenesisExchange)p.exchange=root.GenesisExchange.restore(old?.exchange,tick,p.members);
+  if(root.GenesisHistory)p.history22=root.GenesisHistory.restore(old?.history22,tick,p.members);
   return p;
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -67,11 +68,12 @@ function birth(w,p){
   const c={id,parent:parent.id,generation:(parent.generation||0)+1,born:w.tick,x:clamp(parent.x+8,15,345),y:clamp(parent.y+8,15,265),hunger:20,thirst:20,fatigue:10,health:100,traits:inherited,goal:'explore',lastBirth:w.tick,food:0,water:0,observations:0};
   if(parent.generation)parent.lastBirth=w.tick;else p.founderBirths[parent.id]=w.tick;
   if(root.GenesisPersonality)c.mind=root.GenesisPersonality.restore(null,c,w.tick);
-  p.members.push(c);p.births++;p.next=w.tick+600;event(p,'birth',c,w.tick);
+  p.members.push(c);p.births++;p.next=w.tick+600;event(p,'birth',c,w.tick);root.GenesisHistory?.birth(w,p,c);
 }
 function tick(w){
   if(!w.life?.population)return;
   const p=w.life.population, v=w.life;
+  root.GenesisHistory?.before(w,p);
   for(const c of p.members){
     const before=c.mind&&root.GenesisPersonality.begin(c);
     if(before)before.work=(p.community?.accounts[c.id]?.food||0)+(p.community?.accounts[c.id]?.water||0);
@@ -109,7 +111,7 @@ function tick(w){
     }
     }finally{if(before)root.GenesisPersonality.after(w,p,c,before)}
   }
-  p.members=p.members.filter(c=>{if(c.health>0&&w.tick-c.born<9000)return true;p.deaths++;event(p,'death',c,w.tick);return false});
+  p.members=p.members.filter(c=>{if(c.health>0&&w.tick-c.born<9000)return true;p.deaths++;event(p,'death',c,w.tick);root.GenesisHistory?.death(w,p,c);return false});
   birth(w,p);
   if(p.community)root.GenesisEconomy.after(w,p);
   if(p.civic)root.GenesisCivilization.tick(w,p);

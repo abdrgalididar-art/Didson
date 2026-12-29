@@ -4191,8 +4191,23 @@ function lifeAction(w,a,urgent){
   if(craftOpportunity(w,a,id))return true;
   return lifeHaul(w,a,id);
 }
+function craftExchange(w){
+  const api=globalThis.GenesisCraft;
+  if(!api||w.tick%30!==0||!w.peer||Math.hypot(w.x-w.peer.x,w.y-w.peer.y)>18)return;
+  for(const id of projectPeople){
+    const source=projectAgent(w,id),target=projectAgent(w,otherPerson(id));
+    if(Math.max(source.hunger,source.thirst,source.fatigue,target.hunger,target.thirst,target.fatigue)>=62)continue;
+    if(!Array.isArray(source.craft?.trials))continue;
+    const book=target.craft&&Array.isArray(target.craft.trials)&&Array.isArray(target.craft.claims)?target.craft:api.notebook();
+    const known=new Set([...book.trials,...book.claims].map(e=>JSON.stringify(e.ids)));
+    const entry=source.craft.trials.find(e=>e.result?.impact>0&&!known.has(JSON.stringify(e.ids)));
+    if(!entry)continue;
+    try{target.craft=api.teach(book,id,entry)}catch{continue}
+  }
+}
 function lifeAfter(w){
   const v=w.life;if(!v)return;
+  craftExchange(w);
   const t=v.active;
   if(t?.stage==='carry'&&!lifeReach(projectAgent(w,t.lead),lifeMatch(w,t.left)))t.stage='seek';
 }

@@ -138,6 +138,11 @@
       ctx.fillStyle='#fff';
       ctx.fillText(types[o.i][1],o.x,o.y);
     }
+    for(const tool of (Array.isArray(w.craftTools)?w.craftTools:[])){
+      if(!Number.isFinite(tool.x)||!Number.isFinite(tool.y))continue;
+      ctx.save();oval(ctx,tool.x,tool.y,10,10,'#102c30');ring(ctx,tool.x,tool.y,10,'#f4d18a',1.5);
+      ctx.font='14px sans-serif';ctx.fillStyle='#fff';ctx.fillText('⚒',tool.x,tool.y);ctx.restore();
+    }
     const close=Math.hypot(w.x-w.peer.x,w.y-w.peer.y)<29;
     const dx=close?(w.x<=w.peer.x?-13:13):0;
     hit=[pet(w,'A',dx),pet(w,'B',-dx)];
@@ -154,6 +159,13 @@
     const r=map.getBoundingClientRect(),x=(e.clientX-r.left)*360/r.width,y=(e.clientY-r.top)*280/r.height;
     const dist=o=>Math.hypot(o.x-x,o.y-y);
     if(inquiry&&dist(inquiry)<12){window.openGenesisDialogue(inquiry.id);return}
+    const tool=(Array.isArray(s.craftTools)?s.craftTools:[]).find(t=>dist(t)<10);
+    if(tool){
+      const p=tool.physical||{};
+      const uses=(Array.isArray(s.craftUses)?s.craftUses:[]).filter(e=>{try{return JSON.stringify(JSON.parse(e.key)[0])===JSON.stringify(tool.ids)}catch{return false}});
+      const lines=['Составной инструмент','Создатель: '+tool.creator,'Материалы: '+(tool.types||[]).map(i=>types[i]?.[0]||'?').join(', '),'Масса: '+Number(p.mass||0).toFixed(2),'Устойчивость: '+Math.round((p.stability||0)*100)+'%','Сила удара: '+Number(p.impact||0).toFixed(2),'Использований: '+uses.length,'Успешных: '+uses.filter(e=>e.improved).length];
+      window.alert(lines.join('\n'));return;
+    }
     const pick=hit.concat(s.objects).filter(o=>dist(o)<(o.role?17:15)).sort((a,b)=>dist(a)-dist(b))[0];
     if(pick){window.inspectGenesis(pick);return}
     const site=townSites(s).find(o=>dist(o)<23);

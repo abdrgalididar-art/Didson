@@ -333,7 +333,7 @@ function after(w){
  for(const id of Object.keys(f.nextCook))if(!alive.has(id))delete f.nextCook[id];
  for(const t of f.trees){
   if(!groveSoil(w,t)||t.watered===null||t.ripe)continue;
-  if(w.tick-t.watered>=GROWTH){t.mature=true;t.ripe=true}
+  if(root.GenesisEcology&&w.life.ecology?root.GenesisEcology.growth(w,t,GROWTH):w.tick-t.watered>=GROWTH){t.mature=true;t.ripe=true}
  }
  f.pots=f.pots.filter(p=>{
   if(!hearth(w,p)){record(w,p.actor,'lost',{recipe:p.recipe,ingredients:p.ingredients.slice()});return false}

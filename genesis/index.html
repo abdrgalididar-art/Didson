@@ -4212,7 +4212,7 @@ function craftOpportunity(w,a,id){
   });
   if(items.length<3)return false;
   const book=a.craft&&Array.isArray(a.craft.trials)&&Array.isArray(a.craft.claims)?a.craft:api.notebook();
-  const proposal=api.propose(items,book.trials,a.curiosity/100);
+  const proposal=api.propose(items,book.trials,a.curiosity/100,book.claims);
   if(!proposal)return false;
   const result=api.trial(proposal,items,w.tick);
   a.craft=api.record(book,result);

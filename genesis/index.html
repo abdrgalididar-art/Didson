@@ -4154,7 +4154,8 @@ function lifeBefore(w){
 function craftOpportunity(w,a,id){
   const api=globalThis.GenesisCraft;
   if(!api||w.tick%24!==0||w.life.active||w.life.haul[id]||w.town.active)return false;
-  const items=w.objects.filter(o=>lifeTool(o.i)&&o.uid&&lifeReach(a,o)&&w.life.seen[id].includes(o.uid)).map(o=>{
+  const reserved=new Set((Array.isArray(w.craftTools)?w.craftTools:[]).flatMap(t=>Array.isArray(t.ids)?t.ids:[]));
+  const items=w.objects.filter(o=>lifeTool(o.i)&&o.uid&&!reserved.has(o.uid)&&lifeReach(a,o)&&w.life.seen[id].includes(o.uid)).map(o=>{
     const p=properties[o.i],m=p.material;
     const physical={mass:p.mass,hardness:p.hardness,length:m==='дерево'?4:1,flexibility:['ткань','волокно','резина'].includes(m)?3:0,tensile:['волокно','ткань','смола'].includes(m)?20:1};
     return {id:o.uid,physical,estimate:experienceCount(a,o.i)>0?{...physical}:null};
@@ -4165,6 +4166,16 @@ function craftOpportunity(w,a,id){
   if(!proposal)return false;
   const result=api.trial(proposal,items,w.tick);
   a.craft=api.record(book,result);
+  // A successful assembly reserves its components; failed trials leave them intact.
+  if(result.result.impact>0&&result.composite.stability>=.5){
+    const parts=result.ids.map(uid=>w.objects.find(o=>o.uid===uid));
+    if(parts.every(Boolean)){
+      const tools=Array.isArray(w.craftTools)?w.craftTools:[];
+      if(tools.length<40&&!tools.some(t=>t.ids.some(uid=>result.ids.includes(uid)))){
+        w.craftTools=tools.concat({ids:result.ids.slice(),types:parts.map(o=>o.i),creator:id,tick:w.tick,x:a.x,y:a.y,physical:result.composite});
+      }
+    }
+  }
   a.fatigue=Math.min(100,a.fatigue+2);
   rememberEpisode(a,w.tick,'skill',result.result.impact>0?'Испытал составную конструкцию: удар эффективнее':'Испытал составную конструкцию: улучшение удара не подтверждено');
   return true;

@@ -3849,6 +3849,32 @@ function lifeRestoreJob(w,e){
   const {lead,act,i,j,start,guess,distance,carry,stage,left,right}=e;
   return {lead,act,i,j,start,guess,distance,carry,stage,left,right};
 }
+function restoreCraft(w){
+  const api=globalThis.GenesisCraft;if(!api)return;
+  const validIds=ids=>Array.isArray(ids)&&ids.length===3&&new Set(ids).size===3&&ids.every(x=>Number.isSafeInteger(x)&&x>0);
+  for(const id of projectPeople){
+    const a=projectAgent(w,id),old=a.craft;let book=api.notebook();
+    for(const e of (Array.isArray(old?.trials)?old.trials.slice(0,256).reverse():[])){
+      if(!validIds(e?.ids)||scienceTick(e.tick,w.tick)===null)continue;
+      try{book=api.record(book,e)}catch{}
+    }
+    for(const e of (Array.isArray(old?.claims)?old.claims.slice(0,128).reverse():[])){
+      if(!validIds(e?.ids)||scienceTick(e.tick,w.tick)===null||!validActor(e.source)||e.source===id)continue;
+      try{book=api.teach(book,e.source,e)}catch{}
+    }
+    a.craft=book;
+  }
+  const reserved=new Set(),tools=[];
+  for(const t of (Array.isArray(w.craftTools)?w.craftTools.slice(0,40):[])){
+    if(!validIds(t?.ids)||!validActor(t.creator)||scienceTick(t.tick,w.tick)===null||!Number.isFinite(t.x)||!Number.isFinite(t.y)||t.x<0||t.x>360||t.y<0||t.y>280||t.ids.some(id=>reserved.has(id)))continue;
+    const parts=t.ids.map(id=>lifeMatch(w,id));if(parts.some(p=>!p))continue;
+    const p=t.physical;if(!p||!['mass','stability','impact','abrasion'].every(k=>Number.isFinite(p[k])&&p[k]>=0)||p.stability>1||p.mass<=0)continue;
+    tools.push({ids:t.ids.slice(),types:parts.map(o=>o.i),creator:t.creator,tick:t.tick,x:t.x,y:t.y,physical:{mass:p.mass,stability:p.stability,impact:p.impact,abrasion:p.abrasion}});
+    t.ids.forEach(id=>reserved.add(id));
+  }
+  w.craftTools=tools;
+  w.craftUses=(Array.isArray(w.craftUses)?w.craftUses.slice(0,256):[]).filter(e=>e&&typeof e.key==='string'&&e.key.length<150&&validActor(e.actor)&&scienceTick(e.tick,w.tick)!==null&&Number.isFinite(e.baseline)&&Number.isFinite(e.impact)&&e.improved===(e.impact>e.baseline)).map(({key,tick,actor,target,baseline,impact,improved})=>({key,tick,actor,target,baseline,impact,improved}));
+}
 function initLife(w){
   const old=w.life?.version===1?w.life:{},since=scienceTick(old.since,w.tick)??w.tick;
   const v=w.life={version:1,since,serial:planNumber(old.serial),next:Number.isSafeInteger(old.next)?intentClip(old.next,0,w.tick+180):w.tick+12,
@@ -3902,6 +3928,7 @@ function initLife(w){
   for(const e of v.book)known.add(lifePair(e.act,e.i,e.j));
   v.known=Array.from(known);
   v.active=lifeRestoreJob(w,old.active);
+  restoreCraft(w);
   return v;
 }
 function lifePredict(w,id,act,i,j){

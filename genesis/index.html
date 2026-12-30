@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 23.0</title>
+<title>EGO Genesis 24.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
@@ -25,6 +25,7 @@
 <script src="ui/ecology.js"></script>
 <script src="ui/history.js"></script>
 <script src="ui/territories.js"></script>
+<script src="ui/logistics.js"></script>
 <script src="ui/population.js"></script>
 <script src="ui/lifeboard.js"></script>
 <script defer src="ui/settlement.js"></script>
@@ -37,7 +38,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">23.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">24.0</small></div>
   <button class="status subtle" id="openData" aria-label="Модель и сохранения"><i class="dot"></i><span id="modelFlag">Локально</span><i data-icon="tune"></i></button>
 </div></header>
 <main>
@@ -442,7 +443,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 23.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 24.0 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -3911,6 +3912,7 @@ function lifeReserved(w){
   for(const r of Object.values(v.workshopRoutes||{}))if(r.uid)ids.add(r.uid);
   for(const uid of globalThis.GenesisWorkshopEvolution?.reserved(v.workshopEvolution)||[])ids.add(uid);
   for(const uid of globalThis.GenesisTerritories?.reserved(v.population)||[])ids.add(uid);
+  for(const uid of globalThis.GenesisLogistics?.reserved(v.logistics)||[])ids.add(uid);
   if(v.active){ids.add(v.active.left);ids.add(v.active.right)}
   for(const id of v.population?.civic?.active?.ids||[])ids.add(id);
   for(const j of Object.values(v.production?.jobs||{}))if(j?.uid)ids.add(j.uid);
@@ -4108,7 +4110,7 @@ function productionAction(w,a,id){
 }
 // 16.0: independent construction projects reserve actual physical parts, not a recipe.
 function techActor(w,id){return validActor(id)?projectAgent(w,id):w.life.population?.members.find(c=>c.id===id);}
-function techReady(w,id){const a=techActor(w,id),v=w.life,p=v.population;return a&&Math.max(a.hunger,a.thirst,a.fatigue)<52&&(validActor(id)?!v.haul[id]&&!v.production.jobs[id]&&!lifeDestination(w,id):w.tick-a.born>=360&&!p.invention?.jobs[id]&&!p.community?.jobs[id]&&!p.territories?.jobs[id])&&!v.foodSystem?.jobs[id]&&!v.materialRoutes?.[id]&&!v.materials?.jobs[id]&&!v.workshopRoutes?.[id]&&!v.workshopEvolution?.jobs[id];}
+function techReady(w,id){const a=techActor(w,id),v=w.life,p=v.population;return a&&Math.max(a.hunger,a.thirst,a.fatigue)<52&&(validActor(id)?!v.haul[id]&&!v.production.jobs[id]&&!lifeDestination(w,id):w.tick-a.born>=360&&!p.invention?.jobs[id]&&!p.community?.jobs[id]&&!p.territories?.jobs[id])&&!v.foodSystem?.jobs[id]&&!v.materialRoutes?.[id]&&!v.materials?.jobs[id]&&!v.workshopRoutes?.[id]&&!v.workshopEvolution?.jobs[id]&&!v.logistics?.jobs[id];}
 function techMemory(w,id,label){const a=techActor(w,id);if(validActor(id)&&a)rememberEpisode(a,w.tick,'skill',label);else if(a?.mind){a.mind.memory.unshift({kind:'work',tick:w.tick,key:label.slice(0,32)});a.mind.memory.length=Math.min(48,a.mind.memory.length);}}
 function techMaterial(o){const p=properties[o.i];return {...p,...craftMaterial(o.i),...(globalThis.GenesisMaterials?.properties[o.i]||{}),...(globalThis.GenesisWorkshopEvolution?.properties[o.i]||{})};}
 function techItems(w,id,objects){return objects.map(o=>({id:o.uid,physical:techMaterial(o),estimate:(validActor(id)?experienceCount(techActor(w,id),o.i)>0:w.life.technology?.observed[id]?.includes(o.uid))?techMaterial(o):null}));}
@@ -4261,6 +4263,15 @@ function workshopAction(w,a,id){const v=w.life,z=v.workshopEvolution,api=globalT
  const recipe=api.recipes[route.kind],input=lifeMatch(w,route.uid),tool=workshopTool(w,recipe);if(!input||!tool||input.i!==recipe.input){delete routes[id];return false;}if(!validActor(id))a.goal='gather';if(townRange(input,tool)>5){carryPart(a,input,tool);return true;}if(townRange(a,tool)>5){moveToPlan(a,tool.x,tool.y,4);return true;}delete routes[id];GenesisProvenance?.transfer(w,input,id,'workshop');return api.begin(z,{tick:w.tick,actorId:id,actor:a,kind:route.kind,input,equipment:workshopEquipment(w,tool),blocked:lifeReserved(w)}).status==='started';
 }
 
+function logisticsStations(w){const v=w.life;return [{id:'camp',kind:'camp',x:v.camp.x,y:v.camp.y,capacity:4,active:true},...(v.population?.civic?.buildings||[]).filter(b=>b.kind==='store').map(b=>({id:'store',kind:'store',x:b.x,y:b.y,capacity:6,condition:b.condition})),...(v.population?.territories?.outposts||[]).map(b=>({id:b.id,kind:'outpost',x:b.x,y:b.y,capacity:b.capacity,condition:b.condition}))];}
+function logisticsAction(w,a,id){const v=w.life,z=v.logistics,api=globalThis.GenesisLogistics;if(!z||!api||Math.max(a.hunger,a.thirst,a.fatigue)>=58)return false;const stations=logisticsStations(w),mass=o=>properties[o.i]?.mass,j=z.jobs[id];
+ if(j){const cargo=lifeMatch(w,j.uid);if(!validActor(id))a.goal='gather';const result=api.advance(z,{tick:w.tick,actorId:id,actor:a,cargo,objects:w.objects,stations,mass});if(result.status==='complete'){const dest=result.destination;globalThis.GenesisProvenance?.transfer(w,cargo,id,dest.kind==='camp'?'camp':dest.kind==='outpost'?'outpost':'store');globalThis.GenesisVocations?.record(w,v.population,id,'hauling',2);techMemory(w,id,'Доставил '+types[cargo.i][0]+' на '+dest.id);note(id+' · доставка '+types[cargo.i][0]+' → '+dest.id);return true;}return !['idle','needs','cancelled'].includes(result.status);}
+ if(w.tick%24!==0||!materialReady(w,a,id)||v.materialRoutes?.[id]||v.materials?.jobs[id]||v.workshopRoutes?.[id]||v.workshopEvolution?.jobs[id]||v.population?.exchange?.jobs[id]||v.population?.territories?.jobs[id]||Object.keys(z.jobs).length>=2)return false;
+ const reserved=lifeReserved(w),known=validActor(id)?v.seen[id]:(v.technology?.observed[id]||[]),raw=[3,8,25,27,30,33,34,42,43];
+ const available=stations.filter(s=>s.kind==='outpost'&&s.condition<.85&&!(z.stores[s.id]||[]).some(e=>[3,8,25,33,34,42,43].includes(lifeMatch(w,e.uid)?.i)));
+ const choice=api.plan(z,{tick:w.tick,actorId:id,actor:a,objects:w.objects,stations:available.length?available:stations.filter(s=>s.kind!=='outpost'),blocked:reserved,mass,filter:o=>raw.includes(o.i)&&(known.includes(o.uid)||townRange(a,o)<=16),priority:(o,d)=>d.kind==='outpost'?45:d.kind==='store'?15:0});
+ if(!choice)return false;return api.begin(z,{tick:w.tick,actorId:id,actor:a,cargo:lifeMatch(w,choice.uid),destinationId:choice.destinationId,objects:w.objects,stations,blocked:reserved,mass}).status==='started';}
+
 function initLife(w){
   const old=w.life?.version===1?w.life:{},since=scienceTick(old.since,w.tick)??w.tick;
   const v=w.life={version:1,since,serial:planNumber(old.serial),next:Number.isSafeInteger(old.next)?intentClip(old.next,0,w.tick+180):w.tick+12,
@@ -4323,6 +4334,7 @@ function initLife(w){
   if(globalThis.GenesisMaterials){v.materials=GenesisMaterials.restore(old.materials,w.tick,w.objects,materialActors(w));v.materialRoutes=materialRoutesRestore(w,old.materialRoutes);}
   if(globalThis.GenesisWorkshopEvolution){v.workshopEvolution=GenesisWorkshopEvolution.restore(old.workshopEvolution,w.tick,w.objects,materialActors(w));v.workshopRoutes=workshopRoutesRestore(w,old.workshopRoutes);}
   if(globalThis.GenesisEcology){v.ecology=GenesisEcology.restore(old.ecology,w.tick);for(const t of v.foodSystem?.trees||[])if(t.watered!==null)t.ripe=GenesisEcology.growth(w,t,GenesisFood.GROWTH);}
+  if(globalThis.GenesisLogistics)v.logistics=GenesisLogistics.restore(old.logistics,w.tick,w.objects,materialActors(w),logisticsStations(w));
   return v;
 }
 function lifePredict(w,id,act,i,j){
@@ -4687,6 +4699,7 @@ function lifeAction(w,a,urgent){
   if(w.town.active&&w.town.active[id].placed===null)return false;
   if(v.production?.jobs[id]&&productionAction(w,a,id))return true;
   if(v.technology?.job?.actor===id&&techAction(w,a,id))return true;
+  if(v.logistics?.jobs[id]&&logisticsAction(w,a,id))return true;
   if((v.workshopEvolution?.jobs[id]||v.workshopRoutes?.[id])&&workshopAction(w,a,id))return true;
   if((v.materials?.jobs[id]||v.materialRoutes?.[id])&&materialAction(w,a,id))return true;
   if(techMaintain(w,a,id))return true;
@@ -4695,6 +4708,7 @@ function lifeAction(w,a,urgent){
   if(lifeWork(w,a,id))return true;
   if(craftRepair(w,a,id))return true;
   if(craftUse(w,a,id))return true;
+  if(v.logistics&&logisticsAction(w,a,id))return true;
   if(v.workshopEvolution&&workshopAction(w,a,id))return true;
   if(v.materials&&materialAction(w,a,id))return true;
   if(v.technology&&techAction(w,a,id))return true;
@@ -4727,6 +4741,7 @@ function lifeAfter(w){
   if(v.workshopEvolution){GenesisWorkshopEvolution.maintain(v.workshopEvolution,w.tick,materialActors(w),w.objects);for(const [id,r] of Object.entries(v.workshopRoutes))if(!techActor(w,id)||w.tick-r.start>540)delete v.workshopRoutes[id];}
   if(globalThis.GenesisFood)GenesisFood.after(w);
   if(globalThis.GenesisEcology)GenesisEcology.after(w);
+  if(v.logistics)GenesisLogistics.maintain(v.logistics,w.tick,w.objects,materialActors(w),logisticsStations(w));
   if(globalThis.GenesisVocations&&v.population)GenesisVocations.after(w,v.population);
   if(globalThis.GenesisApprentice&&v.population)GenesisApprentice.after(w,v.population);
   if(globalThis.GenesisHistory&&v.population)GenesisHistory.after(w,v.population);
@@ -4755,6 +4770,7 @@ function lifeTask(w,id){
   }
   if(w.aid.active||w.norms.active||w.speech.journey?.to===id||(!lifeDestination(w,id)&&townService(w,a,null)))return '';
   if(w.town.active&&w.town.active[id].placed===null)return '';
+  if(v.logistics?.jobs[id])return 'Перевожу груз в '+v.logistics.jobs[id].destinationId;
   if(v.workshopEvolution?.jobs[id]||v.workshopRoutes?.[id])return GenesisWorkshopEvolution.recipes[(v.workshopEvolution.jobs[id]||v.workshopRoutes[id]).kind]?.label||'Улучшаю детали';
   if(v.materials?.jobs[id]||v.materialRoutes?.[id])return GenesisMaterials.recipes[(v.materials.jobs[id]||v.materialRoutes[id]).kind]?.label||'Собираю зерно';
   if(v.foodSystem?.jobs[id])return ({plant:'Сажаю яблоню',cook:'Готовлю еду',water:'Поливаю дерево',harvest:'Собираю урожай',source:'Собираю природный запас'})[v.foodSystem.jobs[id].kind]||'Хозяйство';

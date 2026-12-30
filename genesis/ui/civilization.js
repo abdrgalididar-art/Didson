@@ -61,6 +61,7 @@ function tick(w,p){
   for(const r of Object.values(v.workshopRoutes||{}))if(r.uid)blocked.add(r.uid);
   for(const uid of root.GenesisWorkshopEvolution?.reserved(v.workshopEvolution)||[])blocked.add(uid);
   for(const uid of root.GenesisTerritories?.reserved(p)||[])blocked.add(uid);
+  for(const uid of root.GenesisLogistics?.reserved(v.logistics)||[])blocked.add(uid);
   for(const k of [v.active?.left,v.active?.right])if(Number.isInteger(k))blocked.add(k);
   for(const j of Object.values(v.production?.jobs||{}))if(Number.isInteger(j?.uid))blocked.add(j.uid);
   if(c.active){

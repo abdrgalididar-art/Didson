@@ -6,7 +6,7 @@ const MAX_ITEMS=128, MAX_PRODUCTS=64, MAX_LOG=96, MAX_EVENTS=8;
 const ID=/^p[1-9][0-9]{0,14}$/, ACTOR=/^(?:[AB]|C[1-9][0-9]{0,5})$/;
 const sourceLabels={spring:'родник',grove:'роща',habitat:'среда',deposit:'месторождение',tree:'плодовое дерево'};
 const modeLabels={regenerative:'возобновляемый запас',finite:'конечный запас',sample:'найденный природный образец'};
-const destinations={camp:'лагерь',workshop:'мастерская',tool:'инструмент',experiment:'опыт',resident:'житель'};
+const destinations={camp:'лагерь',workshop:'мастерская',tool:'инструмент',experiment:'опыт',resident:'житель',outpost:'аванпост',store:'склад'};
 const reasonLabels={food:'съеден',water:'выпит',building:'израсходован при строительстве',material:'израсходован как материал',removed:'удалён'};
 const buildingLabels={store:'общественный склад',water:'водосборник',grove:'уход за рощей'};
 const recipes={store:[25,30],water:[3,25],grove:[25,30]};
@@ -189,6 +189,8 @@ function transfer(w,o,id,to){
   const v=ledger(w);if(!v||!actor(id)||!has(destinations,to))return false;
   if(dist(who(w,id),o)>16)return false;
   if((to==='camp'||to==='workshop')&&dist(w.life.camp,o)>16)return false;
+  if(to==='outpost'&&!w.life.population?.territories?.outposts.some(b=>dist(b,o)<=16))return false;
+  if(to==='store'&&!w.life.population?.civic?.buildings.some(b=>b.kind==='store'&&dist(b,o)<=16))return false;
   const r=present(w,o);if(!r)return false;
   return record(v,r,{kind:'transfer',tick:w.tick,actor:id,to,...point(o)});
 }

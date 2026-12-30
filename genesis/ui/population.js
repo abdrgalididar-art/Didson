@@ -84,12 +84,14 @@ function tick(w){
     else if(Math.max(c.hunger,c.thirst,c.fatigue)<45)c.health=Math.min(100,c.health+.1);
     const territory=()=>p.territories&&root.GenesisTerritories.action(w,p,c,walk,{reserved:o=>root.lifeReserved(w).has(o.uid)});
     if(c.fatigue>=48&&c.fatigue>=c.hunger&&c.fatigue>=c.thirst&&territory())continue;
+    if(v.logistics?.jobs[c.id]&&root.logisticsAction(w,c,c.id))continue;
     if(p.territories?.jobs[c.id]&&Math.max(c.hunger,c.thirst,c.fatigue)<45&&territory())continue;
     if(w.life.technology?.job?.actor===c.id&&Math.max(c.hunger,c.thirst,c.fatigue)<48&&root.techAction?.(w,c,c.id))continue;
-    if(p.territories&&Math.max(c.hunger,c.thirst,c.fatigue)<32&&w.tick%12===c.born%12&&!v.foodSystem?.jobs[c.id]&&!v.materialRoutes?.[c.id]&&!v.materials?.jobs[c.id]&&!v.workshopRoutes?.[c.id]&&!v.workshopEvolution?.jobs[c.id]&&!p.invention?.jobs[c.id]&&!p.community?.jobs[c.id]&&!p.exchange?.jobs[c.id]&&territory())continue;
+    if(p.territories&&Math.max(c.hunger,c.thirst,c.fatigue)<32&&w.tick%12===c.born%12&&!v.foodSystem?.jobs[c.id]&&!v.materialRoutes?.[c.id]&&!v.materials?.jobs[c.id]&&!v.workshopRoutes?.[c.id]&&!v.workshopEvolution?.jobs[c.id]&&!p.invention?.jobs[c.id]&&!p.community?.jobs[c.id]&&!p.exchange?.jobs[c.id]&&!v.logistics?.jobs[c.id]&&territory())continue;
     if(p.exchange&&root.GenesisExchange.action(w,p,c,walk))continue;
     if(root.GenesisFood?.action(w,c,c.id,walk))continue;
     if(root.techRest?.(w,c,c.id))continue;
+    if(root.logisticsAction?.(w,c,c.id))continue;
     if(root.workshopAction?.(w,c,c.id))continue;
     if(root.materialAction?.(w,c,c.id))continue;
     if(root.techMaintain?.(w,c,c.id))continue;

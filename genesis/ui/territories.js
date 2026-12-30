@@ -89,6 +89,7 @@ function external(w,p,id){
  for(const j of [...Object.values(v.materialRoutes||{}),...Object.values(v.workshopRoutes||{})])if(partId(j?.uid))r.add(j.uid);
  for(const i of root.GenesisMaterials?.reserved(v.materials)||[])r.add(i);
  for(const i of root.GenesisWorkshopEvolution?.reserved(v.workshopEvolution)||[])r.add(i);
+ for(const i of root.GenesisLogistics?.reserved(v.logistics)||[])r.add(i);
  return r;
 }
 function find(w,i){return (w.objects||[]).find(o=>o.uid===i)}

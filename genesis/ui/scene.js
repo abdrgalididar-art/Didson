@@ -131,6 +131,7 @@
     }
     ctx.font=(w.objects.length>27?'19':'23')+'px "Noto Color Emoji","Apple Color Emoji",sans-serif';
     ctx.textAlign='center';ctx.textBaseline='middle';
+    if(w.life.logistics){for(const j of Object.values(w.life.logistics.jobs)){const o=lifeMatch(w,j.uid),dest=logisticsStations(w).find(z=>z.id===j.destinationId);if(o&&dest){ctx.save();ctx.strokeStyle='#b1dfc7';ctx.lineWidth=.8;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(o.x,o.y);for(const p of j.waypoints.slice(j.at||0))ctx.lineTo(p.x,p.y);ctx.lineTo(dest.x,dest.y);ctx.stroke();ctx.restore();}}}
     const assembled=new Set();
     for(const t of [...w.craftTools,...(w.life.technology?.tools||[])])for(const uid of t.ids){
       const item=lifeMatch(w,uid);if(item&&townRange(item,t)<=24)assembled.add(uid);

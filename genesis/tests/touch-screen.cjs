@@ -135,6 +135,38 @@ async function main(){
   await tap(center('#focusMoment'));
   await until('document.querySelectorAll("#observedSheet .momentRow").length>=2&&!document.querySelector("#observedSheet").hidden');
   await screenshot('actions');
+  await tap(center('#close'));
+  const introduction=await evaluate(`(()=>{
+    const get=()=>JSON.parse(window.exportWorld()).world;
+    document.querySelector('[data-speed="8"]').click();
+    for(let n=0;n<50&&get().life.origin.joined===null;n++)window.clockPulse();
+    document.querySelector('[data-speed="1"]').click();
+    for(let n=0;n<70&&get().life.meeting.phase!=='show';n++)window.clockPulse();
+    document.querySelector('#pause').click();
+    const w=get();
+    return [w.life.meeting.phase,document.querySelector('#focusMoment').dataset.meeting,w.tick,w.x,w.y,w.peer.x,w.peer.y];
+  })()`);
+  assert.deepEqual(introduction.slice(0,2),['show','show']);
+  await sleep(130);
+  await screenshot('introduction');
+  const answer=await evaluate(`(()=>{
+    const get=()=>JSON.parse(window.exportWorld()).world;
+    for(let n=0;n<24&&!get().life.meeting.first;n++)document.querySelector('#single').click();
+    const w=get(),e=w.life.meeting.first;
+    return [e?.kind,document.querySelector('#focusMoment').dataset.meeting,w.life.meeting.recent.length,w.life.origin.stats.lessons];
+  })()`);
+  console.log('GENESIS_MEETING',introduction,answer);
+  assert.ok(['greet','imitate','retreat','dispute'].includes(answer[0])&&answer[0]===answer[1]&&answer[2]===1);
+  assert.equal(answer[3],answer[0]==='imitate'?1:0);
+  await sleep(140);
+  await screenshot('response');
+  await tap(center('#focusMoment'));
+  await until('document.querySelector("#observedSheet .meetingCard small")?.textContent.includes("Первая встреча")');
+  await screenshot('meeting-log');
+  await tap(center('#close'));
+  await send('Page.reload',{ignoreCache:true});await sleep(450);
+  await until('document.readyState==="complete"&&!!window.onWorldFrame');
+  assert.ok(await evaluate("JSON.parse(window.exportWorld()).world.life.meeting.first.kind==="+JSON.stringify(answer[0])),'persistent first encounter');
   assert.deepEqual(errors,[]);
   console.log('GENESIS_TOUCH_OK 320 360 384 · audio, cancel, drag, tap, identity, restart');
 }

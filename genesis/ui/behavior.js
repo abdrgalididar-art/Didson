@@ -52,18 +52,20 @@ function interested(w,a,id,busy){
 }
 function predict(w,a,id,o){
   const p=w.life?.behavior?.practice[id]||{};
+  const seen=id==='B'?w.life?.meeting?.learned:null;
   switch(o.i){
     case 0:return a.hunger<30&&!o.foodPrepared?'toss':'eat';
     case 1:case 23:return 'drink';
     case 3:return 'stone';
-    case 5:return p.leaf?'copy':'leaf';
-    case 7:return p.bounce?'roll':'bounce';
+    case 5:return p.leaf||seen==='leaf'?'copy':'leaf';
+    case 7:return p.bounce||seen==='bounce'||seen==='roll'?'roll':'bounce';
     case 20:case 21:case 22:return 'eat';
     case 30:return 'rope';
     case 47:return 'sit';
     case 48:return 'spoon';
     case 49:{
-      if(!p.look)return 'look';
+      if(!p.look&&seen!=='look'&&seen!=='stir')return 'look';
+      if(seen==='stir')return 'stir';
       // Clumsiness is a one-off possibility on the first attempt. Looking
       // twice, an illustration or a cautious temperament can avert the slip.
       const caution=a.traits?.caution??1,risk=a.temperament?.risk??1;

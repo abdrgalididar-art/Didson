@@ -332,6 +332,12 @@
         if(last&&s.tick-last.tick<10&&types[last.type]?.[2]===last.kind&&recentContact[last.type])
           text('taskA',window.GenesisMoments.contactText(s,last)||recentContact[last.type]);
       }
+      const meet=window.GenesisGreeting.focus(s);
+      if(meet?.pending&&meet.kind!=='assist')text('task'+id,({
+        notice:['Заметил гостя','Осматривается'],approach:['Идёт навстречу','Подходит к A'],
+        show:['Показывает жест','Наблюдает за A'],wait:['Ждёт ответа','Обдумывает ответ'],
+        retreat:['Ждёт','Отходит в сторону']
+      })[meet.kind][id==='A'?0:1]);
       meters[id].forEach(f=>f(a));
     }
     const e=s.speech.records[0];

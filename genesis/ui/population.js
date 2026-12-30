@@ -98,9 +98,25 @@ function plannedTurn(w,p,c,walk){const v=w.life,id=c.id,max=Math.max(c.hunger,c.
  // a transfer still requires the original courier, report and physical meeting.
  if(max<34&&p.regional&&root.GenesisRegionalCulture.meet?.(w,p,c,walk))return;
  // Residents already at a station can carry a fresh local report on their next trip.
- if(p.regional&&max<29&&p.territories?.outposts.length&&
-   !Object.keys(p.regional.routes).length&&w.tick%6===c.born%6&&
+ const readyToTravel=v.meeting?max<33:max<29&&w.tick%6===c.born%6;
+ if(readyToTravel&&p.regional&&p.territories?.outposts.length&&
+   !Object.keys(p.regional.routes).length&&
    root.GenesisRegionalCulture.canDepart(w,p,c)&&attempt('regional'))return;
+ // Idle couriers can walk to a nearby station for news after a lull.
+ if(v.meeting&&p.regional&&max<28&&p.territories?.outposts.some(x=>x.condition>=.4)&&p.members.length>1&&
+    !guide.priority&&!Object.keys(p.regional.routes).length&&w.tick-c.born>=360&&
+    !p.regional.log.some(e=>e.kind==='arrive'&&w.tick-e.tick<240)&&w.tick>=(p.regional.people[id]?.next||0)){
+    const camp=v.camp;
+    if(distance(c,camp)>10&&distance(c,camp)<65){c.goal='explore';walk(c,camp);return}
+ }
+ // A resident with an imminent delivery or building inspection avoids embarking
+ // on another long errand during a short pause in the project.
+ const goal=v.meeting?plans.metric(p,c.id):null;
+ if(v.meeting&&max<36&&guide.wait==='later'&&
+   (goal==='deliveries'||goal==='inspection'&&p.regional?.people?.[id]?.next-w.tick<24||
+    goal==='outposts'&&p.territories?.people?.[id]?.next-w.tick<24)){
+    c.goal='explore';return;
+ }
  const order=available.map((key,i)=>{
    const weight=key===guide.priority?20:0;
    const commitment=guide.wait?0:plans.score(w,p,c,key);
@@ -111,6 +127,9 @@ function plannedTurn(w,p,c,walk){const v=w.life,id=c.id,max=Math.max(c.hunger,c.
    if(key===preferred&&key!==guide.priority&&guide.wait&&guide.wait!=='hearth'&&guide.wait!=='growing')continue;
    if(key==='regional'&&key!==guide.priority&&w.tick%12!==c.born%12)continue;
    if(key==='territories'&&key!==guide.priority&&(max>=32||w.tick%12!==c.born%12))continue;
+   // Needs and existing jobs have already run. Keep a builder or courier
+   // free for a committed trip instead of starting a new trip to the grove.
+   if(v.meeting&&key==='food'&&max<36&&['deliveries','regionalLessons','outposts','regionalVisits','inspection'].includes(goal))continue;
    if(attempt(key))return;
  }
  fallback();

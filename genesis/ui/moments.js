@@ -60,6 +60,7 @@ window.GenesisMoments=(()=>{
     return event?title(event):'';
   }
   function caption(w){
+    if(window.GenesisGreeting.caption(w))return;
     const e=latest(w),node=$('focusMoment');
     const earlier=e&&!e.aim&&w.tick-e.tick>5;
     const label=e?(earlier?'Было · ':'')+e.actor+' · '+title(e):'Житель осматривается';
@@ -73,11 +74,12 @@ window.GenesisMoments=(()=>{
   }
   function report(w,box){
     box.replaceChildren();
+    window.GenesisGreeting.report(w,box);
     const records=w.life?.behavior?.recent||[];
     function add(tag,t,parent=box){
       const n=document.createElement(tag);n.textContent=t;parent.append(n);return n;
     }
-    if(!records.length)add('p','Здесь появятся завершённые действия. Положи книгу или мяч рядом с жителем и понаблюдай.');
+    if(!records.length&&!box.childElementCount)add('p','Здесь появятся завершённые действия. Положи книгу или мяч рядом с жителем и понаблюдай.');
     for(const e of records){
       const row=add('div','');row.className='momentRow';
       add('span',e.actor,row);
@@ -159,6 +161,11 @@ window.GenesisMoments=(()=>{
     const fixed=paused||reduced.matches;
     if(!fixed&&now-lastFrame<38){frame=requestAnimationFrame(draw);return}
     lastFrame=now;clear();
+    if(snapshot.meet){
+      window.GenesisGreeting.paint(g,snapshot.w,snapshot.meet,snapshot.hit,now-start,fixed);
+      if(!fixed)frame=requestAnimationFrame(draw);
+      return;
+    }
     const p=fixed ? .42:Math.max(0,Math.min(1,(now-start)/1450));
     const wave=Math.sin((now-start)/220);
     g.save();g.lineCap='round';g.lineJoin='round';
@@ -189,6 +196,15 @@ window.GenesisMoments=(()=>{
     if(!fixed&&(e.aim||p<1))frame=requestAnimationFrame(draw);
   }
   function paint(w,hit){
+    const meet=window.GenesisGreeting.focus(w);
+    if(meet&&meet.kind!=='interrupted'){
+      if(frame)cancelAnimationFrame(frame);
+      frame=0;
+      const next='meeting-'+meet.kind+'-'+meet.tick,now=performance.now();
+      if(next!==key||shown!==w){start=now;key=next}
+      shown=w;snapshot={w,meet,hit};draw(now);return;
+    }
+    window.GenesisGreeting.reset();
     const event=latest(w);
     const active=event&&(event.aim||w.tick-event.tick<=4);
     const a=active&&(['pie','stew'].includes(event.kind)?event:hit.find(x=>x.role===event.actor)||w.life.population.members.find(x=>x.id===event.actor));

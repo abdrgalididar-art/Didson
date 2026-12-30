@@ -64,6 +64,7 @@ function verify(version){
         click('[data-speed="8"]');
         for(let n=0;n<90&&state().life.origin.joined===null;n++)w.clockPulse();
         check(state().life.origin.joined!==null&&find('#residentCount').textContent==='2','Real arrival on origin map');
+        check(['notice','approach'].includes(find('#focusMoment').dataset.meeting),'Visible second resident greeting');
         const arrival=state().objects.length;
         click('[data-gift="49"]');tap(240,116);
         const pan=state().objects.at(-1);

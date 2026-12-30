@@ -401,7 +401,7 @@ body.waiting{overflow:hidden}
 #spanDays small{padding-right:4px}
 
 /* The observer release keeps legacy records readable after an upgrade. */
-html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#cancelTown,#smartPlace,#spanSettings,#spanUndo,.spanConfig label,#aidOptions,#aidDirection,#helpCard [data-caller],#cancelAid,#aidHint,#talk .lesson,#editProfile,#askWhy,#tryBoth,#chatSetup,#chatModes,#chatModeInfo,#invitation,#nameForm,#questionForm,#prompts,#clearDialogue,#chatTrip,#reset,#manageObjects,[data-kind=remove],#removal,#noteList button,#chatNotes .row,#actionsChat,#data>.block>.toggle,#data>.block>label,#chatReceipt){display:none!important}
+html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#cancelTown,#smartPlace,#spanSettings,#spanUndo,.spanConfig label,#aidOptions,#aidDirection,#helpCard [data-caller],#cancelAid,#aidHint,#talk .lesson,#editProfile,#askWhy,#tryBoth,#chatSetup,#chatModes,#chatModeInfo,#invitation,#nameForm,#questionForm,#prompts,#clearDialogue,#chatTrip,#manageObjects,[data-kind=remove],#removal,#noteList button,#chatNotes .row,#actionsChat,#data>.block>.toggle,#data>.block>label,#chatReceipt){display:none!important}
 #lexList button:disabled{opacity:1;cursor:default}
 #spanDays{max-width:100%;overflow:auto;padding-bottom:3px}
 #spanDays button{min-width:35px}

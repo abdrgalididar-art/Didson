@@ -90,6 +90,15 @@ function refused(m,key,mass,road,setup){
  if(!bad||mass>bad.mass*1.25)return false;
  return !bad.margin||setup>=Math.max(0,road-7)*bad.margin*Math.min(1,mass/bad.mass);
 }
+// A positive estimate covers the detour, assembly fee and required 6% saving.
+// The actual outcome is graded independently from the paid walking steps.
+function estimatePractice(w,a,m,r,cargo,road,mass){
+ if(!intact(w,r))return 0;
+ const o=physical(w,r)[0],extra=Math.max(0,dist(a,o)+dist(o,cargo)-dist(a,cargo));
+ const setup=.045+extra*.016;
+ if(extra>132||m&&refused(m,r.key,mass,road,setup))return 0;
+ return road*.022*(1+mass*.14)*(.94-evaluate(r.parts).factor(mass))-setup;
+}
 // Compare only already permitted deliveries. No reservations, marks or RNG.
 function practice(w,a,id,cargo,dest,mass){
  if(!root.GenesisCharacter||!w.life.learning||Math.max(a.hunger,a.thirst,a.fatigue)>=34)return 0;
@@ -98,11 +107,8 @@ function practice(w,a,id,cargo,dest,mass){
  let best=0;
  for(const r of v.rigs){
   const k=m.known.find(x=>x.key===r.key&&!x.used&&x.from!==id);
-  if(!k||!intact(w,r))continue;
-  const o=physical(w,r)[0],extra=Math.max(0,dist(a,o)+dist(o,cargo)-dist(a,cargo));
-  const setup=.045+extra*.016;
-  if(extra>132||refused(m,r.key,mass,road,setup))continue;
-  const margin=road*.022*(1+mass*.14)*(.94-evaluate(r.parts).factor(mass))-setup;
+  if(!k)continue;
+  const margin=estimatePractice(w,a,m,r,cargo,road,mass);
   if(margin>0)best=Math.max(best,Math.min(72,24+margin*36));
  }
  return best;
@@ -167,11 +173,34 @@ function search(w,a,id,j,road,available,h){
  if(best)best.idea=study().idea(w,id,best,alternative,h);
  return best;
 }
+// A nearby experienced carrier can demonstrate a free rig at dispatch.
+// The student still has to fetch it, finish the trip and beat the control.
+function coach(w,a,id,j,cargo,road){
+ const v=w.life.fieldwork;
+ if(!root.GenesisCharacter||road<minRoad||!v.rigs.length||j.started!==w.tick||
+    Math.max(a.hunger,a.thirst,a.fatigue)>=34||(!validActor(id)&&w.tick-a.born<360)||
+    root.GenesisConflict?.held(w,id)||root.GenesisConflict?.active(w,id))return;
+ if(v.people[id]?.known.some(k=>v.rigs.some(r=>r.key===k.key)))return;
+ let best=null;
+ for(const rig of v.rigs){
+   if(!find(w,rig.key))continue;
+   const margin=estimatePractice(w,a,v.people[id],rig,cargo,road,j.mass);
+   if(margin<=0||best&&margin<=best.margin)continue;
+   for(const [teacher,m] of Object.entries(v.people)){
+     if(teacher===id||!m.known.some(k=>k.key===rig.key&&k.used)||v.tasks[teacher]||
+        dist(a,at(w,teacher))>16||root.GenesisConflict?.held(w,teacher)||root.GenesisConflict?.active(w,teacher))continue;
+     best={teacher,key:rig.key,margin};break;
+   }
+ }
+ if(best)demonstrate(w,best.teacher,id,best.key);
+}
 function start(w,a,id,j,dest){
  const v=w.life.fieldwork;
- if(!v||!dest||!j||v.tasks[id]||j.picked!==null||!v.people[id]&&!v.rigs.some(r=>r.gift))return;
+ if(!v||!dest||!j||v.tasks[id]||j.picked!==null)return;
  const cargo=lifeMatch(w,j.uid),road=dist(cargo,dest);
  if(!cargo)return;
+ coach(w,a,id,j,cargo,road);
+ if(!v.people[id]&&!v.rigs.some(r=>r.gift))return;
  const seen=new Set(v.rigs.map(r=>r.key)),h=study().habit(w,id);
  const rig=road>=minRoad&&evidence(w,id,j);
  const choice=rig||(road>=minRoad&&v.rigs.length+Object.keys(v.tasks).length<3&&search(w,a,id,j,road,seen,h));
@@ -324,14 +353,16 @@ function teach(w,id,m){
     (validActor(p)||w.tick-at(w,p).born>=120)&&!v.people[p]?.known.some(x=>x.key===key)&&
     !root.GenesisConflict?.held(w,p)&&!root.GenesisConflict?.active(w,p));
  const pupil=candidates.sort((a,b)=>(v.people[b]?.hard||0)-(v.people[a]?.hard||0)||dist(master,at(w,a))-dist(master,at(w,b)))[0];
- if(!pupil)return;
- const d=find(w,key);
+ if(pupil)demonstrate(w,id,pupil,key);
+}
+function demonstrate(w,id,pupil,key){
+ const m=w.life.fieldwork.people[id],d=find(w,key);
  remember(w,pupil,key,id);
  study().teach(w,id,pupil,key);
  root.GenesisCharacter?.lesson(w,id,pupil,'hauling');
  record(w,'lesson',id,{to:pupil,parts:d.parts});
  techMemory(w,pupil,id+' показал · '+labels[d.kind]);
- delete m.demo;
+ if(m.demo?.key===key)delete m.demo;
 }
 function after(w){
  const v=w.life.fieldwork;if(!v)return;

@@ -38,3 +38,33 @@ test('45 · spent, personal, unavailable and previously rejected devices receive
  assert.equal(run("entry.from='B';v.rigs=[];rank()"),0);
  assert.equal(run('v.rigs=[rig];v.people.A.refused=[{key,mass:5,margin:0}];rank()'),0);
 });
+function dispatch(change=''){
+ const run=example();
+ run(`s.tick=144; Object.assign(s,pupil); Object.assign(s.peer,pupil);
+ s.objects.push({...load45,uid:3,i:3});
+ v.people.B={hard:2,strain:0,known:[{key,used:true,from:'B',tick:100}],refused:[]};
+ delete v.people.A;
+ s.life.discoveries.entries.push({kind:F.evaluate(parts).kind,by:['B'],parts,tick:100});
+ const job={uid:3,started:s.tick,picked:null,mass:5,destinationId:'camp'};
+ ${change}
+ F.start(s,s,'A',job,dest)`);
+ return run;
+}
+test('45 · a nearby mentor can teach at dispatch but the student still owes a field trial',()=>{
+ const run=dispatch();
+ assert.equal(run('v.stats.lesson'),1);
+ assert.equal(run('v.stats.student'),0);
+ assert.equal(run('v.people.A.known[0].used'),false);
+ assert.equal(run('v.tasks.A.idea.basis'),'lesson');
+ assert.equal(run('v.tasks.A.idea.from'),'B');
+ assert.equal(run('s.life.learning.lessons[0].state'),'trying');
+ assert.equal(run('v.rigs.length'),0);
+ assert.equal(run('s.objects.length'),3);
+});
+test('45 · no remote demonstration, second-hand teaching, double booking or fictitious savings',()=>{
+ for(const change of ['s.peer.x+=17','v.people.B.known[0].used=false','v.rigs=[]','dest.x=50','v.tasks.B={key}','s.fatigue=41']){
+  const run=dispatch(change);
+  assert.equal(run('v.stats.lesson'),0,change);
+  assert.equal(run('v.stats.student'),0,change);
+ }
+});

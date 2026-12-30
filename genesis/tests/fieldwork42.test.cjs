@@ -80,6 +80,22 @@ test('42 · an expensive detour can outweigh a useful mechanism',()=>{
  assert(e&&e.cost<e.plain&&e.extra+e.cost>e.plain);
  assert.deepEqual(read(run,shelf),[]);
 });
+test('42 · a failed detour is remembered, yet the same mechanism can succeed when parts are closer',()=>{
+ const run=world();
+ run('heavy42();drop42(11,40,119);drop42(66,42,119);journey42(43);go42()');
+ assert.equal(run('s.life.fieldwork.stats.rejected'),1);
+ assert(run('s.life.fieldwork.people.A.refused[0].margin>0'));
+ assert(run('importWorld(exportWorld())'));
+ const start=run('exportWorld()');
+ run('journey42(43)');
+ assert(!run('s.life.fieldwork.tasks.A'));
+ assert(run('importWorld('+JSON.stringify(start)+')'));
+ run('for(const o of s.objects)if(o.i===11||o.i===66){o.x=40;o.y=54}journey42(43)');
+ assert(run('s.life.fieldwork.tasks.A'));
+ assert(run('go42()'));
+ assert.equal(run('s.life.fieldwork.stats.accepted'),1);
+ assert.deepEqual(read(run,shelf),['rollers/11.66']);
+});
 test('42 · restoration in mid-journey keeps exact parts and charges no second assembly',()=>{
  const run=world();run('heavy42();drop42(11);drop42(526);journey42();go42(17)');
  const snapshot=read(run,state);
@@ -134,4 +150,18 @@ test('42 · unassisted life from one founder to failed and successful tests, con
  assert(rows.some(e=>e.kind==='rejected'));
  assert(result.cost+result.extra<=.94*result.plain);
  const memory=read(run,state);assert(run('importWorld(exportWorld())'));assert.deepEqual(read(run,state),memory);
+});
+
+test('42 · a tool being used to assemble a bench stays unavailable to other jobs',()=>{
+ const run=world();
+ run(`const occupied42=[drop42(3).uid,drop42(33).uid];
+ const candidate42={kind:'support',ids:occupied42,condition:1,trial:{measurement:.9}};
+ s.life.technology.tools.push(candidate42);
+ s.life.chains.jobs.A={kind:'fixture',ids:[71,72],tool:{kind:'support',ids:occupied42.slice()}}`);
+ assert.equal(run("materialTool(s,['support'])"),undefined);
+ assert.equal(run("workshopTool(s,{equipment:['support']})"),undefined);
+ assert.equal(run("chainTool(s,[73,74])"),undefined);
+ assert(run("chainTool(s,[71,72],occupied42)===candidate42"));
+ run("delete s.life.chains.jobs.A");
+ assert(run("materialTool(s,['support'])===candidate42&&workshopTool(s,{equipment:['support']})===candidate42&&chainTool(s,[73,74])===candidate42"));
 });

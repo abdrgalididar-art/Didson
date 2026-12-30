@@ -64,8 +64,8 @@ function title(e){
  }
 }
 function explanation(e){
- if(e.kind==='rejected')return e.cost>=e.plain?'Снаряжение добавило тяжести. Для такого груза житель попробует другую пару.':
- 'С учётом подготовки не удалось сберечь хотя бы 6% усилий.';
+ if(e.kind==='rejected')return e.cost>=e.plain?'Само устройство слишком тяжёлое. Для такого груза житель попробует другую пару.':
+ 'С учётом подготовки не удалось сберечь 6% усилий. К этой паре можно вернуться, если детали окажутся ближе.';
  if(e.kind==='student')return e.from+' показал способ при встрече. Теперь '+e.id+' сам доставил груз.';
  if(e.kind==='accepted')return 'Испытание удалось. Первая рабочая версия появилась в подарках.';
  return 'Житель снова воспользовался проверенной конструкцией.';
@@ -80,7 +80,7 @@ function bars(box,e){
    row.append(el('span','',caption),el('b','',fmt(n+pre)),track);chart.append(row);
  };
  line('Вручную · расчёт',e.plain);line('С устройством',e.cost,e.extra);
- chart.append(el('small','roadLegend','Переноска '+fmt(e.cost)+'   ·   Подготовка '+fmt(e.extra)));
+ chart.append(el('small','roadLegend','Переноска '+fmt(Number(total.toFixed(2))-Number(e.extra.toFixed(2)))+'   ·   Подготовка '+fmt(e.extra)));
  box.append(chart);
 }
 function attach(open,choose){
@@ -94,7 +94,7 @@ function attach(open,choose){
    hero.append(thumb(f.kind),head);summary.append(hero);
    const dest=e.station==='camp'?'Лагерь':e.station==='store'?'Склад':'Аванпост '+e.station.slice(1);
    summary.append(el('div','roadRoute',types[e.cargo][0]+'   →   '+dest+'   ·   '+Math.round(e.distance)+' ед. пути'),
-     el('b','roadScore',bad?(saved<0?'На '+(-saved)+'% тяжелее':'Слишком мало пользы'):'На '+saved+'% меньше усилий'));
+     el('b','roadScore',bad?(saved<0?'На '+(-saved)+'% тяжелее':'Экономия меньше 6%'):'На '+saved+'% меньше усилий'));
    bars(summary,e);
    summary.append(el('p','roadNote',explanation(e)));
    const info=el('details','roadDisclosure');

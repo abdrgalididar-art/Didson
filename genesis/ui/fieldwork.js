@@ -82,9 +82,12 @@ function remember(w,id,key,from){
  if(m.known.some(x=>x.key===key))return;
  push(m.known,{key,from,tick:w.tick,used:false},10);
 }
-function refused(m,key,mass){
+// A poor mechanism and a costly walk are different failures. A learner can
+// revisit a detour only if the new approach fits the observed saving per unit.
+function refused(m,key,mass,road,setup){
  const bad=m.refused.find(r=>r.key===key);
- return bad&&mass<=bad.mass*1.25;
+ if(!bad||mass>bad.mass*1.25)return false;
+ return !bad.margin||setup>=Math.max(0,road-7)*bad.margin*Math.min(1,mass/bad.mass);
 }
 function evidence(w,id,j){
  const v=w.life.fieldwork,m=mind(w,id);
@@ -93,13 +96,14 @@ function evidence(w,id,j){
  const extra=o=>Math.max(0,dist(a,o)+dist(o,cargo)-dist(a,cargo));
  const candidates=[];
  for(const rig of v.rigs){
-   if(!intact(w,rig)||refused(m,rig.key,j.mass))continue;
+   if(!intact(w,rig))continue;
    const o=physical(w,rig)[0],knows=m.known.find(k=>k.key===rig.key);
    if(!knows&&!(rig.gift&&Math.min(dist(o,a),dist(o,cargo))<30))continue;
    const detour=extra(o);
    if(detour>132)continue;
    const f=evaluate(rig.parts);
    const road=dist(cargo,logisticsStations(w).find(z=>z.id===j.destinationId));
+   if(refused(m,rig.key,j.mass,road,.045+detour*.016))continue;
    if(knows&&(f.factor(j.mass)>=.94||knows.used&&.016*detour>=road*.022*(1+j.mass*.14)*(1-f.factor(j.mass))))continue;
    candidates.push({rig,score:1-f.factor(j.mass)-detour*.002});
  }
@@ -120,12 +124,12 @@ function search(w,a,id,j,road){
  for(let i=0;i<short.length;i++)for(let n=i+1;n<short.length;n++){
    const pair=[short[i],short[n]].sort((u,v)=>u.i-v.i||u.uid-v.uid),parts=pair.map(p=>p.i),ids=pair.map(p=>p.uid);
    const f=evaluate(parts);
-   if(!f||refused(m,f.key,j.mass))continue;
+   if(!f)continue;
    const lesson=m.known.find(k=>k.key===f.key);
    if(!lesson&&m.hard<2)continue;
    const paths=pair.map((o,k)=>dist(a,o)+path(o,pair[1-k])),first=paths[0]<=paths[1]?0:1;
    const extra=Math.max(0,paths[first]-dist(a,cargo));
-   if(extra>Math.min(180,road*1.28+32))continue;
+   if(extra>Math.min(180,road*1.28+32)||refused(m,f.key,j.mass,road,.22+extra*.016))continue;
    if(m.refused.length&&extra*.016>=road*.022*(1+j.mass*.14)*.35)continue;
    // Unknown components receive only a rough prior. The result is not known
    // until the owner actually finishes the route. A failure changes preference.
@@ -230,8 +234,9 @@ function finish(w,id,j,t){
  const success=t.paid+t.setup<=t.before*.94;
  if(!success){
    const prior=m.refused.find(r=>r.key===f.key);
-   if(prior)prior.mass=Math.max(prior.mass,j.mass);
-   else push(m.refused,{key:f.key,mass:j.mass},16);
+   const rejection={key:f.key,mass:j.mass,margin:Math.max(0,(t.before*.94-t.paid)/t.walk)};
+   if(prior)Object.assign(prior,rejection);
+   else push(m.refused,rejection,16);
    record(w,'rejected',id,report);
    techMemory(w,id,(t.paid>t.before?'Тяжело нести · ':'Не окупилась подготовка · ')+labels[f.kind]);
    if(t.reuse)putBack(w,t);
@@ -328,7 +333,7 @@ function restore(w,raw){
      const m=mind(w,id);m.hard=Math.min(9999,count(old.hard));m.strain=ok(old.strain)?old.strain:0;
      for(const r of list(old.refused,16)){
        if(typeof r?.key!=='string'||!/^(?:runner|sling|rollers)\/\d{1,3}\.\d{1,3}$/.test(r.key)||!ok(r.mass,1000))continue;
-       if(evaluate(r.key.split('/')[1].split('.').map(Number))?.key===r.key)m.refused.push({key:r.key,mass:r.mass});
+       if(evaluate(r.key.split('/')[1].split('.').map(Number))?.key===r.key)m.refused.push({key:r.key,mass:r.mass,margin:ok(r.margin,1)?r.margin:0});
      }
      for(const k of list(old.known,10))if(validKey(k?.key)&&person(k.from)&&integer(k.tick,w.tick)&&find(w,k.key).tick<=k.tick)
        m.known.push({key:k.key,from:k.from,tick:k.tick,used:k.used===true});

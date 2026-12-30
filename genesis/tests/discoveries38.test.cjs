@@ -134,3 +134,21 @@ test('38 · emergency during delivery leaves each portion once at its current lo
  assert.deepEqual(read(run,positions),before);
  assert(run('importWorld(exportWorld())'));assert.deepEqual(read(run,positions),before);
 });
+test('38 · using a gifted spear consumes one copy, resumes the encounter and never awards another invention',()=>{
+ const {run}=fresh();
+ run(`batching=true;s.tick=599;s.socialAt=598;s.objects=[];
+  for(const a of [s,s.peer])Object.assign(a,{hunger:46,thirst:10,fatigue:12,trust:-9,x:a===s?174:186,y:147});
+  s.temperament.risk=1.35;s.emotions.frustration=80;s.traits.caution=.6;
+  placeObject(s,0,180,147);lifeObjectKeys(s);GenesisFood.ensureIds(s);GenesisProvenance.sync(s);
+  GenesisDiscoveries.restore(s,{entries:[{kind:'spear',by:['B'],tick:391,parts:[]}]})`);
+ assert.equal(run("GenesisDiscoveries.place(s,'spear',175,153)"),'');
+ run('for(let n=0;n<12;n++)step(true)');
+ assert.equal(run('s.life.conflict.stats.equip'),1);
+ assert.equal(run('s.life.conflict.stats.spear||0'),0);
+ assert.equal(run("s.objects.some(o=>o.special==='spear')"),false);
+ assert(run('importWorld(exportWorld())'));
+ assert.equal(run('s.life.conflict.job.armed'),true);
+ assert.equal(run("GenesisDiscoveries.find(s,'spear').tick"),391);
+ assert.equal(run("GenesisDiscoveries.place(s,'spear',155,160)"),'');
+ assert.deepEqual(read(run,codes),['spear']);
+});

@@ -697,7 +697,9 @@ html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#canc
 .designRow .rare{font-size:10px;font-weight:650;letter-spacing:.55px;color:var(--gold)}
 .designIcon{display:grid;place-items:center;width:42px;height:46px;font-size:25px;color:#a5efd0;background:#10282e;border-radius:13px}
 .designIcon canvas{width:40px;height:40px}
-.plusGift{font-size:21px;color:var(--mint)}
+.plusGift{width:21px;height:21px;display:grid;place-items:center;background:#2b4948;color:var(--mint);border-radius:50%}
+.plusGift::before,.plusGift::after{content:"";grid-area:1/1;width:11px;height:1.7px;border-radius:2px;background:currentColor}
+.plusGift::after{transform:rotate(90deg)}
 .designEmpty{border:1px dashed #476168;border-radius:15px;background:#122127;padding:17px}
 .designEmpty b,.pactLine{color:var(--mint)}
 .designEmpty p{font-size:14px;margin:7px 0 0;color:#c8dbd9}

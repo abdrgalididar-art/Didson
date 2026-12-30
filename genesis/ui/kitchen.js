@@ -207,7 +207,7 @@ function action(w,a,id){
 function teach(w){
  const k=w.life.kitchen;
  if(!k.meals||w.tick%3||w.tick-(k.history[0]?.tick||0)<24||k.job)return;
- for(const g of social(w).groups){
+ for(const g of [...social(w).groups,...(root.GenesisPacts?.allies(w)||[])]){
   for(const reader of g.members){
    const a=actor(w,reader);
    if(!a||!k.known[reader]||need(a)>=55||

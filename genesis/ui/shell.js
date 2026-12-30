@@ -301,8 +301,12 @@
     window.GenesisCollection.caption(s);
     if(!$('veil').hidden){
       if(!$('objectSheet').hidden&&$('designList').dataset.count!==String(s.life.discoveries.entries.length))inventory(kind);
-      if(!$('tradeSheet').hidden&&$('tradeSheet').dataset.time!==String(s.tick)){
-        window.GenesisCollection.report(s);$('tradeSheet').dataset.time=s.tick;
+      if(!$('tradeSheet').hidden){
+        const v=s.life.pacts,j=v.job;
+        const signature=[v.log[0]?.tick,v.log[0]?.kind,v.links.length,j?.start,j?.food?.path.length,j?.water?.path.length].join('/');
+        if($('tradeSheet').dataset.signature!==signature){
+          window.GenesisCollection.report(s);$('tradeSheet').dataset.signature=signature;
+        }
       }
     }
     thoughts.dialogue.home();town.home();chronicle.home();observer.home();

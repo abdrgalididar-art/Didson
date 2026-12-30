@@ -10,12 +10,12 @@ const need=a=>Math.max(a.hunger,a.thirst,a.fatigue);
 const idOK=id=>typeof id==='string'&&/^(?:A|B|C[1-9][0-9]{0,5})$/.test(id);
 const uid=n=>Number.isSafeInteger(n)&&n>0&&n<=1000000000;
 const time=(n,t)=>Number.isSafeInteger(n)&&n>=0&&n<=t;
-const pair=(w,x,y)=>social(w)?.groups.find(g=>g.members.includes(x)&&g.members.includes(y));
+const pair=(w,x,y)=>social(w)?.groups.find(g=>g.members.includes(x)&&g.members.includes(y))||root.GenesisPacts?.linked(w,x,y);
 const hearth=w=>w.town.sites.find(t=>t.kind==='hearth');
 const tool=(w,i,key)=>w.objects.find(o=>o.i===i&&o.uid===key);
 const input=(w,i,key)=>w.objects.find(o=>o.i===i&&o.foodUid===key&&!o.foodPrepared);
 const stages=['read','show','gather','stir'];
-const kinds=[...stages,'share','teach','apart','missing','later'];
+const kinds=[...stages,'share','teach','study','apart','missing','later'];
 const lesson=new WeakMap(),turns=new WeakMap();
 const isMember=(w,id)=>{const j=w.life?.kitchen?.job;return !!j&&(id===j.cook||id===j.reader)};
 function reserved(w,o){
@@ -90,6 +90,7 @@ function end(w,why){
  k.job=null;k.next=w.tick+(why?90:1920);
 }
 function willing(w,id){
+ if(root.GenesisPacts?.active(w,id))return false;
  if(root.GenesisConflict?.active(w,id)||root.GenesisConflict?.held(w,id))return false;
  const a=actor(w,id),v=w.life,p=v.population;
  if(!a||need(a)>=65)return false;
@@ -117,13 +118,13 @@ function before(w){
  if(k.meals&&(!w.objects.some(o=>o.i===0&&!o.foodPrepared&&!locks.has(o))||
     v.foodSystem.trees.length<2&&!v.behavior?.offers.some(of=>w.tick-of.tick<100)))return;
  let roles=null;
- for(const g of social(w).groups){
+ for(const g of [...social(w).groups,...(root.GenesisPacts?.allies(w)||[])]){
   const list=g.members.filter(id=>willing(w,id));
   for(const reader of list)for(const cook of list){
    if(reader===cook||root.GenesisConflict?.avoids(w,reader,cook)||!book&&!k.known[reader])continue;
    const r=actor(w,reader),c=actor(w,cook),practice=v.behavior?.practice||{};
    const remembered=!!k.known[reader],apprentice=!!k.known[cook]&&cook.startsWith('C');
-   const score=(remembered?8:0)+(apprentice?10:0)+(practice[reader]?.copy||0)+(practice[cook]?.stir||0)
+   const score=(root.GenesisPacts?.linked(w,reader,cook)?5:0)+(remembered?8:0)+(apprentice?10:0)+(practice[reader]?.copy||0)+(practice[cook]?.stir||0)
     +Math.min(3,v.foodSystem.skills[cook]?.cook||0)-(distance(c,pan)+distance(r,remembered?hearth(w):book))/180
     -(need(r)+need(c))/90-(reader.startsWith('C')?1:0)-(cook.startsWith('C')?2:0);
    if(!roles||score>roles.score)roles={reader,cook,score};
@@ -240,6 +241,7 @@ function after(w){
  }else if(j.phase==='stir'&&++j.beats>=(k.known[j.cook]?9:16)){
   if(!valid(w,j)||!root.GenesisFood.share(w,j,r,c,fire)){end(w,'missing');return}
   const e=record(w,j,'share');k.meals=Math.min(1000000,k.meals+1);k.first??=e;
+  root.GenesisDiscoveries?.recipe(w,j,fire);
   for(const id of [j.reader,j.cook]){
    k.known[id]??=w.tick;
    const a=actor(w,id);
@@ -251,6 +253,9 @@ function after(w){
   end(w);
  }
 }
-root.GenesisKitchen={gathering,restore,keep,before,action,after,reserved,addTools,isMember,
+root.GenesisKitchen={gathering,readBook(w,id){
+ const d=root.GenesisDiscoveries.find(w,'family');
+ if(d)record(w,{reader:d.by.find(x=>x!==id),cook:id,book:1},'study');
+},restore,keep,before,action,after,reserved,addTools,isMember,
  lesson:w=>lesson.get(w)?.tick===w.tick?lesson.get(w):null};
 })(globalThis);

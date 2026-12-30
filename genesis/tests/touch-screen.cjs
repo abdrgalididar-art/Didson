@@ -250,6 +250,50 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
   await until('!document.querySelector("#conflictSheet").hidden&&document.querySelector("#conflictSheet").textContent.includes("Плен временный")');
   await screenshot('custody');
   console.log('GENESIS_CONFLICT_OK 320 360 384, restored duel, one spear, one capture',captive);
+  await tap(center('#close'));
+  {
+  const village=require('./village38.cjs')();
+  assert.ok(await evaluate("window.importWorld("+JSON.stringify(village.world)+")"));
+  await until("!document.querySelector('#tradeCard').hidden");
+  await evaluate("document.querySelector('#tradeCard').scrollIntoView({block:'center'})");
+  await sleep(240);await tap(center('#tradeCard'));
+  await until("!document.querySelector('#tradeSheet').hidden&&!!document.querySelector('.tradeMap')");
+  assert.ok(await evaluate("document.querySelector('#tradeSheet').textContent.includes('заключили союз')"));
+  await screenshot('trade-384');
+  await tap(center('#close'));
+  await evaluate("window.scrollTo(0,0);document.querySelector('#addObject').scrollIntoView({block:'center'})");
+  await sleep(230);await tap(center('#addObject'));
+  await until("!document.querySelector('#objectSheet').hidden");
+  await tap(center('#foundTab'));
+  await until("document.querySelector('#controls').hidden&&!!document.querySelector('[data-design=family]')");
+  const before=JSON.parse(village.world).world;
+  const length=before.life.discoveries.entries.length;
+  assert.equal(await evaluate("document.querySelectorAll('#designList [data-design]').length"),length);
+  for(const [width,height] of [[320,640],[360,740],[384,840]]){
+    await metrics(width,height);await sleep(140);
+    const rows=await evaluate(`(()=>{
+      const box=document.querySelector('#objectSheet');
+      return [box.scrollWidth,box.clientWidth,Array.from(box.querySelectorAll('.designRow,.categories button')).every(n=>n.scrollWidth<=n.clientWidth+1)]
+    })()`);
+    await screenshot('gifts-'+width);
+    assert.ok(rows[0]<=rows[1]+1&&rows[2],'gift catalogue overflow at '+width+' '+JSON.stringify(rows));
+  }
+  await evaluate("document.querySelector('[data-design=stew]').scrollIntoView({block:'center'})");await sleep(220);
+  await tap(center('[data-design=stew]'));
+  await until("document.querySelector('#veil').hidden&&document.querySelector('#giftPrompt').textContent.includes('Тушёное яблоко')");
+  await evaluate("document.querySelector('#world').scrollIntoView({block:'center'})");await sleep(260);
+  await tap(tile(40,62));await sleep(180);
+  const after=await evaluate("JSON.parse(window.exportWorld()).world");
+  assert.equal(after.objects.length,before.objects.length+1);
+  const meal=after.objects.at(-1);
+  assert.equal(meal.foodPrepared,'stew');assert.equal(after.life.provenance.items[meal.provenanceId].origin.kind,'gift');
+  assert.equal(after.tick,before.tick);
+  assert.deepEqual(after.life.discoveries,before.life.discoveries);
+  await send('Page.reload',{ignoreCache:true});await sleep(490);
+  await until('document.readyState==="complete"&&!!window.onWorldFrame');
+  assert.equal(await evaluate("JSON.parse(window.exportWorld()).world.life.discoveries.entries.length"),length);
+  console.log('GENESIS_GIFTS_OK 320 360 384, catalogue, family book, delivery, placed meal, restart',length);
+  }
   assert.deepEqual(errors,[]);
   console.log('GENESIS_TOUCH_OK 320 360 384 · audio, cancel, drag, tap, identity, restart');
 }

@@ -288,6 +288,8 @@
   $('sharedMeal').onclick=openSupper;
   function openConflict(){window.GenesisParley.report(s);sheet('conflict','Споры и союзы')}
   $('conflictCard').onclick=openConflict;
+  $('tradeCard').onclick=()=>{window.GenesisCollection.report(s);sheet('trade','Союзы и обмен')};
+  $('giftNotice').onclick=()=>{meadow.cancel();kind='found';inventory(kind);sheet('object','Дать предмет')};
   $('focusMoment').onclick=()=>{
     if(window.GenesisParley.focus(s)){openConflict();return}
     if(window.GenesisSupper.focus(s)){openSupper();return}
@@ -296,6 +298,13 @@
   };
   function home(){
     window.GenesisMoments.caption(s);
+    window.GenesisCollection.caption(s);
+    if(!$('veil').hidden){
+      if(!$('objectSheet').hidden&&$('designList').dataset.count!==String(s.life.discoveries.entries.length))inventory(kind);
+      if(!$('tradeSheet').hidden&&$('tradeSheet').dataset.time!==String(s.tick)){
+        window.GenesisCollection.report(s);$('tradeSheet').dataset.time=s.tick;
+      }
+    }
     thoughts.dialogue.home();town.home();chronicle.home();observer.home();
     const pop=s.life.population;
     renderOrigin();
@@ -373,6 +382,9 @@
     const box=$('controls');
     $('removal').hidden=true;box.replaceChildren();
     text('pickerHint','Подарки и обычные предметы: '+s.objects.filter(o=>o.workshopRaw!==true&&!o.supplyReserve).length+'/40. Всего '+s.objects.length+'/52, резерв еды и зерна '+s.objects.filter(o=>o.supplyReserve).length+'/6. '+'Выберите предмет, затем точку на карте.');
+    box.hidden=kind==='found';
+    window.GenesisCollection.inventory(s,kind,d=>{closeSheet();meadow.choose(GenesisDiscoveries.type(d),d)});
+    if(box.hidden)return;
     types.forEach(([label,symbol,group],i)=>{
       if(kind==='life'&&group==='explore'||kind==='explore'&&group!=='explore')return;
       const b=el('button');b.append(el('span',symbol),label);
@@ -452,7 +464,7 @@
     const p=properties[o.i],box=$('inspectSheet');
     const facts=el('p',p.material+' · '+p.rarity+'\nТемпература '+p.temperature+' °C · масса '+p.mass+' · твёрдость '+p.hardness,'report');
     const words=el('p',founders().map(id=>display(id)+' — '+(chooseWord(agent(id),o.i)?.word||'нет названия')).join('\n'),'report');
-    const proof=s.life.workshopEvolution?.products[o.uid];box.replaceChildren(facts,words,el('p',[...GenesisProvenance.lines(s,o),...(proof?['Качество '+Math.round(proof.quality*100)+'% · мастер '+proof.actor+' · оборудование '+proof.equipmentIds.join(', ')+(proof.upstream?' · предшествующая деталь UID '+proof.upstream:'')]:[])].join('\n'),'report'));meadow.inspect(box,o);sheet('inspect',GenesisFood.label(o)||optName(o.i));
+    const proof=s.life.workshopEvolution?.products[o.uid];box.replaceChildren(facts,words,el('p',[...GenesisProvenance.lines(s,o),...(proof?['Качество '+Math.round(proof.quality*100)+'% · мастер '+proof.actor+' · оборудование '+proof.equipmentIds.join(', ')+(proof.upstream?' · предшествующая деталь UID '+proof.upstream:'')]:[])].join('\n'),'report'));meadow.inspect(box,o);window.GenesisCollection.inspect(s,box,o);sheet('inspect',GenesisFood.label(o)||optName(o.i));
   };
   function lessonHelp(){
     text('lessonHint',mode==='show'?'Одно слово до 16 букв. Можно использовать кириллицу или латиницу.':'Выберите знакомые слова или введите их через пробел. Порядок слов задаёт маршрут.');

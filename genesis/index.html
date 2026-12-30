@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 37.0</title>
+<title>EGO Genesis 38.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
@@ -37,6 +37,8 @@
 <script src="ui/meeting.js"></script>
 <script src="ui/kitchen.js"></script>
 <script src="ui/conflict.js"></script>
+<script src="ui/discoveries.js"></script>
+<script src="ui/pacts.js"></script>
 <script src="ui/population.js"></script>
 <script src="ui/lifeboard.js"></script>
 <script defer src="ui/settlement.js"></script>
@@ -46,6 +48,7 @@
 <script defer src="ui/greeting.js"></script>
 <script defer src="ui/supper.js"></script>
 <script defer src="ui/parley.js"></script>
+<script defer src="ui/collection.js"></script>
 <script defer src="ui/moments.js"></script>
 <script defer src="ui/scene.js"></script>
 <script defer src="ui/dialogue.js"></script>
@@ -55,7 +58,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">37.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">38.0</small></div>
   <button id="musicSwitch" aria-label="Музыка" aria-pressed="true">
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="mute" d="M16.5 9.5l5 5m0-5-5 5"/></svg>
   </button>
@@ -88,6 +91,7 @@
         <button class="primary" id="addObject"><i data-icon="plus"></i>Дать предмет</button>
       </div>
 
+      <button id="giftNotice" class="full" hidden></button>
       <button id="sharedMeal" class="full" hidden>
         <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">
           <circle cx="20" cy="20" r="20" fill="#3f392c"/>
@@ -107,6 +111,15 @@
           <path d="M17 14 Q16 16 19 17 M13 24 L21 26 Q24 26 23.5 24.5" fill="none" stroke="#234342" stroke-width="1.5" stroke-linecap="round"/>
         </svg>
         <span class="flex"><b>Споры и союзы</b><small id="conflictDetail"></small></span>
+        <i data-icon="chevron"></i>
+      </button>
+      <button id="tradeCard" class="full" hidden>
+        <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="20" fill="#274948"/>
+          <path d="M9 15H30L24 9 M31 25H10L16 31" stroke="#aaeace" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="10" cy="15" r="3.2" fill="#ffd087"/><circle cx="30" cy="25" r="3.2" fill="#85ddec"/>
+        </svg>
+        <span class="flex"><b>Союзы и обмен</b><small id="tradeDetail"></small></span>
         <i data-icon="chevron"></i>
       </button>
       <details id="settlementPanel">
@@ -503,7 +516,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 37.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 38.0 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -517,8 +530,8 @@
   <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <div class="line sheetTop"><h2 id="sheetTitle"></h2><button class="iconbtn" id="close" aria-label="Закрыть"><i data-icon="close"></i></button></div>
     <div id="objectSheet" hidden>
-      <div class="choices wide categories"><button data-kind="all">Все</button><button data-kind="life">Запасы</button><button data-kind="explore">Опыты</button><button data-kind="remove">Убрать</button></div>
-      <p class="muted" id="pickerHint"></p><div id="controls"></div><div id="removal"></div>
+      <div class="choices wide categories"><button data-kind="all">Все</button><button data-kind="found" id="foundTab">Изобретения <span id="foundCount"></span></button><button data-kind="life">Запасы</button><button data-kind="explore">Опыты</button><button data-kind="remove">Убрать</button></div>
+      <p class="muted" id="pickerHint"></p><section id="designList" hidden></section><div id="controls"></div><div id="removal"></div>
     </div>
     <form id="profileSheet" hidden>
       <label>Имя<input id="actorName" maxlength="16" autocomplete="off"></label>
@@ -532,6 +545,7 @@
     </div>
     <div id="supperSheet" hidden></div>
     <div id="conflictSheet" hidden></div>
+    <div id="tradeSheet" hidden></div>
     <div id="observedSheet" hidden></div>
     <div id="inspectSheet" hidden></div>
     <div id="infoSheet" hidden>
@@ -3303,6 +3317,7 @@ function step(force=false){if(paused&&!force)return;const world=s;if(originSolo(
   const greeting=globalThis.GenesisMeeting?.turn(world)===true,p=world.peer;
   if(!greeting){
     globalThis.GenesisConflict?.before(world);
+    globalThis.GenesisPacts?.before(world);
     if(!globalThis.GenesisConflict?.active(world,'A')&&!globalThis.GenesisConflict?.active(world,'B')){
       normBeforeStep(world);aidBeforeStep(world);
     }
@@ -3325,6 +3340,7 @@ function step(force=false){if(paused&&!force)return;const world=s;if(originSolo(
     globalThis.GenesisConflict?.after(world);
     globalThis.GenesisKitchen?.after(world);
     GenesisOrigin.after(world);globalThis.GenesisMeeting?.after(world);
+    globalThis.GenesisPacts?.after(world);globalThis.GenesisDiscoveries?.after(world);
   }
   if(!greeting)requestAI();
   draw(true);
@@ -4078,7 +4094,9 @@ function lifeReserved(w,skipKitchen=false,skipConflict=false){
   for(const id of v.population?.civic?.active?.ids||[])ids.add(id);
   for(const j of Object.values(v.production?.jobs||{}))if(j?.uid)ids.add(j.uid);
   if(!skipKitchen)globalThis.GenesisKitchen?.addTools(w,ids);
+  if(!skipKitchen&&v.discoveries)for(const o of w.objects)if(o.special==='family'&&o.uid)ids.add(o.uid);
   if(!skipConflict&&v.conflict?.job?.wood)ids.add(v.conflict.job.wood);
+  if(!skipConflict&&v.discoveries)for(const o of w.objects)if(o.special==='spear'&&o.uid)ids.add(o.uid);
   return ids;
 }
 // Only new optional projects yield to construction. In-flight owners and
@@ -4300,7 +4318,7 @@ function productionAction(w,a,id){
 }
 // 16.0: independent construction projects reserve actual physical parts, not a recipe.
 function techActor(w,id){return validActor(id)?projectAgent(w,id):w.life.population?.members.find(c=>c.id===id);}
-function techReady(w,id){if(globalThis.GenesisKitchen?.isMember(w,id))return false;const a=techActor(w,id),v=w.life,p=v.population;return a&&Math.max(a.hunger,a.thirst,a.fatigue)<52&&(validActor(id)?!v.haul[id]&&!v.production.jobs[id]&&!lifeDestination(w,id):w.tick-a.born>=360&&!p.invention?.jobs[id]&&!p.community?.jobs[id]&&!p.territories?.jobs[id]&&!p.regional?.routes[id])&&!v.foodSystem?.jobs[id]&&!v.materialRoutes?.[id]&&!v.materials?.jobs[id]&&!v.workshopRoutes?.[id]&&!v.workshopEvolution?.jobs[id]&&!v.logistics?.jobs[id]&&!v.chainRoutes?.[id]&&!v.chains?.jobs[id];}
+function techReady(w,id){if(globalThis.GenesisPacts?.active(w,id)||globalThis.GenesisKitchen?.isMember(w,id))return false;const a=techActor(w,id),v=w.life,p=v.population;return a&&Math.max(a.hunger,a.thirst,a.fatigue)<52&&(validActor(id)?!v.haul[id]&&!v.production.jobs[id]&&!lifeDestination(w,id):w.tick-a.born>=360&&!p.invention?.jobs[id]&&!p.community?.jobs[id]&&!p.territories?.jobs[id]&&!p.regional?.routes[id])&&!v.foodSystem?.jobs[id]&&!v.materialRoutes?.[id]&&!v.materials?.jobs[id]&&!v.workshopRoutes?.[id]&&!v.workshopEvolution?.jobs[id]&&!v.logistics?.jobs[id]&&!v.chainRoutes?.[id]&&!v.chains?.jobs[id];}
 function techMemory(w,id,label){const a=techActor(w,id);if(validActor(id)&&a)rememberEpisode(a,w.tick,'skill',label);else if(a?.mind){a.mind.memory.unshift({kind:'work',tick:w.tick,key:label.slice(0,32)});a.mind.memory.length=Math.min(48,a.mind.memory.length);}}
 function techMaterial(o){const p=properties[o.i];return {...p,...craftMaterial(o.i),...(globalThis.GenesisMaterials?.properties[o.i]||{}),...(globalThis.GenesisWorkshopEvolution?.properties[o.i]||{}),...(globalThis.GenesisChains?.properties[o.i]||{})};}
 function techItems(w,id,objects){return objects.map(o=>({id:o.uid,physical:techMaterial(o),estimate:(validActor(id)?experienceCount(techActor(w,id),o.i)>0:w.life.technology?.observed[id]?.includes(o.uid))?techMaterial(o):null}));}
@@ -4562,8 +4580,10 @@ function initLife(w){
   if(globalThis.GenesisOrigin&&old.origin){const origin=GenesisOrigin.restore(old.origin,w.tick);if(origin)v.origin=origin;}
   if(globalThis.GenesisOrigin&&!v.origin)v.community=GenesisOrigin.community(old.community,w.tick);
   if(globalThis.GenesisMeeting)v.meeting=GenesisMeeting.restore(old.meeting,w.tick,v.origin||v.community);
+  if(globalThis.GenesisPacts)v.pacts=GenesisPacts.restore(w,old.pacts);
   if(globalThis.GenesisKitchen)v.kitchen=GenesisKitchen.restore(w,old.kitchen);
   if(globalThis.GenesisConflict)v.conflict=GenesisConflict.restore(w,old.conflict);
+  if(globalThis.GenesisDiscoveries)GenesisDiscoveries.restore(w,old.discoveries);
   return v;
 }
 function lifePredict(w,id,act,i,j){
@@ -5213,7 +5233,9 @@ function meadowOwners(w){
   for(const t of [...(w.craftTools||[]),...(tech?.tools||[]),...(v.chains?.fixtures||[])])
     ids(t.ids,t.creator||t.actor||t.maker,'часть изделия',true);
   // A future kind of reservation still takes priority over a drag.
-  ids(lifeReserved(w),null,'в работе');
+  const remaining=lifeReserved(w);
+  if(v.discoveries)for(const o of w.objects)if(o.special==='spear'||o.special==='family')remaining.delete(o.uid);
+  ids(remaining,null,'в работе');
   if(w.town?.active)for(const id of ['A','B']){
     const job=townJob(w,id);
     if(job&&(job.stage==='load'||job.stage==='tinder'))hold(job.point,id,'строительство');

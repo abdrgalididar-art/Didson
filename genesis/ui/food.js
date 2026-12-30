@@ -99,6 +99,8 @@ function ids(w){
  }
 }
 function label(o){
+ if(o?.special==='family')return 'Семейная книга рецептов';
+ if(o?.special==='spear')return 'Копьё';
  if(o?.foodPrepared==='pie')return 'Яблочный пирог';
  if(o?.foodPrepared==='stew')return 'Тушёное яблоко';
  return null;

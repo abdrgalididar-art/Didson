@@ -139,6 +139,10 @@ function settle(w,p){
   if(!offerValid(w,p,o)){cancelOffer(w,p);return}
   const a=living(p,o.a),b=living(p,o.b),ta=find(e,o.giveA),tb=find(e,o.giveB),camp=w.life.camp;
   if(dist(a,camp)>7||dist(b,camp)>7||dist(a,ta)>12||dist(b,tb)>12)return;
+  swap(w,p,a,b,ta,tb);
+}
+function swap(w,p,a,b,ta,tb){
+  const e=p.exchange;
   // A one-for-one exchange of custody at the same physical place.
   // The exact two UIDs and coordinates remain unchanged.
   ta.owner=b.id;tb.owner=a.id;
@@ -147,9 +151,21 @@ function settle(w,p){
   e.trades=inc(e.trades);record(e,'trade',w.tick,{actor:a.id,peer:b.id,token:ta.id,otherToken:tb.id,resource:ta.kind,otherResource:tb.kind});
   e.tradeNext[a.id]=w.tick+30;e.tradeNext[b.id]=w.tick+30;e.offer=null;
 }
+function stopTrip(w,p,i,when,...tokens){
+  const job=p.exchange.jobs[i];
+  if(job&&(job.kind==='gather'&&job.start===when||job.kind==='deliver'&&tokens.includes(job.token)))stopJob(w,p,{id:i});
+}
+function completeTrip(w,p,j){
+  const e=p.exchange,a=living(p,j.a),b=living(p,j.b),ta=find(e,j.food.id),tb=find(e,j.water.id),camp=w.life.camp;
+  if(e.offer||!a||!b||!adult(w,a)||!adult(w,b)||a===b||ta?.owner!==a.id||tb?.owner!==b.id||
+     ta.state!=='stored'||tb.state!=='stored'||ta.kind!=='food'||tb.kind!=='water'||ta.lastTrade||tb.lastTrade||
+     !atCamp(w,ta)||!atCamp(w,tb)||dist(a,camp)>7||dist(b,camp)>7||dist(a,ta)>12||dist(b,tb)>12||
+     e.jobs[a.id]||e.jobs[b.id]||maxNeed(a)>=61||maxNeed(b)>=61)return false;
+  swap(w,p,a,b,ta,tb);return true;
+}
 function startOffer(w,p){
   const e=p.exchange,camp=w.life?.camp;
-  if(e.offer||!point(camp)||w.tick%3!==0)return;
+  if(w.life?.pacts?.job||e.offer||!point(camp)||w.tick%3!==0)return;
   const eligible=p.members.filter(c=>adult(w,c)&&!e.jobs[c.id]&&!busy(w,p,c)&&(e.tradeNext[c.id]||0)<=w.tick&&dist(c,camp)<110);
   const candidates=[];
   for(let i=0;i<eligible.length;i++)for(let j=i+1;j<eligible.length;j++){
@@ -187,14 +203,15 @@ function action(w,p,c,walk){
   const own=owns(e,c.id),j=e.jobs[c.id],o=e.offer;
   // Consume an owned physical portion only when it is actually reached.
   // At very urgent needs, take a closer private reserve or fall through to survival.
-  const choices=own.filter(t=>need(c,t.kind)>=(t.lastTrade?.to===c.id?20:48)&&need(c,t.kind)>=c.fatigue)
+  const onTrip=root.GenesisPacts?.active(w,c.id);
+  const choices=own.filter(t=>need(c,t.kind)>=(t.lastTrade?.to===c.id?20:onTrip?61:48)&&need(c,t.kind)>=c.fatigue)
     .sort((a,b)=>need(c,b.kind)-need(c,a.kind)||dist(c,a)-dist(c,b));
   const t=choices[0];
   if(t&&(dist(c,t)<=7||dist(c,t)<=dist(c,w.life[source[t.kind]])+8&&maxNeed(c)<78)){
     if(o&&(o.a===c.id||o.b===c.id))cancelOffer(w,p,c);
     c.goal=t.kind;if(move(c,t,walk))consume(w,p,c,t);return true;
   }
-  if(maxNeed(c)>=48||c.health<=55){
+  if(maxNeed(c)>=(onTrip?61:48)||c.health<=55){
     if(o&&(o.a===c.id||o.b===c.id))cancelOffer(w,p,c);
     if(j&&(maxNeed(c)>=85||c.health<=55))stopJob(w,p,c);
     return false;
@@ -243,6 +260,7 @@ function after(w,p){
   for(const id of Object.keys(e.accounts))if(!ids.has(id))delete e.accounts[id];
   for(const id of Object.keys(e.next))if(!ids.has(id))delete e.next[id];
   for(const id of Object.keys(e.tradeNext))if(!ids.has(id))delete e.tradeNext[id];
+  root.GenesisPacts?.receive(w);
   if(e.offer)settle(w,p);
   else startOffer(w,p);
 }
@@ -254,5 +272,5 @@ function summary(p,c){
 function tokenLines(t){
   return ['Личный запас · '+labels[t.kind]+' · UID '+t.id,t.owner?'Владелец: '+t.owner:'Найденный бесхозный запас',t.state==='stored'?'Хранится в лагере':t.state==='carried'?'Переносится / лежит в точке последнего переноса':'Оставлен на местности','Добыт: '+t.gatherer+' · такт '+t.acquired+' · природный запас '+t.before+' → '+t.after,...(t.lastTrade?['Обмен: '+t.lastTrade.from+' → '+t.lastTrade.to+' · такт '+t.lastTrade.tick]:[])];
 }
-const api={restore,action,after,summary,tokenLines};root.GenesisExchange=api;if(typeof module!=='undefined')module.exports=api;
+const api={restore,action,after,summary,tokenLines,busy,completeTrip,stopTrip};root.GenesisExchange=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

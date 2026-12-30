@@ -55,13 +55,13 @@
       c.textAlign='center';c.textBaseline='middle';c.font=Math.round(size*.7)+'px sans-serif';
       c.fillStyle='#fff';c.fillText(prepared==='pie'?'🥧':prepared?'🍲':types[i][1],size/2,size/2);
     };
-    const label=pick=>pick.object?GenesisFood.label(pick.object)||types[pick.i][0]:types[pick.i][0];
+    const label=pick=>pick.design?GenesisDiscoveries.title(pick.design):pick.object?GenesisFood.label(pick.object)||types[pick.i][0]:types[pick.i][0];
     const show=()=>{
       text('giftPrompt',selection?label(selection)+' · коснись места на поляне':
         help?'Ставь предметы и наблюдай за персонажем':'Перетащи вещь или выбери подарок');
       cancelBtn.hidden=!selection;
       arena.classList.toggle('choosing',!!selection);
-      buttons.forEach(b=>b.setAttribute('aria-pressed',String(!!selection&&!selection.object&&selection.i===Number(b.dataset.gift))));
+      buttons.forEach(b=>b.setAttribute('aria-pressed',String(!!selection&&!selection.object&&!selection.design&&selection.i===Number(b.dataset.gift))));
     };
     function clearPointer(){
       const old=pointer;pointer=null;
@@ -78,9 +78,9 @@
       const r=map.getBoundingClientRect();
       if(r.top<0||r.bottom>innerHeight-60)arena.scrollIntoView({block:'center'});
     }
-    const choose=i=>select({i,world:s});
+    const choose=(i,design=null)=>select({i,design,world:s});
     function toggleGift(i){
-      if(selection&&!selection.object&&selection.i===i)cancel();else choose(i);
+      if(selection&&!selection.object&&!selection.design&&selection.i===i)cancel();else choose(i);
     }
     function commit(pick,x,y){
       if(s!==pick.world||!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>360||y>280)return;
@@ -89,12 +89,16 @@
         const why=meadowMove(s,pick.object,x,y);
         if(why){notify(why);return}
         note('Новое место · '+name);
+      }else if(pick.design){
+        const why=GenesisDiscoveries.place(s,GenesisDiscoveries.key(pick.design),x,y);
+        if(why){notify(why);return}
+        note('Подарок по открытому рецепту · '+name);
       }else{
         if(!placeObject(s,pick.i,x,y)){notify('На поляне нет свободного места для подарка');return}
         lifeObjectKeys(s);GenesisFood.ensureIds(s);
         GenesisProvenance.gift(s,s.objects.at(-1));note('На поляне появился подарок · '+name);
       }
-      window.GenesisBehavior?.offer(s,pick.object||s.objects.at(-1));
+      if(!pick.design)window.GenesisBehavior?.offer(s,pick.object||s.objects.at(-1));
       help=false;show();draw(); // draw() checkpoints the change, including while paused
       if(saveProblem)notify(saveProblem);
     }
@@ -146,7 +150,10 @@
       if(!p.drag){
         p.drag=true;selection=null;show();
         if(p.pick.busy){notify(p.pick.busy.label);return}
-        glyph(ghost,p.pick.i,p.pick.object?.foodPrepared);
+        if(p.pick.object?.special){
+          const c=ghost.getContext('2d');c.clearRect(0,0,120,120);
+          window.GenesisCollection.paintItem(c,p.pick.object.special,60,60,4);
+        }else glyph(ghost,p.pick.i,p.pick.object?.foodPrepared);
         ghost.hidden=false;
       }
       if(p.pick.busy)return;

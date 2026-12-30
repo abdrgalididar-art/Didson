@@ -2,7 +2,7 @@
 // the same persisted event, including when the game is paused or reloaded.
 window.GenesisParley=(()=>{
  'use strict';
- const warm=k=>!['quarrel','arm','face','duel','spear','victory','capture','back','withdraw','interrupted'].includes(k);
+ const warm=k=>!['quarrel','arm','face','duel','spear','equip','victory','capture','back','withdraw','interrupted'].includes(k);
  const day=t=>'День '+(1+Math.floor(t/120));
  function subject(e){
   if(e.kind==='join')return 'После освобождения';
@@ -18,6 +18,7 @@ window.GenesisParley=(()=>{
    notice:[subject(e),pair+' решают, как поступить',['eye','wait']],
    offer:['Готовы поделиться',pair+' подходят за порцией',[icon,'heart']],
    arm:[a+' мастерит копьё',b+' ждёт, чем кончится спор',['timber','eye']],
+   equip:[a+' взял подаренное копьё','Решение ещё можно изменить',['spear','eye']],
    spear:[a+' сделал копьё','Пока ещё можно разойтись',['spear','alarm']],
    face:[a+' держит копьё',e.cause==='memory'?b+' помнит прошлую ссору':b+' настороже. Хватит ли '+supplies+' двоим?',['spear','eye']],
    duel:['Схватка',a+' нападает · '+b+' защищается',['spear','guard']],

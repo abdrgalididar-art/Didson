@@ -118,6 +118,7 @@ function updateGroups(w,s,live){
  };
  for(const [id,r] of Object.entries(s.pairs)){
   const [a,b]=id.split('.');if(!live.has(a)||!live.has(b))continue;
+  if(root.GenesisPacts?.separated(w,a,b))continue;
   if(root.GenesisConflict?.apart(w,a)||root.GenesisConflict?.apart(w,b)||root.GenesisConflict?.avoids(w,a,b))continue;
   const positive=r.help+r.lessons+r.exchange>0||r.trust>=15;
   const fresh=r.lastNear!==null&&w.tick-r.lastNear<=90;
@@ -217,7 +218,7 @@ function after(w){
   r.contacts=inc(r.contacts);r.dwell=inc(r.dwell);r.lastNear=w.tick;s.stats.contacts=inc(s.stats.contacts);
   if(!r.met&&r.dwell>=3){r.met=true;r.encounters=inc(r.encounters);s.stats.encounters=inc(s.stats.encounters);log(s,'encounter',w.tick,[a,b],null,{reason:'near'});}
  }
- facts(w,s,live);updateGroups(w,s,live);return true;
+ facts(w,s,live);root.GenesisPacts?.crews(w);updateGroups(w,s,live);return true;
 }
 function status(w){
  const s=state(w);if(!s)return null;

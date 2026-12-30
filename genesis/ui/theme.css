@@ -679,3 +679,44 @@ html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#canc
 .parleyRow:before{content:"";display:block;position:absolute;left:-5px;top:3px;width:9px;height:9px;border-radius:50%;background:var(--choice);box-shadow:0 0 0 4px #13272a}
 .parleyRow>b{display:block;font-size:15px;color:#edf6ef;margin-top:5px}
 #conflictSheet .parleyRow p{font-size:13px;margin-top:2px;color:#b8cfca}
+
+/* 38.0 · designs and deliveries */
+#objectSheet .categories{display:grid;grid-template-columns:auto auto auto auto}
+#objectSheet .categories button{gap:3px;padding:7px 3px;min-height:41px;font-size:clamp(11px,3.42vw,14px)}
+#foundCount:not(:empty){border-radius:8px;background:#14272b;padding:2px 4px;font-size:11px;color:var(--mint)}
+#designList{margin:0 0 13px}
+#designList>.line{margin:0 0 5px;font-size:14px}
+#designList>.line button{min-height:35px;padding:5px 8px;background:transparent;color:var(--mint)}
+.designRows{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.designRow{display:grid;grid-template-columns:42px minmax(0,1fr) 21px;gap:11px;align-items:center;text-align:left;padding:11px;background:#20363d;border-color:#34525a}
+.designRow>span:nth-child(2),#tradeCard .flex{display:grid;min-width:0;gap:3px;overflow-wrap:anywhere;line-height:1.36}
+.designRow b{font-size:15px}
+.designRow small{font-size:12px;color:#c4d6d9}
+.designRow .signature{color:#a5c1bb}
+.designRow[data-design=family],#giftNotice{background:linear-gradient(115deg,#3d3626,#253331);border-color:#706045;color:#ffe6ae}
+.designRow .rare{font-size:10px;font-weight:650;letter-spacing:.55px;color:var(--gold)}
+.designIcon{display:grid;place-items:center;width:42px;height:46px;font-size:25px;color:#a5efd0;background:#10282e;border-radius:13px}
+.designIcon canvas{width:40px;height:40px}
+.plusGift{font-size:21px;color:var(--mint)}
+.designEmpty{border:1px dashed #476168;border-radius:15px;background:#122127;padding:17px}
+.designEmpty b,.pactLine{color:var(--mint)}
+.designEmpty p{font-size:14px;margin:7px 0 0;color:#c8dbd9}
+#giftNotice{margin-top:9px;line-height:1.3;font-size:13px}
+#tradeCard{display:flex;text-align:left;gap:11px;background:linear-gradient(110deg,#193a3c,#192b2d);border:1px solid #315654;padding:9px 12px;margin-top:10px;color:#a2e8da;border-radius:16px}
+#tradeCard svg,#tradeCard i{flex:none}
+#tradeCard b{font-size:15px}
+#tradeCard small{font-size:12px;color:#cadfdb}
+.tradePath,.pactLine{background:#1b353b;border-radius:16px;padding:14px;margin:9px 0}
+.pactLine{border:1px solid #3b615c;font-size:14px}
+.tradeMap{display:block;width:100%;max-width:385px;margin:11px auto 4px;border-radius:12px}
+.cargoLine{display:grid;grid-template-columns:44px 1fr;gap:2px 4px;font-size:13px;margin:11px 0 0}
+.cargoLine small{grid-column:2;font-size:12px}
+.cargoLine b{color:var(--gold)}
+.cargoLine:last-child b{color:#85ddec}
+.tradeEvent{border-top:1px solid #31484d;padding:10px 0;font-size:14px}
+.tradeEvent small{color:#abc6bf}
+@media(max-width:347px){
+ #objectSheet .categories button{font-size:11px;padding:6px 1px}
+ .designRow{padding:9px;gap:7px}
+ .designRow b{font-size:14px}
+}

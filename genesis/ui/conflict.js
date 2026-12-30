@@ -22,7 +22,7 @@ const meter=k=>k==='food'?'hunger':'thirst';
 const pair=(w,a,b)=>lives(w).pairs[key(a,b)];
 const recordNow=new WeakMap();
 const phases=['notice','offer','arm','face','duel','back'];
-const outcomes=['share','yield','truce','alliance','withdraw','quarrel','victory','capture','release','escape','join','calm','interrupted'];
+const outcomes=['equip','share','yield','truce','alliance','withdraw','quarrel','victory','capture','release','escape','join','calm','interrupted'];
 const reasons=['last','empty','memory','aid','respect','care','fear','anger','support','practice','tired','resolve','separate','help','mercy','timeout','choice','supply','busy'];
 function mutual(w,a,b){
  if(key(a,b)==='A.B')return Math.min(w.trust,w.peer.trust);
@@ -59,7 +59,7 @@ function avoids(w,a,b){
 }
 function busy(w,id){
  const v=w.life;
- if(root.GenesisKitchen?.isMember(w,id))return true;
+ if(root.GenesisPacts?.active(w,id)||root.GenesisKitchen?.isMember(w,id))return true;
  if(id==='A'||id==='B')return !!(w.aid.active||w.norms.active||w.town.active||w.speech.journey||v.haul[id]);
  const p=v.population;
  return !!(p.regional?.routes[id]||p.territories?.jobs[id]||p.exchange?.jobs[id]||
@@ -136,7 +136,7 @@ function restore(w,old){
    (!j.armed||['face','duel','back'].includes(j.phase))&&at(j.start)&&at(j.since)&&j.since>=j.start&&w.tick-j.start<100&&
    (j.food===null||uid(j.food))&&(j.wood===null||uid(j.wood))&&
    (j.phase==='arm')===!!j.wood&&(!['face','duel'].includes(j.phase)||j.armed===true)&&
-   (!j.armed||v.history.some(e=>e.kind==='spear'&&e.tick>=j.start&&e.a===j.a&&e.b===j.b))&&canKeep(w,j)){
+   (!j.armed||v.history.some(e=>['spear','equip'].includes(e.kind)&&e.tick>=j.start&&e.a===j.a&&e.b===j.b))&&canKeep(w,j)){
   v.job={a:j.a,b:j.b,k:j.k,cause:j.cause,phase:j.phase,start:j.start,since:j.since,food:j.food,wood:j.wood,armed:j.armed===true};
  }
  return v;
@@ -346,7 +346,7 @@ function settle(w,j,x,y){
  if(j.cause!=='memory'&&canShare&&(trust>=8||hostile<.33||!!r?.help&&hostile<.65)){phase(w,j,'offer');return}
  if(hostile>.54&&trust<13&&x.fatigue<61){
   const taken=root.meadowOwners(w);
-  const stick=w.objects.filter(o=>wood(o)&&!taken.has(o)&&dist(x,o)<=178).sort((o,q)=>dist(x,o)-dist(x,q))[0];
+  const stick=w.objects.filter(o=>wood(o)&&!taken.has(o)&&dist(x,o)<=178).sort((o,q)=>Number(q.special==='spear')-Number(o.special==='spear')||dist(x,o)-dist(x,q))[0];
   if(stick){j.wood=stick.uid;phase(w,j,'arm');return}
   finish(w,j,'quarrel','anger');return;
  }
@@ -371,7 +371,7 @@ function after(w){
   if(j.cause!=='memory'&&replenished(w,j,x,y)){finish(w,j,'calm','supply');return}
   if(dist(x,o)<=6&&elapsed>=4){
    root.GenesisProvenance?.consume(w,o,j.a,'material');w.objects.splice(w.objects.indexOf(o),1);
-   j.wood=null;j.armed=true;phase(w,j,'face');makeLog(w,j,'spear','anger',{armed:true});
+   j.wood=null;j.armed=true;phase(w,j,'face');makeLog(w,j,o.special==='spear'?'equip':'spear','anger',{armed:true});
   }
  }else if(j.phase==='face'&&dist(x,y)<=14&&elapsed>=3){
   const restocked=j.cause!=='memory'&&replenished(w,j,x,y);

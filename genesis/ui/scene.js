@@ -179,6 +179,7 @@
       if(w.life?.active?.stage==='carry'&&w.life.active.left===o.uid)continue;
       if(o===stock&&aid.phase==='carry')continue;
       oval(ctx,o.x,o.y+9,11,3.6,'#0a2a2b77');
+      if(o.special==='family'||o.special==='spear'){window.GenesisCollection.paintItem(ctx,o.special,o.x,o.y,1);continue}
       if(window.glade.item(ctx,o.foodPrepared==='pie'?'pie':o.foodPrepared==='stew'?'stew':o.i,o.x,o.y,w.objects.length>27?.77:1))continue;
       ctx.fillStyle='#fff';
       ctx.fillText(o.foodPrepared==='pie'?'🥧':o.foodPrepared==='stew'?'🍲':types[o.i][1],o.x,o.y);
@@ -237,6 +238,7 @@
       ctx.save();ctx.fillStyle='#fff';ctx.font='14px "Noto Color Emoji",sans-serif';if(!window.glade.item(ctx,stock.i,x,y,.63))ctx.fillText(types[stock.i][1],x,y);ctx.restore();
     }
     window.GenesisMoments.paint(w,hit);
+    window.GenesisCollection.paintScene(ctx,w);
   };
   window.activateGladePoint=(x,y)=>{
     if(window.placeGenesisGift?.(x,y))return;

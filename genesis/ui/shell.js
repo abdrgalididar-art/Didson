@@ -282,7 +282,12 @@
   $('residentPlans').addEventListener('toggle',()=>renderPlans(s.life.population));
   const recentContact={0:'Съел яблоко',1:'Выпил воды',3:'Изучил камень',5:'Изучил книгу',
     7:'Осмотрел мяч',30:'Изучил верёвку',47:'Отдохнул на стуле',48:'Изучил ложку',49:'Изучил сковороду'};
+  function openSupper(){
+    window.GenesisSupper.report(s);sheet('supper','Общая кухня');
+  }
+  $('sharedMeal').onclick=openSupper;
   $('focusMoment').onclick=()=>{
+    if(window.GenesisSupper.focus(s)){openSupper();return}
     window.GenesisMoments.report(s,$('observedSheet'));
     sheet('observed','Поступки жителей');
   };
@@ -338,6 +343,10 @@
         show:['Показывает жест','Наблюдает за A'],wait:['Ждёт ответа','Обдумывает ответ'],
         retreat:['Ждёт','Отходит в сторону']
       })[meet.kind][id==='A'?0:1]);
+      if(GenesisKitchen.isMember(s,id)){
+        const word=GenesisSupper.status(s,s.life.kitchen.job,id)[0];
+        text('task'+id,word[0].toUpperCase()+word.slice(1));
+      }
       meters[id].forEach(f=>f(a));
     }
     const e=s.speech.records[0];

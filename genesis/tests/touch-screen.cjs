@@ -167,6 +167,51 @@ async function main(){
   await send('Page.reload',{ignoreCache:true});await sleep(450);
   await until('document.readyState==="complete"&&!!window.onWorldFrame');
   assert.ok(await evaluate("JSON.parse(window.exportWorld()).world.life.meeting.first.kind==="+JSON.stringify(answer[0])),'persistent first encounter');
+  // Import a real mid-recipe save through the same path as a user. Hold
+  // the clock still while touch targets and the three phone widths are checked.
+  const kitchen=require('./harness.cjs').load(new Map(),...Array(26).fill(true));
+  const simmer=kitchen.run(`(()=>{
+    makeNewWorld('origin');batching=true;
+    for(let n=0;n<3500&&s.life.kitchen.job?.phase!=='stir';n++)step(true);
+    return exportWorld()
+  })()`);
+  assert.equal(JSON.parse(simmer).world.life.kitchen.job.phase,'stir');
+  assert.ok(await evaluate(`(()=>{
+    if(document.querySelector('#single').hidden)document.querySelector('#pause').click();
+    return window.importWorld(${JSON.stringify(simmer)})
+  })()`));
+  await until('document.querySelector("#focusMoment").dataset.supper==="stir"&&!document.querySelector("#sharedMeal").hidden');
+  await sleep(130);await screenshot('cooking');
+  await tap(center('#focusMoment'));
+  await until('!document.querySelector("#supperSheet").hidden&&document.querySelectorAll(".recipeRoles b").length===2');
+  for(const [width,height] of [[320,640],[360,740],[384,840]]){
+    await metrics(width,height);await sleep(130);
+    const fits=await evaluate(`(()=>{
+      const el=document.querySelector('#supperSheet');
+      return el.scrollWidth<=el.clientWidth+1&&el.textContent.includes('Яблоко на двоих')&&
+       el.querySelector('.recipeProgress .now').textContent==='У очага'&&
+       el.querySelectorAll('.recipeRoles p').length===2&&Array.from(el.querySelectorAll('.recipeRoles p')).every(n=>n.innerText.includes('у очага'));
+    })()`);
+    assert.ok(fits,'recipe layout or delivery receipt at '+width);
+    if(width!==360)await screenshot('recipe-'+width);
+  }
+  await tap(center('#close'));
+  await send('Page.reload',{ignoreCache:true});await sleep(450);
+  await until('document.readyState==="complete"&&!!window.onWorldFrame&&document.querySelector("#focusMoment")?.dataset.supper==="stir"');
+  const served=await evaluate(`(()=>{
+    const get=()=>JSON.parse(window.exportWorld()).world;
+    if(document.querySelector('#single').hidden)document.querySelector('#pause').click();
+    for(let n=0;n<500&&!get().life.kitchen.meals;n++)document.querySelector('#single').click();
+    const k=get().life.kitchen;
+    return [k.meals,k.first?.kind,document.querySelector('#focusMoment').dataset.supper];
+  })()`);
+  assert.deepEqual(served,[1,'share','share']);
+  await sleep(130);await screenshot('shared');
+  await evaluate("document.querySelector('#sharedMeal').scrollIntoView({block:'center'})");
+  await sleep(300);await tap(center('#sharedMeal'));
+  await until('!document.querySelector("#supperSheet").hidden&&document.querySelector("#supperSheet").textContent.includes("разделили готовое блюдо")');
+  await screenshot('shared-story');
+  console.log('GENESIS_KITCHEN_OK 320 360 384, real deliveries, resume, one meal',served);
   assert.deepEqual(errors,[]);
   console.log('GENESIS_TOUCH_OK 320 360 384 · audio, cancel, drag, tap, identity, restart');
 }

@@ -90,9 +90,14 @@ function plannedTurn(w,p,c,walk){const v=w.life,id=c.id,max=Math.max(c.hunger,c.
    if(pl)plans.pause(w,p,c,plans.goals[pl.kind].stages[pl.stage].activity===key?null:'work');
    if(attempt(key))return;
  }
+ if(root.GenesisKitchen?.action(w,c,id)){plans.pause(w,p,c,'work');return}
  if(max>=38)plans.pause(w,p,c,'needs');
  if(max>=38&&(attempt('food')||attempt('adaptation')||attempt('economy')))return;
  const available=['territories',...(p.regional?['regional']:[]),'exchange','food','governance','chains','logistics','workshop','materials','technology','culture','invention','apprentice','economy','adaptation','personality'];
+ // An unoccupied traveller at camp can rest before a long departure.
+ if(v.kitchen&&p.territories?.outposts.length&&max>=31&&max<48&&distance(c,v.camp)<=7&&c.fatigue===max){
+   c.fatigue=Math.max(0,c.fatigue-55);c.goal='rest';return
+ }
  const preferred=plans.choose(w,p,c,available),guide=plans.guide(w,p,c,preferred);
  // Respond only to travellers within sight. This merely moves the listener:
  // a transfer still requires the original courier, report and physical meeting.
@@ -117,6 +122,8 @@ function plannedTurn(w,p,c,walk){const v=w.life,id=c.id,max=Math.max(c.hunger,c.
     goal==='outposts'&&p.territories?.people?.[id]?.next-w.tick<24)){
     c.goal='explore';return;
  }
+ if(v.kitchen&&max<36&&!guide.priority&&!goal&&w.tick-c.born>=360&&
+     v.foodSystem?.trees.some(t=>t.ripe||t.watered===null)&&attempt('food'))return;
  const order=available.map((key,i)=>{
    const weight=key===guide.priority?20:0;
    const commitment=guide.wait?0:plans.score(w,p,c,key);
@@ -129,6 +136,7 @@ function plannedTurn(w,p,c,walk){const v=w.life,id=c.id,max=Math.max(c.hunger,c.
    if(key==='territories'&&key!==guide.priority&&(max>=32||w.tick%12!==c.born%12))continue;
    // Needs and existing jobs have already run. Keep a builder or courier
    // free for a committed trip instead of starting a new trip to the grove.
+   if(v.kitchen&&key==='food'&&max<36&&goal&&!['plant','water','harvest','cook'].includes(goal)&&p.members.length>1)continue;
    if(v.meeting&&key==='food'&&max<36&&['deliveries','regionalLessons','outposts','regionalVisits','inspection'].includes(goal))continue;
    if(attempt(key))return;
  }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 35.0</title>
+<title>EGO Genesis 36.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
@@ -35,6 +35,7 @@
 <script src="ui/origin.js"></script>
 <script src="ui/behavior.js"></script>
 <script src="ui/meeting.js"></script>
+<script src="ui/kitchen.js"></script>
 <script src="ui/population.js"></script>
 <script src="ui/lifeboard.js"></script>
 <script defer src="ui/settlement.js"></script>
@@ -42,6 +43,7 @@
 <script defer src="ui/glade.js"></script>
 <script defer src="ui/meadow.js"></script>
 <script defer src="ui/greeting.js"></script>
+<script defer src="ui/supper.js"></script>
 <script defer src="ui/moments.js"></script>
 <script defer src="ui/scene.js"></script>
 <script defer src="ui/dialogue.js"></script>
@@ -51,7 +53,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">35.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">36.0</small></div>
   <button id="musicSwitch" aria-label="Музыка" aria-pressed="true">
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="mute" d="M16.5 9.5l5 5m0-5-5 5"/></svg>
   </button>
@@ -84,6 +86,17 @@
         <button class="primary" id="addObject"><i data-icon="plus"></i>Дать предмет</button>
       </div>
 
+      <button id="sharedMeal" class="full" hidden>
+        <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">
+          <circle cx="20" cy="20" r="20" fill="#3f392c"/>
+          <path d="M8 21 Q10 35 24 29 L28 21 L8 21" fill="#91d7bd"/>
+          <ellipse cx="18" cy="21" rx="10" ry="3.8" fill="#ffd597"/>
+          <ellipse cx="18" cy="21" rx="7.8" ry="2.3" fill="#d96d49"/>
+          <path d="M22 20 L31 10 M13 15 Q10 13 13 10 M18 14 Q15 11 18 8" fill="none" stroke="#ffecb5" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span class="flex"><b>Общая кухня</b><small id="mealDetail"></small></span>
+        <i data-icon="chevron"></i>
+      </button>
       <details id="settlementPanel">
         <summary>Жизнь поселения <span id="populationBrief"></span></summary>
         <section id="lifeBoard" aria-label="Жизнь поселения">
@@ -478,7 +491,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 35.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 36.0 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -505,9 +518,11 @@
       <p>Начать заново? Нынешний мир займёт место предыдущей локальной копии. Для отдельного файла сначала нажмите «Экспорт мира».</p>
       <button class="primary full" data-new="origin">Начало жизни · один житель</button><p class="muted">Первый NPC появляется после личного опыта; старый мир сохраняется в предыдущей копии. Это локальная симуляция.</p><div class="row"><button data-new="empty">Пустая карта</button><button data-new="garden">С предметами · два жителя</button></div>
     </div>
+    <div id="supperSheet" hidden></div>
     <div id="observedSheet" hidden></div>
     <div id="inspectSheet" hidden></div>
     <div id="infoSheet" hidden>
+      <p>Когда у двоих появится своя группа и очаг, оставь рядом книгу и сковороду. Нажми «Общая кухня», чтобы увидеть, кто читает рецепт, кто несёт продукты и кому передали новый приём.</p>
       <p>Пунктир и облачко показывают, что заинтересовало жителя. По движению рук и вспышке видно, что получилось. Нажми на подпись под поляной, чтобы открыть историю поступков.</p>
       <p>Коснись жителя, чтобы узнать, куда он идёт и зачем. Предмет можно перетащить или открыть касанием и выбрать «Переместить на поляне».</p>
       <p>Перетащи подарок с нижней панели или коснись его и укажи место. Весь набор есть в меню «Дать предмет». В «Опытах» видно, кто его исследовал, как изменялся прогноз и кто повторил опыт.</p>
@@ -3274,6 +3289,7 @@ function step(force=false){if(paused&&!force)return;const world=s;if(originSolo(
   refillHabitat(world);
   const greeting=globalThis.GenesisMeeting?.turn(world)===true,p=world.peer;
   if(!greeting){normBeforeStep(world);aidBeforeStep(world);townBefore(world)}
+  if(!greeting)globalThis.GenesisKitchen?.before(world);
   lifeBefore(world,greeting);
   if(greeting){
     advanceNeeds(world,world);advanceNeeds(p,world);
@@ -3287,6 +3303,7 @@ function step(force=false){if(paused&&!force)return;const world=s;if(originSolo(
   if(!greeting){offerHelp(world,world,p,'A','B');offerHelp(world,p,world,'B','A');communicate(world,p);scienceCommunicate(world,p);projectTick(world);normAfterStep(world);speechTick(world);questionTick(world);}
   recordDay(world);lifeEndDay(world);
   if(world.life?.origin||world.life?.community){
+    globalThis.GenesisKitchen?.after(world);
     GenesisOrigin.after(world);globalThis.GenesisMeeting?.after(world);
   }
   if(!greeting)requestAI();
@@ -4024,7 +4041,7 @@ function lifeRestoreJob(w,e){
   return {lead,act,i,j,start,guess,distance,carry,stage,left,right};
 }
 // Every physical part has one owner, even during a trip or an interrupted experiment.
-function lifeReserved(w){
+function lifeReserved(w,skipKitchen=false){
   const v=w.life,ids=new Set((w.craftTools||[]).flatMap(t=>t.ids));
   for(const t of v.technology?.tools||[])for(const uid of t.ids)ids.add(uid);
   for(const uid of v.technology?.job?.ids||[])ids.add(uid);
@@ -4039,12 +4056,14 @@ function lifeReserved(w){
   if(v.active){ids.add(v.active.left);ids.add(v.active.right)}
   for(const id of v.population?.civic?.active?.ids||[])ids.add(id);
   for(const j of Object.values(v.production?.jobs||{}))if(j?.uid)ids.add(j.uid);
+  if(!skipKitchen)globalThis.GenesisKitchen?.addTools(w,ids);
   return ids;
 }
 // Only new optional projects yield to construction. In-flight owners and
 // the actual builder must continue to see the unmodified reservation ledger.
 function optionalParts(w,id){
   const taken=lifeReserved(w);
+  globalThis.GenesisKitchen?.keep(w,taken);
   globalThis.GenesisTerritories?.earmark?.(w,taken);
   globalThis.GenesisLifePlans?.keepBatch?.(w,id,taken);
   return taken;
@@ -4259,7 +4278,7 @@ function productionAction(w,a,id){
 }
 // 16.0: independent construction projects reserve actual physical parts, not a recipe.
 function techActor(w,id){return validActor(id)?projectAgent(w,id):w.life.population?.members.find(c=>c.id===id);}
-function techReady(w,id){const a=techActor(w,id),v=w.life,p=v.population;return a&&Math.max(a.hunger,a.thirst,a.fatigue)<52&&(validActor(id)?!v.haul[id]&&!v.production.jobs[id]&&!lifeDestination(w,id):w.tick-a.born>=360&&!p.invention?.jobs[id]&&!p.community?.jobs[id]&&!p.territories?.jobs[id]&&!p.regional?.routes[id])&&!v.foodSystem?.jobs[id]&&!v.materialRoutes?.[id]&&!v.materials?.jobs[id]&&!v.workshopRoutes?.[id]&&!v.workshopEvolution?.jobs[id]&&!v.logistics?.jobs[id]&&!v.chainRoutes?.[id]&&!v.chains?.jobs[id];}
+function techReady(w,id){if(globalThis.GenesisKitchen?.isMember(w,id))return false;const a=techActor(w,id),v=w.life,p=v.population;return a&&Math.max(a.hunger,a.thirst,a.fatigue)<52&&(validActor(id)?!v.haul[id]&&!v.production.jobs[id]&&!lifeDestination(w,id):w.tick-a.born>=360&&!p.invention?.jobs[id]&&!p.community?.jobs[id]&&!p.territories?.jobs[id]&&!p.regional?.routes[id])&&!v.foodSystem?.jobs[id]&&!v.materialRoutes?.[id]&&!v.materials?.jobs[id]&&!v.workshopRoutes?.[id]&&!v.workshopEvolution?.jobs[id]&&!v.logistics?.jobs[id]&&!v.chainRoutes?.[id]&&!v.chains?.jobs[id];}
 function techMemory(w,id,label){const a=techActor(w,id);if(validActor(id)&&a)rememberEpisode(a,w.tick,'skill',label);else if(a?.mind){a.mind.memory.unshift({kind:'work',tick:w.tick,key:label.slice(0,32)});a.mind.memory.length=Math.min(48,a.mind.memory.length);}}
 function techMaterial(o){const p=properties[o.i];return {...p,...craftMaterial(o.i),...(globalThis.GenesisMaterials?.properties[o.i]||{}),...(globalThis.GenesisWorkshopEvolution?.properties[o.i]||{}),...(globalThis.GenesisChains?.properties[o.i]||{})};}
 function techItems(w,id,objects){return objects.map(o=>({id:o.uid,physical:techMaterial(o),estimate:(validActor(id)?experienceCount(techActor(w,id),o.i)>0:w.life.technology?.observed[id]?.includes(o.uid))?techMaterial(o):null}));}
@@ -4521,6 +4540,7 @@ function initLife(w){
   if(globalThis.GenesisOrigin&&old.origin){const origin=GenesisOrigin.restore(old.origin,w.tick);if(origin)v.origin=origin;}
   if(globalThis.GenesisOrigin&&!v.origin)v.community=GenesisOrigin.community(old.community,w.tick);
   if(globalThis.GenesisMeeting)v.meeting=GenesisMeeting.restore(old.meeting,w.tick,v.origin||v.community);
+  if(globalThis.GenesisKitchen)v.kitchen=GenesisKitchen.restore(w,old.kitchen);
   return v;
 }
 function lifePredict(w,id,act,i,j){
@@ -4540,6 +4560,7 @@ function lifeObserve(w){
   }
 }
 function lifeSelect(w){
+  if(w.life?.kitchen?.job)return false;
   const v=w.life;
   if(v.active||w.town.active||w.aid.active||w.norms.active)return false;
   const done=new Set(v.known),reserved=optionalParts(w);
@@ -4676,6 +4697,7 @@ function lifeRoute(w,id){
   return null;
 }
 function lifeStockPlan(w,id){
+  if(globalThis.GenesisKitchen?.isMember(w,id))return;
   const v=w.life,a=projectAgent(w,id),other=v.haul[otherPerson(id)];
   if(v.haul[id]||v.technology?.job?.actor===id||v.materialRoutes?.[id]||v.materials?.jobs[id]||v.production?.jobs[id]||lifeDestination(w,id)||w.town.active||w.aid.active||w.norms.active||
     w.speech.journey?.to===id||Math.max(a.hunger,a.thirst,a.fatigue)>55)return;
@@ -4777,12 +4799,12 @@ function lifeBefore(w,greeting=false){
   // A pending workshop is an independent commitment, not discarded whenever a new pair experiment starts.
   if(!v.active&&w.tick>=v.next){
     if(v.technology&&!v.technology.job&&!w.town.active){const choices=['A','B',...(v.population?.members||[]).map(c=>c.id)].filter(id=>techReady(w,id));const offset=choices.length?Math.floor(w.tick/12)%choices.length:0;const ordered=choices.slice(offset).concat(choices.slice(0,offset)).sort((x,y)=>(globalThis.GenesisVocations?.score(w,v.population,y,'crafting')||0)-(globalThis.GenesisVocations?.score(w,v.population,x,'crafting')||0));for(const id of ordered){v.technology.job=techPlan(w,techActor(w,id),id);if(v.technology.job)break;}}
-    if(globalThis.GenesisCraft&&w.tick%12===0)for(const id of projectPeople)if(!v.production.jobs[id])v.production.jobs[id]=workshopPlan(w,id);
+    if(globalThis.GenesisCraft&&w.tick%12===0)for(const id of projectPeople)if(!v.production.jobs[id]&&!globalThis.GenesisKitchen?.isMember(w,id))v.production.jobs[id]=workshopPlan(w,id);
     if(!lifeSelect(w))v.next=w.tick+12;
   }
   for(const id of projectPeople){
     if(v.haul[id]&&w.tick-v.haul[id].start>480)v.haul[id]=null;
-    if((w.tick-v.since)%36===(id==='A'?16:29))lifeStockPlan(w,id);
+    if((w.tick-v.since)%36===(id==='A'?16:29)||v.kitchen&&v.origin?.groups.length&&!v.population.members.length&&!v.kitchen.job&&w.tick%8===(id==='A'?2:5))lifeStockPlan(w,id);
   }
 }
 function craftUse(w,a,id){
@@ -4912,8 +4934,14 @@ function lifeAction(w,a,urgent){
   if(v.logistics?.jobs[id]&&logisticsAction(w,a,id))return true;
   if((v.workshopEvolution?.jobs[id]||v.workshopRoutes?.[id])&&workshopAction(w,a,id))return true;
   if((v.materials?.jobs[id]||v.materialRoutes?.[id])&&materialAction(w,a,id))return true;
+  if(globalThis.GenesisKitchen?.isMember(w,id)){
+    if(v.haul[id]&&lifeHaul(w,a,id))return true;
+    if(v.foodSystem?.jobs[id]&&foodAction())return true;
+    if(!v.haul[id]&&!v.foodSystem?.jobs[id]&&v.technology?.job?.actor!==id&&!v.production?.jobs[id]&&GenesisKitchen.action(w,a,id))return true;
+  }
   if(legacyDismantle(w,a,id)||techMaintain(w,a,id))return true;
   if(considerGift(w,a,id))return true;
+  if(v.kitchen&&v.origin?.groups.length&&!v.population.members.length&&!v.kitchen.job&&v.haul[id]&&!v.foodSystem.jobs[id]&&lifeHaul(w,a,id))return true;
   if((v.foodSystem?.jobs[id]||(!v.haul[id]&&!lifeDestination(w,id)&&w.tick%12===0))&&foodAction())return true;
   if(!lifeDestination(w,id)&&townService(w,a,urgent))return false;
   if(lifeWork(w,a,id))return true;
@@ -5131,6 +5159,9 @@ function meadowOwners(w){
     const work=j.kind==='plant'?'сажает яблоню':j.kind==='water'?'поливает':j.recipe==='pie'?'печёт пирог':'готовит';
     for(const o of w.objects)if(o.foodUid&&(j.ids?.includes(o.foodUid)||j.water===o.foodUid))hold(o,id,work);
   }
+  const meal=v.kitchen?.job;
+  if(meal)for(const o of w.objects)if(globalThis.GenesisKitchen?.reserved(w,o))
+    hold(o,o.i===5||o.i===0?meal.reader:meal.cook,'общая кухня');
   const last=v.origin?.solo?.last;
   if(originSolo(w)&&last?.tick===w.tick&&['explore','rest'].includes(last.kind)){
     // After restore, use the same nearest-of-this-type tie-break as originStep.

@@ -623,3 +623,34 @@ html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#canc
 .meetingCard p{font-size:13px;color:#c0dcd6;margin:0}
 .meetingCard[data-tone=caution]{background:linear-gradient(125deg,#402f2c,#223032);border-color:#655147}
 .meetings h3{font-size:13px;color:var(--soft);font-weight:500;margin:6px 0 0}
+
+/* The recipe follows actual stages, no numerical skill bar. */
+#sharedMeal{display:flex;align-items:center;gap:11px;text-align:left;border-radius:16px;background:linear-gradient(108deg,#2c3127,#192c2c);border:1px solid #5b5538;padding:9px 12px;margin-top:12px}
+#sharedMeal svg,#sharedMeal i{flex:none}
+#sharedMeal .flex{display:grid;gap:2px;min-width:0}
+#sharedMeal b{color:#ffdfa4;font-size:15px}
+#sharedMeal small{color:#c3d6ce;font-size:12px;font-weight:400;line-height:1.35}
+#focusMoment[data-phase=kitchen],#focusMoment[data-phase=feast]{--accent:#ffdb95;background:linear-gradient(115deg,#3d3526,#1c3230);border-color:#776441}
+#focusMoment[data-phase=feast]{background:linear-gradient(115deg,#41432d,#194039);border-color:#9e8d50}
+#focusMoment[data-supper] #focusIcon{min-width:35px;width:auto;letter-spacing:.2px;padding:0 6px;border-radius:11px;font-size:12px;font-weight:750;color:#163b33;background:#ffde99;border:0}
+#supperSheet{padding:4px 16px 24px}
+.recipeHero{padding:4px 13px 16px;background:radial-gradient(ellipse at top,#40402b,#1c3432 82%);border:1px solid #716545;border-radius:18px;text-align:center}
+.recipeHero canvas{display:block;width:100%;max-width:340px;height:auto;margin:auto}
+.recipeHero b{color:#ffe1aa;font-size:21px;letter-spacing:-.4px}
+.recipeHero p,.recipeHint,.recipeKnow,.recipeRoles p{font-size:13px;line-height:1.45;color:#bed4cc;margin:6px 0 0}
+.recipeProgress{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:17px}
+.recipeProgress span{border-top:3px solid #425656;padding-top:6px;color:#a7bdb5;font-size:11px;line-height:1.2}
+.recipeProgress .done{color:#96e4c8;border-color:#70cfae}
+.recipeProgress .now{color:#ffe3a8;border-color:#ffdc91;font-weight:700}
+.recipeRoles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.recipeRoles div{border:1px solid #36524f;background:#183230;border-radius:14px;padding:11px;min-width:0}
+.recipeRoles div+div{background:#333126;border-color:#5d5339}
+.recipeRoles small,.recipeLine .bright{color:#94ebcb}
+.recipeRoles div+div small{color:#ffda95}
+.recipeRoles b{display:block;font-size:13px;line-height:1.35;margin-top:5px}
+.recipeRoles p{font-size:12px}
+.recipeHint,.recipeKnow{padding:7px 3px 0}
+#supperSheet h3{font-size:16px;margin:20px 0 3px}
+.recipeLine{display:flex;gap:13px;font-size:13px;padding:12px 0;line-height:1.4;border-bottom:1px solid #294044}
+.recipeLine small{flex:0 0 51px;color:#a2beb6;font-size:12px}
+@media(max-width:355px){.recipeProgress span{font-size:10px}.recipeHero{padding-inline:8px}.recipeRoles div{padding:9px}}

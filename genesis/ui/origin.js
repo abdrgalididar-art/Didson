@@ -87,6 +87,8 @@ function facts(w,s,live){
   r[f]=inc(r[f]);s.stats[f]=inc(s.stats[f]);r.lastEvidence=w.tick;if(kind==='conflict')r.lastConflict=w.tick;
   log(s,kind,w.tick,[a,b],null,directed?{from:a,to:b,reason}:{reason});
  }
+ const lesson=root.GenesisKitchen?.lesson(w);
+ if(lesson)emit('lesson',lesson.reader,lesson.cook,true,'practice');
  if(root.GenesisMeeting?.taught(w))emit('lesson','A','B',true,'practice');
  // Only this actual post-step tick; saved historical receipts are not replayed.
  for(const e of (w.aid?.history||[]))if(e.tick===w.tick&&e.result==='served'&&Number.isFinite(e.before)&&e.before>e.after)emit('help',e.caller==='A'?'B':'A',e.caller==='A'?'A':'B',e.caller==='A'||e.caller==='B','supply');

@@ -105,6 +105,7 @@ function label(o){
 }
 function find(w,key){return (w.objects||[]).find(o=>o.foodUid===key)}
 function reserved(w,o,except=null){
+ if(root.GenesisKitchen?.reserved(w,o))return true;
  if(!o||!uid(o.foodUid))return false;
  const f=w.life?.foodSystem;return !!f&&Object.entries(f.jobs).some(([id,j])=>id!==except&&(j.ids?.includes(o.foodUid)||j.water===o.foodUid));
 }
@@ -205,7 +206,7 @@ function perform(w,a,id,j,walk,options){
   }
   // A gatherer may keep surplus fruit to start a small orchard. It stays on the map
   // until the ordinary planting route physically delivers it to vacant soil.
-  if(k==='fruit'&&p.supply>=1&&f.trees.length<3&&Math.max(a.hunger,a.thirst,a.fatigue)<36&&
+  if(k==='fruit'&&p.supply>=1&&f.trees.length<3&&Math.max(a.hunger,a.thirst,a.fatigue)<(w.life.kitchen&&!f.trees.length?46:36)&&
       (f.trees.length===0||f.trees.some(t=>t.watered!==null||t.harvests>0))&&
       !Object.values(f.jobs).some(other=>other.kind==='plant')&&
       (w.life.spring?.supply>1||nearest(w,a,id,x=>x.i===WATER,options))&&
@@ -269,7 +270,7 @@ function perform(w,a,id,j,walk,options){
    f.trees.push(tree);record(w,id,'plant',{object:tree.seed,tree:tree.id});
   }
   a.fatigue=Math.min(100,a.fatigue+3);clear(w,id,24);
-  if(!isCook && Math.max(a.thirst,a.hunger,a.fatigue)<36){
+  if(!isCook && Math.max(a.thirst,a.hunger,a.fatigue)<(w.life.kitchen?46:36)){
    const water=nearest(w,a,id,o=>o.i===WATER,options);
    if(water||w.life.spring?.supply>1)f.jobs[id]={kind:'water',tree:f.treeSerial,start:w.tick,source:water?'object':'spring',...(water?{water:water.foodUid}:{}),stage:'fetch'};
   }
@@ -290,6 +291,9 @@ function perform(w,a,id,j,walk,options){
   if(Math.max(a.hunger,a.thirst,a.fatigue)<36){
    const plan=planCook(w,a,id,options,apple);
    if(plan)startCook(w,id,plan);
+   else if(w.life.kitchen&&w.life.spring?.supply>1&&w.life.population?.members.length){
+    f.jobs[id]={kind:'water',tree:t.id,start:w.tick,source:'spring',stage:'fetch'};
+   }
   }
   return true;
  }
@@ -333,7 +337,8 @@ function planCook(w,a,id,options,apple=null){
  // Establish at least one orchard unless cooking is a learned stronger preference.
  // Thereafter an untried recipe competes fairly even against a mature orchard's constant wet/ripe work.
  const skilledCook=preference==='cook';
- if(!f.trees.length&&soil&&!skilledCook&&cooking<=garden+2)return null;
+ if(!f.trees.length&&soil&&((!skilledCook&&cooking<=garden+2)||
+   (w.life.kitchen?.meals&&!learning&&!Object.values(f.jobs).some(q=>q.kind==='plant'))))return null;
  // While the first tree is getting established, use another fruit for
  // planting if we have a source of water. An experienced cook keeps priority.
  if(w.life.behavior&&f.trees.length===1&&soil&&!skilledCook&&!learning&&f.stats.harvest<2&&(water||w.life.spring?.supply>1)&&!Object.values(f.jobs).some(o=>o.kind==='plant'))return null;
@@ -421,5 +426,36 @@ function after(w){
   record(w,p.actor,'cook',{recipe:p.recipe,ingredients:p.ingredients.slice(),output:o.foodUid});return false;
  });
 }
-const api={restore,action,after,ensureIds:ids,label,reserved,GROWTH,COOK};root.GenesisFood=api;if(typeof module!=='undefined')module.exports=api;
+// A team collects one real portion at a time. Respect the same finite
+// sources, governance, room and cooldown as an independent cook.
+function collect(w,a,id,i){
+ const f=w.life.foodSystem,k=i===0?'fruit':'water',p=sourcePoint(w,k);
+ if(![0,1].includes(i)||!validId(id)||!at(a,p)||!canSource(w,f,k))return null;
+ const resource=i===0?'food':'water',before=p.supply;
+ if(root.GenesisGovernance&&!root.GenesisGovernance.canHarvest(w,w.life.population,a,id,resource,'production'))return null;
+ const source=i===0?'grove':'spring',o=spawn(w,i,p.x,p.y,{foodOrigin:source});
+ if(!o)return null;
+ p.supply--;f.sourceNext[k]=w.tick+120;
+ root.GenesisGovernance?.recordAllocation(w,w.life.population,a,id,resource,'production',before,p.supply);
+ root.GenesisProvenance?.natural(w,o,id,source,'regenerative',{before,after:p.supply});
+ record(w,id,'source-'+k,{output:o.foodUid});
+ a.fatigue=Math.min(100,a.fatigue+2);return o;
+}
+// A shared serving uses one existing two-ingredient recipe. Its two halves
+// together relieve at most the same hunger as the whole dish.
+function share(w,j,reader,cook,fire){
+ const fruit=find(w,j.apple),water=find(w,j.water),pan=w.objects.find(o=>o.i===49&&o.uid===j.pan);
+ if(w.life.kitchen?.job!==j||j.phase!=='stir'||!hearth(w,fire)||!rawApple(fruit)||water?.i!==WATER||
+    [fruit,water,pan,reader,cook].some(x=>!at(x,fire)))return false;
+ const refs=[fruit,water],ingredients=[j.apple,j.water];
+ remove(w,fruit,j.reader,'material');remove(w,water,j.cook,'material');
+ const o=spawn(w,APPLE,fire.x,fire.y,{foodPrepared:'stew',foodOrigin:'cook'});
+ root.GenesisProvenance?.produce?.(w,o,refs,j.cook,'stew');
+ record(w,j.cook,'cook',{recipe:'stew',ingredients,output:o.foodUid});
+ root.GenesisProvenance?.transfer(w,o,j.reader,'resident');
+ remove(w,o,j.cook,'food');
+ reader.hunger=Math.max(0,reader.hunger-32.5);cook.hunger=Math.max(0,cook.hunger-32.5);
+ return true;
+}
+const api={restore,action,after,collect,share,ensureIds:ids,label,reserved,GROWTH,COOK};root.GenesisFood=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

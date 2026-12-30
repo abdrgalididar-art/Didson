@@ -4974,6 +4974,8 @@ function seedOrigin(w){
  w.objects=[[index('Стул'),145,175],[5,104,100],[0,216,132],[index('Ложка'),208,85],[index('Сковорода'),272,169],[1,86,205],[7,270,80],[3,110,225],[30,215,220]].filter(r=>r[0]>=0).map(row=>itemPoint(...row));
  w.x=176;w.y=138;w.habitat.renew=false;return true;
 }
+// Transient contact, never serialized and never consulted by the simulation.
+const soloContacts=new WeakMap();
 function originStep(w){
  const o=w.life.origin,a=w;w.tick++;
  for(const [k,v] of [['hunger',.203],['thirst',.29],['fatigue',.145],['curiosity',.4]])a[k]=Math.min(100,a[k]+v);
@@ -4995,7 +4997,7 @@ function originStep(w){
  else if(item){if(townRange(a,item)>6)moveToPlan(a,item.x,item.y,5);else{
    const i=item.i,kind=types[i][2],before=a.hunger+a.thirst+a.fatigue;
    a.experience[i]=(a.experience[i]||0)+1;
-   o.solo.contacts=Math.min(1000000,o.solo.contacts+1);if(!o.solo.distinct.includes(i))o.solo.distinct.push(i);o.solo.last={tick:w.tick,type:i,kind};
+   o.solo.contacts=Math.min(1000000,o.solo.contacts+1);if(!o.solo.distinct.includes(i))o.solo.distinct.push(i);o.solo.last={tick:w.tick,type:i,kind};soloContacts.set(o.solo.last,item);
    if(kind==='food'||kind==='water'){a[kind==='food'?'hunger':'thirst']=Math.max(0,a[kind==='food'?'hunger':'thirst']-65);globalThis.GenesisProvenance?.consume(w,item,'A',kind);w.objects.splice(w.objects.indexOf(item),1)}
    else if(kind==='rest')a.fatigue=Math.max(0,a.fatigue-65);
    else{a.curiosity=Math.max(0,a.curiosity-35);a.cooldowns[i]=w.tick+45;observeScience(a,i,w.tick);recordWorldview(a,'novelty',w.tick,types[i][0]);if(a.experience[i]===1)recordMilestone(a,'discover:'+i,w.tick);}
@@ -5036,7 +5038,16 @@ function meadowOwners(w){
   for(const [id,j] of Object.entries(v.foodSystem?.jobs||{})){
     for(const o of w.objects)if(o.foodUid&&(j.ids?.includes(o.foodUid)||j.water===o.foodUid))hold(o,id,'готовит');
   }
-  if(v.active)ids([v.active.left,v.active.right],v.active.lead,'опыт');
+  const last=v.origin?.solo?.last;
+  if(originSolo(w)&&last?.tick===w.tick&&['explore','rest'].includes(last.kind)){
+    // After restore, use the same nearest-of-this-type tie-break as originStep.
+    const item=soloContacts.get(last)||w.objects.filter(o=>o.i===last.type).sort((a,b)=>townRange(w,a)-townRange(w,b))[0];
+    if(item&&w.objects.includes(item)&&townRange(w,item)<=6)hold(item,'A',last.kind==='rest'?'отдыхает':'изучает');
+  }
+  if(v.active){
+    const {left,right,stage,lead}=v.active;
+    ids([left,right],stage==='check'?otherPerson(lead):lead,stage==='check'?'повторяет опыт':'опыт');
+  }
   const tech=v.technology;
   if(tech?.job)ids(tech.job.ids,tech.job.actor,'изобретение');
   for(const [jobs,reason] of [

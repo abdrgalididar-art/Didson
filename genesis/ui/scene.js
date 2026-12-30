@@ -112,6 +112,8 @@
     ctx.restore();
   }
   let hit=[],inquiry=null;
+  const badges=[];
+  window.glade.ownerAt=(x,y)=>badges.find(b=>Math.abs(x-b.x)<=b.half+2&&Math.abs(y-b.y)<=9)?.object;
   function drawQuestion(w){
     inquiry=null;
     if(w.speech.journey||w.aid.active||w.town.active)return;
@@ -199,12 +201,16 @@
     drawGroupBadges(w);
     // Keep the letter of the resident on top, even when the carrier hides
     // the item itself. Components of completed tools have their own icons.
+    badges.length=0;
     for(const [o,busy] of owners){
       if(assembled.has(o.uid))continue;
       ctx.save();
       ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
       const tag=busy.owner==='Община'?'◆':busy.owner,half=ctx.measureText(tag).width/2+4;
-      const x=Math.max(half+1,Math.min(359-half,o.x)),y=o.y<24?o.y+18:o.y-18;
+      const near=hit.some(a=>Math.hypot(a.x-o.x,a.y-o.y)<17);
+      const offset=near?(o.x<34||o.x>320?21:-21):0;
+      const x=Math.max(half+1,Math.min(359-half,o.x+offset)),y=near?o.y-6:o.y<26?o.y+18:o.y-18;
+      badges.push({x,y,half,object:o});
       oval(ctx,x,y,half+1,7.5,'#1e3430');
       oval(ctx,x,y,half,6.5,'#ffe2a1');
       ctx.fillStyle='#29382b';ctx.fillText(tag,x,y+.3);ctx.restore();
@@ -219,6 +225,8 @@
   };
   window.activateGladePoint=(x,y)=>{
     if(window.placeGenesisGift?.(x,y))return;
+    const tagged=window.glade.ownerAt(x,y);
+    if(tagged&&s.objects.includes(tagged)){window.inspectGenesis(tagged);return}
     const dist=o=>Math.hypot(o.x-x,o.y-y);
     if(inquiry&&dist(inquiry)<12){window.openGenesisDialogue(inquiry.id);return}
     const p=s.life.population;

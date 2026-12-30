@@ -74,6 +74,7 @@
     }
     function select(pick){
       cancel();selection=pick;show();
+      if($('snack').textContent==='Перемещение отменено')$('snack').hidden=true;
       const r=map.getBoundingClientRect();
       if(r.top<0||r.bottom>innerHeight-60)arena.scrollIntoView({block:'center'});
     }
@@ -130,7 +131,7 @@
         if(selection)pick=selection;
         else{
           const d=o=>Math.hypot(o.x-p.x,o.y-p.y);
-          const object=s.objects.filter(o=>d(o)<=15).sort((a,b)=>d(a)-d(b))[0];
+          const object=window.glade.ownerAt(p.x,p.y)||s.objects.filter(o=>d(o)<=15).sort((a,b)=>d(a)-d(b))[0];
           if(object)pick={world:s,i:object.i,object,busy:meadowOwners(s).get(object)};
         }
       }else pick={world:s,i:Number(e.currentTarget.dataset.gift)};

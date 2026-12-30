@@ -39,6 +39,14 @@ function verify(version){
         check(find('#musicSwitch').getAttribute('aria-pressed')==='false','Mute');
         check(state().life.origin.active&&state().life.origin.joined===null&&find('#residentCount').textContent==='1','Solo startup');
         check(find('#originStatus').textContent.includes('Один основатель'),'Solo status');
+        click('[data-speed="1"]');
+        for(let i=0;i<40&&!state().life.origin.solo.last;i++)w.clockPulse();
+        const observation=state().life.origin.solo.last;
+        check(observation?.type===48&&find('#taskA').textContent==='Изучил ложку','Actual first observation');
+        const occupied=state().objects.find(o=>o.i===observation.type);
+        tap(occupied.x-21,occupied.y-6);
+        check(!find('#moveItem')&&find('#inspectSheet .busyNote')?.textContent.includes('A · изучает'),'Tap a real owner marker');
+        click('#close');
         openBoard();click('#openColony');check(d.querySelectorAll('.colonyItem').length===1,'Only one resident');click('#close');
         const count=state().objects.length;click('#addObject');click('#controls button:nth-child(49)');
         check(state().objects.length===count,'A pending gift is not a new item');tap(200,200);

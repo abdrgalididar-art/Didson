@@ -280,6 +280,8 @@
     }
   }
   $('residentPlans').addEventListener('toggle',()=>renderPlans(s.life.population));
+  const recentContact={0:'Съел яблоко',1:'Выпил воды',3:'Изучил камень',5:'Изучил книгу',
+    7:'Осмотрел мяч',30:'Изучил верёвку',47:'Отдохнул на стуле',48:'Изучил ложку',49:'Изучил сковороду'};
   function home(){
     thoughts.dialogue.home();town.home();chronicle.home();observer.home();
     const pop=s.life.population;
@@ -320,6 +322,11 @@
       const urgent=[['thirst','Ищет воду'],['hunger','Ищет еду'],['fatigue','Ищет отдых']].find(([k])=>a[k]>=68);
       const ongoing=lifeTask(s,id)||townJobText(s,id);
       text('task'+id,s.aid.active?actionLabel(s.aid.active,id):ongoing||(urgent?urgent[1]:j?.to===id?'Просьба · '+types[j.path[j.step]][0]:planLabel(a.planning.active)));
+      if(solo()){
+        const last=s.life.origin.solo.last;
+        if(last&&s.tick-last.tick<10&&types[last.type]?.[2]===last.kind&&recentContact[last.type])
+          text('taskA',recentContact[last.type]);
+      }
       meters[id].forEach(f=>f(a));
     }
     const e=s.speech.records[0];

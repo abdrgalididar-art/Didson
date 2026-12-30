@@ -68,3 +68,23 @@ test('33.0 observation is read-only during the actual arrival and a second found
   assert.ok(run('placeObject(s,48,223,118)'));
   assert.deepEqual(read(run,'[s.objects.at(-1).x,s.objects.at(-1).y]'),[223,118]);
 });
+test('33.0 the first real contact locks exactly one item, survives a save and expires on the next step',()=>{
+  const {run}=glade();
+  run('batching=true;for(let n=0;n<45&&!s.life.origin.solo.last;n++)step(true)');
+  assert.ok(run('s.life.origin.solo.last?.tick===s.tick&&s.life.origin.solo.last.kind==="explore"'));
+  assert.ok(run("meadowOwners(s).size===1&&[...meadowOwners(s).values()][0].owner==='A'"));
+  const id=run('[...meadowOwners(s).keys()][0].provenanceId');
+  run('const seen=[...meadowOwners(s).keys()][0];placeObject(s,seen.i,s.x,s.y);lifeObjectKeys(s)');
+  assert.ok(run('meadowMove(s,seen,120,111) && !meadowMove(s,s.objects.at(-1),122,88)'));
+  assert.ok(run('importWorld(exportWorld())'));
+  assert.equal(run('[...meadowOwners(s).keys()][0].provenanceId'),id);
+  run('step(true)');
+  assert.equal(run('meadowOwners(s).size'),0);
+});
+test('33.0 when another founder checks an experiment, the marker follows the checker',()=>{
+  const {run}=full();
+  run("const specimens=s.objects.filter(o=>o.uid).slice(0,2);s.life.active={lead:'A',left:specimens[0].uid,right:specimens[1].uid,stage:'test'}");
+  assert.ok(run("specimens.every(o=>meadowOwners(s).get(o).owner==='A')"));
+  run("s.life.active.stage='check'");
+  assert.ok(run("specimens.every(o=>meadowOwners(s).get(o).owner==='B' && meadowMove(s,o,41,55))"));
+});

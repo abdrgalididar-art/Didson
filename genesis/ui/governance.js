@@ -25,7 +25,7 @@ function restore(old,tick,members){
   observed:count(old?.observed),deferred:count(old?.deferred),allocations:count(old?.allocations),bypasses:count(old?.bypasses),
   meetings:count(old?.meetings),agreements:count(old?.agreements),rejections:count(old?.rejections),reviews:count(old?.reviews)};
  for(const k of kinds){
-  const r=old?.rules?.[k];s.rules[k]=fresh(tick);
+  const r=old?.rules?.[k];s.rules[k]=fresh(r?.floor===1&&safe(r.since,tick)?r.since:tick);
   if(r&&r.floor===2&&safe(r.since,tick)&&Number.isSafeInteger(r.expires)&&r.expires>tick&&r.expires<=r.since+TERM&&valid(r.proposer)){
    const yes=[...new Set((Array.isArray(r.yes)?r.yes:[]).filter(valid))].slice(0,8),no=[...new Set((Array.isArray(r.no)?r.no:[]).filter(x=>valid(x)&&!yes.includes(x)))].slice(0,8);
    if(yes.length>=2&&yes.length>no.length)s.rules[k]={floor:2,since:r.since,expires:r.expires,proposer:r.proposer,yes,no};

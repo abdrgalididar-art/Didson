@@ -586,7 +586,9 @@
     a.name=personName($('actorName').value,who);a.inclination=$('inclination').value;eventsKey='';
     closeSheet();draw();notify('Профиль сохранён');
   };
+  const worldJournal=window.GenesisYearbook.attach(sheet);
   function journal(){
+    worldJournal();
     text('journalDay','День '+day(s.tick));text('journalTime','Всего тактов '+s.tick);
     metrics('journalCounts',[[s.completedGoals+s.peer.completedGoals,'Цели'],[s.projects.stats.completed,'Проекты'],[s.speech.stats.arrivals,'Маршруты']]);
     const days=s.habitat.days.slice().reverse(),k=$('plotKind').value;

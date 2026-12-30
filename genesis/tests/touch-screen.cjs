@@ -25,7 +25,7 @@ chrome.stdio[4].on('data',data=>{
 });
 function send(method,params={},session=sessionId){
   return new Promise((resolve,reject)=>{
-    const key=++id,timeout=setTimeout(()=>{calls.delete(key);reject(Error('Chrome timeout '+method+' '+diagnostics))},15000);
+    const key=++id,timeout=setTimeout(()=>{calls.delete(key);reject(Error('Chrome timeout '+method+' '+diagnostics))},method==='Target.createTarget'?45000:15000);
     calls.set(key,r=>{clearTimeout(timeout);if(r.error)reject(Error(method+' '+r.error.message));else resolve(r.result)});
     chrome.stdio[3].write(JSON.stringify({id:key,method,params,sessionId:session})+'\0');
   });
@@ -348,6 +348,43 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     await until("document.readyState==='complete'&&!!window.onWorldFrame");
     assert.deepEqual(await evaluate("JSON.parse(window.exportWorld()).world.life.legacy"),target.life.legacy);
     console.log('GENESIS_MEMORY_OK 320 360 384, succession, alliance, group, moves, discovery gift, reload');
+  }
+  {
+    await evaluate("if(document.querySelector('#single').hidden)document.querySelector('#pause').click()");
+    await until("!document.querySelector('#single').hidden");
+    const start=await evaluate('window.exportWorld()');
+    await tap(center('[data-tab=history]'));await until("!document.querySelector('#history').hidden");
+    await tap(center('#yearEntry'));
+    await until("!document.querySelector('#yearSheet').hidden&&!!document.querySelector('#yearChart circle')");
+    const fit=()=>evaluate(`(()=>{
+      const box=document.querySelector('#yearSheet');
+      return box.scrollWidth<=box.clientWidth+1&&[...box.querySelectorAll('button')].every(n=>n.scrollWidth<=n.clientWidth+1);
+    })()`);
+    for(const [width,height] of [[320,640],[360,740],[384,840]]){
+      await metrics(width,height);await sleep(130);
+      for(const n of [100,30,10]){
+        const sel='[data-window="'+n+'"]';await tap(center(sel));
+        assert.equal(await evaluate("document.querySelector('"+sel+"').getAttribute('aria-pressed')"),'true');
+        assert.ok(await fit(),'journal overflow '+width);
+      }
+      for(const mode of ['stock','people','work']){
+        await evaluate("(()=>{const x=document.querySelector('#yearMetric');x.value='"+mode+"';x.dispatchEvent(new Event('change'))})()");
+        assert.ok(await fit(),'chart overflow '+mode+' '+width);
+        const key=await evaluate("document.querySelector('#yearStamp').innerText");
+        await tap(center('#yearChart'));
+        assert.notEqual(await evaluate("document.querySelector('#yearStamp').innerText"),key);
+        if(width!==360&&mode==='stock')await screenshot('journal-'+width);
+      }
+    }
+    await evaluate("document.querySelector('#yearPast').scrollIntoView({block:'center'})");await sleep(230);
+    await tap(center('#yearPast'));await until("document.querySelector('#yearPast').getAttribute('aria-pressed')==='true'&&!!document.querySelector('.dayDecision')");
+    assert.ok(await fit());await screenshot('delays-384');
+    await tap(center('#close'));await until("document.querySelector('#veil').hidden");
+    assert.equal(await evaluate('window.exportWorld()'),start);
+    await send('Page.reload',{ignoreCache:true});await sleep(510);
+    await until("document.readyState==='complete'&&!!window.onWorldFrame");
+    assert.deepEqual(await evaluate('JSON.parse(window.exportWorld()).world.life.continuity'),JSON.parse(start).world.life.continuity);
+    console.log('GENESIS_LONGEVITY_OK 320 360 384, 10/30/100 days, stock, population, production, pauses, restart');
   }
   assert.deepEqual(errors,[]);
   console.log('GENESIS_TOUCH_OK 320 360 384 · audio, cancel, drag, tap, identity, restart');

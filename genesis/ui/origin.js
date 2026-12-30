@@ -19,7 +19,7 @@ const inc=n=>Math.min(MAX,cnt(n)+1);
 const cap=(n,a,b)=>Math.min(b,Math.max(a,n));
 const statKeys=['encounters','contacts','help','lessons','exchange','conflicts','formed','dissolved','joins','leaves','splits','merges'];
 const dist=(a,b)=>a&&b&&[a.x,a.y,b.x,b.y].every(Number.isFinite)?Math.hypot(a.x-b.x,a.y-b.y):Infinity;
-const key=(a,b)=>[a,b].sort().join('.');
+const key=(a,b)=>a<b?a+'.'+b:b+'.'+a;
 const actors=(w)=>[['A',w],...((state(w)?.joined!==null&&w.peer)?[['B',w.peer]]:[]),
  ...(state(w)?.joined!==null?(w.life?.population?.members||[]).filter(c=>valid(c.id)&&c.health>0).slice(0,6).map(c=>[c.id,c]):[])];
 function start(tick=0){return {active:true,started:tick,joined:null,lastTick:null,serial:0,
@@ -72,7 +72,7 @@ function log(s,kind,tick,ids,group=null,meta={}){
  s.events.unshift(e);s.events.length=Math.min(EVENTS,s.events.length);
 }
 function currentTrust(w,a,b){
- if(key(a,b)==='A.B')return Math.min(Number(w.trust)||0,Number(w.peer?.trust)||0);
+ if((a==='A'&&b==='B')||(a==='B'&&b==='A'))return Math.min(Number(w.trust)||0,Number(w.peer?.trust)||0);
  const s=w.life?.population?.social?.relations||{};
  const one=Number(s[a+'.'+b]?.trust)||0,two=Number(s[b+'.'+a]?.trust)||0;
  return Math.min(one,two);

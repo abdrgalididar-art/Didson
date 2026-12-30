@@ -41,7 +41,7 @@ const encoder=typeof TextEncoder==='function'?new TextEncoder():null;
 function byteLength(text){
  if(encoder)return encoder.encode(text).length;
  // Deterministic UTF-8 length, even in a VM harness without TextEncoder.
- let n=0;for(const c of text){const cp=c.codePointAt(0);n+=cp<=0x7f?1:cp<=0x7ff?2:cp<=0xffff?3:4}return n;
+ let n=0;for(let i=0;i<text.length;i++){const cp=text.charCodeAt(i);if(cp<=127)n++;else if(cp<=2047)n+=2;else if(cp>=0xd800&&cp<=0xdbff&&text.charCodeAt(i+1)>=0xdc00&&text.charCodeAt(i+1)<=0xdfff){n+=4;i++}else n+=3}return n;
 }
 function serializedBytes(w){
  try{return byteLength(JSON.stringify(w))}catch{return null}
@@ -180,6 +180,15 @@ function safeCancel(w,p,x){
  }catch{}
  return false;
 }
+// Called after the carrier itself has released a timed-out job. Audit
+// recovery must never discard the private portion to fix a reference.
+function exchangeTimeout(w,id,started){
+ const s=w.life?.healthcheck;
+ if(!s||!valid(id)||!time(started)||w.life.population?.exchange?.jobs[id])return;
+ s.attempts=inc(s.attempts);s.recovered=inc(s.recovered);
+ s.log.unshift({module:'exchange',owner:id,reason:'expired',recoverable:true,ref:started,tick:w.tick,recovered:true});
+ s.log.length=Math.min(MAX_LOG,s.log.length);
+}
 function recover(w,p=w.life?.population||{},opts={}){
  const s=w.life?.healthcheck;if(!s)return {attempted:0,recovered:0};
  const {work}=inspect(w,p,{...opts,serialize:false}),seen=new Set();let attempted=0,recovered=0;
@@ -205,5 +214,5 @@ function status(w){
  return {audits:s.audits,recovered:s.recovered,attempts:s.attempts,lastTick:s.lastTick,last:s.last?{...s.last,jobsByModule:{...s.last.jobsByModule}}:null,
   peaks:{...s.peaks},issues:s.lastIssues.map(x=>({...x})),log:s.log.slice(0,12).map(x=>({...x}))};
 }
-const api={restore,audit,recover,after,status,serializedBytes,CADENCE,MAX_LOG,MAX_ISSUES};root.GenesisHealthcheck=api;if(typeof module!=='undefined')module.exports=api;
+const api={restore,audit,recover,exchangeTimeout,after,status,serializedBytes,byteLength,CADENCE,MAX_LOG,MAX_ISSUES};root.GenesisHealthcheck=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

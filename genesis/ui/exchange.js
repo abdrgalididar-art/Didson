@@ -57,6 +57,12 @@ function restore(old,tick,members){
     else if(j.kind==='deliver'&&find(e,j.token)?.owner===id&&find(e,j.token)?.state==='carried')e.jobs[id]={kind:j.kind,token:j.token,start:j.start};
     else if(j.kind==='recover'&&find(e,j.token)?.state==='abandoned'&&reserve(e,id))e.jobs[id]={kind:j.kind,token:j.token,start:j.start};
   }
+  // A legacy save can contain a carried portion whose courier timed out
+  // during a survival detour. Keep the actual portion at the last location.
+  for(const t of e.tokens)if(t.state==='carried'){
+    const j=e.jobs[t.owner];
+    if(j?.kind!=='deliver'||j.token!==t.id){t.owner=null;t.state='abandoned';delete t.lastTrade}
+  }
   const o=old?.offer;
   if(o&&ids.has(o.a)&&ids.has(o.b)&&o.a!==o.b&&time(o.start,tick)&&tick-o.start<MAX_AGE){
     const a=find(e,o.giveA),b=find(e,o.giveB);
@@ -256,7 +262,16 @@ function after(w,p){
     if(token.owner&&!ids.has(token.owner))abandon(w,p,token);
     else if(token.state==='stored'&&!atCamp(w,token))abandon(w,p,token);
   }
-  for(const id of Object.keys(e.jobs))if(!ids.has(id))delete e.jobs[id];
+  // Urgent food, water, sleep and conflict can skip the normal work turn.
+  // Apply the same timeout even then. Only exchange can release real cargo.
+  for(const id of Object.keys(e.jobs)){
+    if(!ids.has(id)){delete e.jobs[id];continue}
+    const j=e.jobs[id];
+    if(w.tick-j.start>=MAX_AGE){
+      stopJob(w,p,{id});
+      root.GenesisHealthcheck?.exchangeTimeout(w,id,j.start);
+    }
+  }
   for(const id of Object.keys(e.accounts))if(!ids.has(id))delete e.accounts[id];
   for(const id of Object.keys(e.next))if(!ids.has(id))delete e.next[id];
   for(const id of Object.keys(e.tradeNext))if(!ids.has(id))delete e.tradeNext[id];

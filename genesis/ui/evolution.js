@@ -44,7 +44,11 @@ function evidence(w,p,c,k){
  return {n:num(n),failed,events};
 }
 const blank=()=>({wins:0,misses:0,cost:0,attempts:0,last:0,run:0,runCost:0});
-function clean(x,t){const b=blank();for(const k of ['wins','misses','attempts'])b[k]=count(x?.[k]);b.cost=num(x?.cost,MAX*8);b.last=time(x?.last,t)?x.last:0;return b}
+function clean(x,t){const b=blank();for(const k of ['wins','misses','attempts'])b[k]=count(x?.[k]);b.cost=num(x?.cost,MAX*8);b.last=time(x?.last,t)?x.last:0;
+ if(time(x?.run,WINDOW-1)&&x.run<=b.attempts&&time(x.last,t)){
+  b.run=x.run;b.runCost=num(x.runCost,b.run*8);
+ }
+ return b}
 function fresh(){return {all:{},contexts:{},last:null,pending:{},born:null,parent:null}}
 function row(v,k,t){const r=v[k]||(v[k]=blank());r.last=t;return r}
 function restore(old,tick,members=[]){
@@ -58,6 +62,24 @@ function restore(old,tick,members=[]){
  for(const x of (Array.isArray(old?.archive)?old.archive:[]).slice(0,24))if(ID.test(x?.id||'')&&time(x.tick,tick))v.archive.push({id:x.id,tick:x.tick,born:time(x.born,tick)?x.born:null,success:count(x.success),failed:count(x.failed)});
  for(const x of (Array.isArray(old?.log)?old.log:[]).slice(0,MAX_LOG))if(ID.test(x?.id||'')&&known(x.activity)&&goodContext(x.context)&&time(x.tick,tick)&&['success','no-result'].includes(x.kind))v.log.push({id:x.id,activity:x.activity,context:x.context,tick:x.tick,kind:x.kind,cost:num(x.cost,WINDOW*8)});
  return v;
+}
+// JSON cannot carry a Set of event keys. Rebuild the baseline from the
+// restored world, so a pending action can only benefit from new evidence.
+function resume(w,raw){
+ const p=w.life?.population,v=p?.evolution;if(!v)return;
+ for(const c of p.members){
+  const m=v.people[c.id],prior=raw?.people?.[c.id];
+  if(!m||!prior||prior.born!==c.born)continue;
+  const last=prior.last;
+  if(known(last?.activity)&&last.tick===m.all[last.activity]?.last&&time(last.tick,w.tick)&&last.tick>=c.born)
+   m.last={tick:last.tick,activity:last.activity};
+  for(const k of ACTIVITIES){
+   const q=prior.pending?.[k];
+   if(!q||!time(q.tick,w.tick)||q.tick<c.born||w.tick-q.tick>180||!goodContext(q.context)||
+     m.all[k]?.last!==q.tick||m.contexts[q.context]?.[k]?.last!==q.tick||!m.all[k].attempts)continue;
+   m.pending[k]={tick:q.tick,context:q.context,evidence:evidence(w,p,c,k)};
+  }
+ }
 }
 function person(w,p,c){if(!p.evolution.people[c.id]){const r=fresh();r.born=c.born;r.parent=c.parent||null;p.evolution.people[c.id]=r}return p.evolution.people[c.id]}
 function contextRows(m,k){if(!m.contexts[k]){
@@ -97,5 +119,5 @@ function rank(w,p,c,available){const list=Array.isArray(available)?available.sli
 function after(w,p){if(!p?.evolution)return;const live=new Set(p.members.map(c=>c.id));for(const c of p.members)if(ID.test(c.id)){const m=person(w,p,c);for(const [k,q] of Object.entries(m.pending)){if(w.tick-q.tick>180){delete m.pending[k];continue}const e=evidence(w,p,c,k),d=e.n-q.evidence.n,earned=d>0&&d<=60||[...e.events].some(x=>!q.evidence.events.has(x));q.evidence=e;if(!earned)continue;const v=p.evolution;for(const r of [row(m.all,k,w.tick),row(contextRows(m,q.context),k,w.tick)]){r.wins=inc(r.wins);r.cost=inc(r.cost,r.runCost);r.run=0;r.runCost=0}v.stats.success=inc(v.stats.success);log(v,{id:c.id,activity:k,context:q.context,tick:w.tick,kind:'success',cost:0});delete m.pending[k]}}for(const id of Object.keys(p.evolution.people))if(!live.has(id)){const m=p.evolution.people[id],v=p.evolution;v.archive.unshift({id,tick:w.tick,born:m.born,success:Object.values(m.all).reduce((n,r)=>inc(n,r.wins),0),failed:Object.values(m.all).reduce((n,r)=>inc(n,r.misses),0)});v.archive.length=Math.min(24,v.archive.length);delete v.people[id]}}
 function summary(p,id){const m=p?.evolution?.people?.[id];return m?{born:m.born,parent:m.parent,all:m.all,contexts:m.contexts}:null}
 function status(w,p){return p?.evolution?{stats:p.evolution.stats,log:p.evolution.log,archive:p.evolution.archive,people:p.members.map(c=>({id:c.id,context:context(w,p,c),scores:Object.fromEntries(ACTIVITIES.map(k=>[k,score(w,p,c,k)])),...summary(p,c.id)}))}:null}
-const api={restore,before,record,after,score,rank,summary,status,context,activities:ACTIVITIES};root.GenesisEvolution=api;if(typeof module!=='undefined')module.exports=api;
+const api={restore,resume,before,record,after,score,rank,summary,status,context,activities:ACTIVITIES};root.GenesisEvolution=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

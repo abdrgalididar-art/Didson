@@ -778,3 +778,39 @@ html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#canc
  #memoryTabs button{font-size:12px}
  #memoryBody .memoryFilters select{font-size:12px}
 }
+/* Daily observations. Keep both selectors and the chart usable on a 320px display. */
+#yearEntry{display:grid;grid-template-columns:49px minmax(0,1fr) 17px;gap:12px;text-align:left;align-items:center;padding:12px 14px;margin:0 0 10px;background:linear-gradient(118deg,#21473c,#163035);border:1px solid #336055;border-radius:18px}
+#yearEntry span{display:grid;gap:5px}
+#yearEntry b{font-size:17px}
+#yearEntry small{color:#bbd9ce;line-height:1.4}
+#yearSheet{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#yearSheet .choices{padding:4px;background:#0b1c23}
+#yearSheet .choices button{flex:1;padding:7px 2px;min-height:40px;font-size:13px}
+#yearSheet [aria-pressed=true]{background:#29554c;color:#b7f4db}
+.yearTitle{padding:6px 0 8px}
+.yearTitle b{font-size:19px;letter-spacing:-.4px}
+#yearUpdate{font-size:13px;color:var(--mint)}
+.yearPanel{background:#0e2026;padding:12px;border-radius:17px;border:1px solid #2d4c4c}
+#yearMetric{width:auto;max-width:61%;font-size:14px;background:#193039;margin:0;padding-left:9px}
+#yearStamp{font-size:12px;text-align:right;color:#b7cdce}
+#yearLegend{display:flex;gap:16px;flex-wrap:wrap;font-size:15px;margin:12px 2px 6px}
+#yearChart{width:100%;height:106px;display:block;cursor:pointer}
+#yearSlider{width:100%;height:36px;min-height:36px;padding:0;margin:0;border:none;accent-color:var(--mint);display:block;cursor:pointer;touch-action:pan-y}
+#yearAxis{color:#b3dacf;font-size:12px;text-align:center}
+#yearCaption,#yearScope,#yearActivity{display:block;margin-top:7px;line-height:1.44}
+#yearSheet h3{font-size:17px;margin:20px 0 10px}
+#yearTotals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;margin-top:5px}
+#yearTotals div{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 0;border-bottom:1px solid #28434a}
+#yearTotals span{font-size:13px;color:#c1d3d7}
+#yearTotals b{color:#b4f4d8;font-size:16px}
+#yearEvents{display:grid;gap:8px}
+.dayDecision{display:grid;gap:5px;background:#0e1f26;border-radius:13px;padding:13px}
+.dayDecision small{color:#ffd18c}
+.dayDecision.resume small{color:var(--mint)}
+.dayDecision b{line-height:1.3}
+.dayDecision span{font-size:13px;line-height:1.45;color:#c0d1d7}
+@media(max-width:355px){#yearTotals{column-gap:10px}#yearTotals span{font-size:12px}#yearStamp{max-width:38%}#yearEntry{gap:9px;padding:12px}}
+#yearRecovery{margin:12px 0;border-radius:14px;background:#102127;padding:0 12px}
+#yearRecovery summary{cursor:pointer;line-height:1.4;padding:14px 0;font-size:14px;color:#c4e2d9}
+#yearRepairs{display:grid;gap:5px;padding-bottom:10px}
+#yearRepairs article{background:#172d34}

@@ -102,6 +102,7 @@ function teach(w,from,to,skill,tick,source='work',past=false){
   const death=pop(w).history.find(x=>x.kind==='death'&&x.id===from&&x.tick>=tick);
   if(death){r.left=death.tick;if(r.used>r.left)r.again=r.used}
  }
+ if(!past)root.GenesisContinuity?.lesson(w,false);
  v.links.unshift(r);
  if(v.links.length>120){
   const idx=v.links.findLastIndex(x=>!live(w,x.to)&&!v.links.some(y=>y.from===x.to&&y.skill===x.skill));
@@ -116,7 +117,7 @@ function practiced(w,id,skill){
   const s=pop(w).vocations?.profiles[id]?.skills[skill];
   if(!s?.experience||s.last!==w.tick)return;
  }
- if(r.used===null)r.used=w.tick;
+ if(r.used===null){r.used=w.tick;root.GenesisContinuity?.lesson(w,true)}
  if(r.left!==null&&r.left<w.tick&&r.again===null)r.again=w.tick;
 }
 // A remembered demonstration biases the next feasible project only. It never

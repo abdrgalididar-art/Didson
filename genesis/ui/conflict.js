@@ -6,7 +6,7 @@ const lives=w=>w.life?.origin||w.life?.community;
 const state=w=>w.life?.conflict;
 const actor=(w,id)=>id==='A'?w:id==='B'?w.peer:w.life.population.members.find(c=>c.id===id&&c.health>0);
 const ids=w=>['A','B',...w.life.population.members.filter(c=>c.health>0&&w.tick-c.born>=360).map(c=>c.id)];
-const key=(a,b)=>[a,b].sort().join('.');
+const key=(a,b)=>a<b?a+'.'+b:b+'.'+a;
 const group=(w,a)=>lives(w)?.groups.find(g=>g.members.includes(a));
 const together=(w,a,b)=>!!group(w,a)?.members.includes(b);
 const dist=(a,b)=>a&&b?Math.hypot(a.x-b.x,a.y-b.y):Infinity;

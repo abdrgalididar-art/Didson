@@ -106,6 +106,7 @@ function restore(old,tick,members=[]){
   if(!valid(c.id))continue;const raw=old?.people?.[c.id],p=fresh(tick);
   p.next=Number.isSafeInteger(raw?.next)?Math.min(tick+MAX_TOTAL,Math.max(0,raw.next)):tick;
   p.plan=planShape(raw?.plan,tick);
+  if(time(raw?.lastWork,tick)&&raw.lastWork>=c.born)p.lastWork=raw.lastWork;
   for(const key of Object.keys(p.work))p.work[key]=count(raw?.work?.[key]);
   for(const k of Object.keys(goals))if(raw?.outcomes?.[k])p.outcomes[k]=outcome(raw.outcomes[k]);
   for(const a of activityKeys)if(raw?.lessons?.[a])p.lessons[a]=learning(raw.lessons[a]);
@@ -119,7 +120,7 @@ function person(w,p,c){return p.lifeplans.people[c.id]||(p.lifeplans.people[c.id
 function stat(v,k){v.stats[k]=inc(v.stats[k])}
 function rec(w,p,c,pl,kind,extra={}){
  const v=p.lifeplans,pr=person(w,p,c),e={kind,actor:c.id,goal:pl.kind,tick:w.tick,stage:pl.stage,activity:goals[pl.kind].stages[pl.stage]?.activity,progress:pl.progress,cost:pl.cost,...extra};
- const n=eventShape(e,w.tick);v.log.unshift(n);v.log.length=Math.min(LOG,v.log.length);pr.recent.unshift(n);pr.recent.length=Math.min(PERSONAL_LOG,pr.recent.length);
+ const n=eventShape(e,w.tick);root.GenesisContinuity?.plan(w,n,pl);v.log.unshift(n);v.log.length=Math.min(LOG,v.log.length);pr.recent.unshift(n);pr.recent.length=Math.min(PERSONAL_LOG,pr.recent.length);
 }
 function availableKeys(available){return new Set((Array.isArray(available)?available:activityKeys).map(a=>typeof a==='string'?a:a?.key||a?.activity).filter(a=>activityKeys.includes(a)))}
 // Preserve personal counters across rolling event logs. Called at the physical
@@ -400,5 +401,5 @@ function summary(p,id){
  const g=goals[pl.kind],s=g.stages[pl.stage];
  return {plan:{...pl,waiting:waits[pl.blocked]||null,label:g.label,stageLabel:s.label,target:s.target,activity:s.activity,stages:g.stages.map(x=>x.label)},next:r.next,outcomes:r.outcomes,lessons:r.lessons,recent:r.recent};
 }
-const api={restore,choose,production,keepBatch,metric,guide,pause,score,before,record,after,summary,goals,measure};root.GenesisLifePlans=api;if(typeof module!=='undefined')module.exports=api;
+const api={restore,choose,production,keepBatch,metric,guide,pause,score,before,record,after,summary,goals,measure,waits};root.GenesisLifePlans=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

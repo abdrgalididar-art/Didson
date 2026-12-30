@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 39.0</title>
+<title>EGO Genesis 40.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
@@ -40,6 +40,7 @@
 <script src="ui/discoveries.js"></script>
 <script src="ui/pacts.js"></script>
 <script src="ui/legacy.js"></script>
+<script src="ui/continuity.js"></script>
 <script src="ui/population.js"></script>
 <script src="ui/lifeboard.js"></script>
 <script defer src="ui/settlement.js"></script>
@@ -51,6 +52,7 @@
 <script defer src="ui/parley.js"></script>
 <script defer src="ui/collection.js"></script>
 <script defer src="ui/memory.js"></script>
+<script defer src="ui/yearbook.js"></script>
 <script defer src="ui/moments.js"></script>
 <script defer src="ui/scene.js"></script>
 <script defer src="ui/dialogue.js"></script>
@@ -60,7 +62,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">39.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">40.0</small></div>
   <button id="musicSwitch" aria-label="Музыка" aria-pressed="true">
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="mute" d="M16.5 9.5l5 5m0-5-5 5"/></svg>
   </button>
@@ -485,6 +487,16 @@
 </section>
 <section id="history" data-view="history" class="view" hidden>
   <div class="line"><h1>Журнал</h1><button class="minor" id="journalChronicle">Хроника ›</button></div>
+  <button id="yearEntry" class="full" hidden>
+    <svg viewBox="0 0 50 50" width="49" height="49" aria-hidden="true">
+      <circle cx="25" cy="25" r="24" fill="#17332e"/><circle cx="32" cy="16" r="6" fill="#ffd18c"/>
+      <path d="M5 29 Q14 12 24 25 T45 25 L44 34 Q25 59 6 34Z" fill="#357e68"/>
+      <path d="M6 32 Q18 37 28 27 T46 25 Q41 44 25 45 Q13 44 6 32" fill="#64ba96"/>
+      <path d="M14 28 V16 M9 21 L14 14 L19 21M9 25L14 18L19 25" fill="none" stroke="#9bf4cd" stroke-linecap="round" stroke-width="2"/>
+      <path d="M28 29 Q40 32 26 35 Q16 37 27 43" fill="none" stroke="#c1f6e6" stroke-linecap="round" stroke-width="2.5"/>
+    </svg>
+    <span><b>Жизнь мира</b><small id="yearPreview"></small></span><i data-icon="chevron"></i>
+  </button>
   <button id="memoryLearn" class="full memoryEntry" hidden>Мастера и ученики <i data-icon="chevron"></i></button>
   <div class="block"><div class="line"><h2 id="journalDay"></h2><small id="journalTime"></small></div><div class="metricstrip" id="journalCounts"></div>
     <div class="line"><label for="plotKind">По дням</label><select id="plotKind"><option value="words">Общие слова</option><option value="goals">Цели</option><option value="studies">Гипотезы</option><option value="projects">Проекты</option><option value="trips">Маршруты</option></select></div>
@@ -525,7 +537,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 39.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 40.0 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -555,6 +567,31 @@
     <div id="supperSheet" hidden></div>
     <div id="conflictSheet" hidden></div>
     <div id="tradeSheet" hidden></div>
+    <div id="yearSheet" hidden>
+      <div id="yearWindows" class="choices wide" role="group" aria-label="Период наблюдения">
+        <button data-window="10">10 дней</button><button data-window="30">30 дней</button><button data-window="100">100 дней</button>
+      </div>
+      <div class="line yearTitle"><b id="yearPopulation"></b><button class="minor" id="yearUpdate">Обновить</button></div>
+      <div class="yearPanel">
+        <div class="line"><select id="yearMetric" aria-label="Показатель графика"><option value="stock">Запасы</option><option value="people">Жители</option><option value="work">Выпечка и сад</option></select><span id="yearStamp"></span></div>
+        <div id="yearLegend"></div>
+        <svg id="yearChart" role="img" aria-label="Изменения по дням" viewBox="0 0 300 100" preserveAspectRatio="none"></svg>
+        <input type="range" id="yearSlider" min="0" step="1" max="0" value="0" aria-label="Выбрать день" />
+        <div id="yearAxis"></div><small id="yearCaption"></small>
+      </div>
+      <h3 id="yearPeriod"></h3><small id="yearScope"></small>
+      <div id="yearTotals"></div><small id="yearActivity"></small>
+      <h3>Как продвигаются дела</h3>
+      <div class="choices wide" role="group" aria-label="Задержки и их исход">
+        <button id="yearNow" data-delay="open"></button><button id="yearPast" data-delay="history"></button>
+      </div>
+      <details id="yearRecovery" hidden>
+        <summary>Автоматически снятые задачи</summary>
+        <p class="muted">Последние случаи за всё время. Игра освободила занятые предметы или маршрут.</p>
+        <div id="yearRepairs"></div>
+      </details>
+      <p id="yearHint" class="muted"></p><div id="yearEvents"></div>
+    </div>
     <div id="memorySheet" hidden>
       <div id="memoryTabs" class="choices wide" role="group" aria-label="Память сообщества"></div>
       <div id="memoryBody"></div>
@@ -3322,7 +3359,7 @@ function lifeEndDay(w){
   const old=w.chronicle;
   try{spanFinish(w,r)}catch(_){w.chronicle=old;note('Не удалось записать этот день в хронику')}
 }
-function step(force=false){if(paused&&!force)return;const world=s;if(originSolo(world)){originStep(world);if(world.life.legacy)world.life.legacy.cursor=world.tick;draw(true);return;}lifeStartDay(world);world.tick++;
+function step(force=false){if(paused&&!force)return;const world=s;if(originSolo(world)){originStep(world);if(world.life.legacy)world.life.legacy.cursor=world.tick;globalThis.GenesisContinuity?.after(world);draw(true);return;}lifeStartDay(world);world.tick++;
   for(const a of [world,world.peer]){
     if(a.intent?.next&&world.tick-a.intent.next.issued>intentLimits.validFor)settleIntention(a,'expired');
   }
@@ -3354,7 +3391,7 @@ function step(force=false){if(paused&&!force)return;const world=s;if(originSolo(
     globalThis.GenesisKitchen?.after(world);
     GenesisOrigin.after(world);globalThis.GenesisMeeting?.after(world);
     globalThis.GenesisPacts?.after(world);globalThis.GenesisKitchen?.cancelIfApart(world);
-    globalThis.GenesisDiscoveries?.after(world);globalThis.GenesisLegacy?.after(world);
+    globalThis.GenesisDiscoveries?.after(world);globalThis.GenesisLegacy?.after(world);globalThis.GenesisContinuity?.after(world);
   }
   if(!greeting)requestAI();
   draw(true);
@@ -3868,7 +3905,7 @@ function spanFinish(w,r){
   note((record.mode==='away'?'Пока тебя не было':'Хроника')+' · '+intentDuration(record.end-record.start));
   // Native import checks bytes. Large Cyrillic saves need a UTF-8 bound as well.
   const raw=JSON.stringify({format:'genesis-world-1',world:w});
-  if(raw.length>backupLimit||raw.length>backupLimit/3&&encodeURIComponent(raw).replace(/%[0-9A-F]{2}/g,'x').length>backupLimit)throw Error('Backup limit');
+  if(raw.length>backupLimit||raw.length>backupLimit/3&&(globalThis.GenesisHealthcheck?.byteLength(raw)??encodeURIComponent(raw).replace(/%[0-9A-F]{2}/g,'x').length)>backupLimit)throw Error('Backup limit');
   return record;
 }
 
@@ -4599,6 +4636,8 @@ function initLife(w){
   if(globalThis.GenesisConflict)v.conflict=GenesisConflict.restore(w,old.conflict);
   if(globalThis.GenesisDiscoveries)GenesisDiscoveries.restore(w,old.discoveries);
   if(globalThis.GenesisLegacy)GenesisLegacy.restore(w,old.legacy);
+  globalThis.GenesisEvolution?.resume(w,old.population?.evolution);
+  globalThis.GenesisContinuity?.restore(w,old.continuity);
   return v;
 }
 function lifePredict(w,id,act,i,j){
@@ -5051,6 +5090,8 @@ function lifeAfter(w){
   if(globalThis.GenesisEvolution&&v.population)GenesisEvolution.after(w,v.population);
   if(globalThis.GenesisHistory&&v.population&&(!v.healthcheck||w.tick%3===0))GenesisHistory.after(w,v.population);
   if(globalThis.GenesisProvenance&&w.tick%6===0)GenesisProvenance.sync(w);
+  // Only live physical parts can be used again. Bound stale UIDs during long runs.
+  for(const id of projectPeople)if(v.seen[id].length>104)v.seen[id]=v.seen[id].filter(x=>!!lifeMatch(w,x));
   if(v.healthcheck&&v.population)GenesisHealthcheck.after(w,v.population,{objectCap:52,memberCap:GenesisPopulation.maxPopulation,stations:logisticsStations(w),recover:true});
   const t=v.active;
   if(t?.stage==='carry'&&!lifeReach(projectAgent(w,t.lead),lifeMatch(w,t.left)))t.stage='seek';
@@ -5121,6 +5162,7 @@ function userBias(a,id){
 function startOrigin(w){
   delete w.life.community;
   w.life.origin=GenesisOrigin.start(w.tick);
+  globalThis.GenesisContinuity?.restore(w);
 }
 function originSolo(w){return w.life?.origin?.active===true&&w.life.origin.joined===null}
 function seedOrigin(w){

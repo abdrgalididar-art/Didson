@@ -1,7 +1,5 @@
-/* Genesis 27.0: individual causal plans over existing physical activities.
- * This module only schedules preferences and observes personal evidence.
- * It never creates jobs, moves residents, gifts resources or awards skill.
- */
+/* Genesis 31.0. Rank feasible long projects, track personal evidence and distinguish
+ * an unavailable action from a real attempt. Only the physical activities change the world. */
 (function(root){
 'use strict';
 const MAX=1000000, MAX_RETRIES=2, MAX_TOTAL=7200, LOG=48, PERSONAL_LOG=18;
@@ -11,9 +9,12 @@ const amount=x=>Number.isFinite(x)&&x>=0?Math.min(MAX,x):0;
 const count=x=>Number.isSafeInteger(x)&&x>=0?Math.min(MAX,x):0;
 const inc=x=>Math.min(MAX,count(x)+1);
 const needs=c=>Math.max(c.hunger,c.thirst,c.fatigue);
-const activityKeys=['food','technology','materials','workshop','exchange','economy','territories','logistics','culture','invention','apprentice','regional','personality'];
+const activityKeys=['food','technology','chains','materials','workshop','exchange','economy','territories','logistics','culture','invention','apprentice','regional','personality'];
 const stage=(activity,metric,target,label,timeout=720)=>Object.freeze({activity,metric,target,label,timeout});
 const goals=Object.freeze({
+ supplies:{label:'Обеспечить поселение запасами',role:'hauling',stages:[stage('economy','storeWater',1,'Принести воду в общий запас',900),stage('economy','storeFood',1,'Пополнить запас еды',1200),stage('economy','shared',1,'Доставить ещё одну порцию',1200)]},
+ baker:{label:'Освоить выпечку хлеба',role:'cooking',stages:[stage('materials','grain',1,'Собрать зерно',1200),stage('materials','milled',1,'Смолоть зерно',1200),stage('chains','baked',1,'Испечь хлеб у очага',1500)]},
+ pioneer:{label:'Открыть новый форпост',role:'building',stages:[stage('territories','visited',1,'Обследовать новый участок',900),stage('territories','outposts',1,'Доставить детали и построить форпост',1800),stage('regional','inspection',1,'Проверить форпост на месте',900)]},
  gardener:{label:'Освоить садоводство',role:'gardening',stages:[stage('food','plant',1,'Посадить настоящий росток',1200),stage('food','water',1,'Полить растение',1200),stage('food','harvest',1,'Собрать урожай',1500)]},
  orchard:{label:'Ухаживать за существующим садом',role:'gardening',stages:[stage('food','water',1,'Полить существующее дерево',1200),stage('food','harvest',1,'Собрать реальный плод',1500),stage('food','harvest',1,'Повторить сбор',1500)]},
  cook:{label:'Освоить приготовление еды',role:'cooking',stages:[stage('food','harvest',1,'Получить собственный урожай',1500),stage('food','cook',1,'Приготовить блюдо',1500),stage('food','cook',1,'Повторить приготовление',1500)]},
@@ -34,6 +35,16 @@ function measure(w,p,c,key){
  const id=c.id,food=w.life?.foodSystem,ex=p.exchange,community=p.community,inv=p.invention,voc=p.vocations;
  switch(key){
  case 'plant':case 'water':case 'harvest':case 'cook':return food?read(food.skills?.[id]||{},key):null;
+ case 'storeFood':case 'storeWater':return community?read(community.accounts?.[id]||{},key==='storeWater'?'water':'food'):null;
+ case 'grain':case 'milled':case 'baked':{
+  if(!w.life?.materials||!w.life?.chains)return null;
+  return count(p.lifeplans?.people?.[id]?.work?.[key]);}
+ case 'inspection':{
+  if(!p.regional||!p.territories)return null;
+  const reports=p.regional.people?.[id]?.observations||{};
+  const pl=p.lifeplans?.people?.[id]?.plan;
+  return p.territories.outposts.filter(o=>o.creator===id&&reports[o.id]?.actor===id&&
+   o.built>=(pl?.started??0)&&reports[o.id].tick>o.built).length;}
  case 'shared':return community?sum(read(community.accounts?.[id]||{},'food'),read(community.accounts?.[id]||{},'water')):null;
  case 'gathered':case 'gave':case 'tradeRelief':return ex?read(ex.accounts?.[id]||{},key):null;
  case 'study':return inv?read(inv.books?.[id]||{},'completed'):null;
@@ -56,8 +67,8 @@ function measure(w,p,c,key){
  default:return null;
  }
 }
-function fresh(tick){return {next:tick,plan:null,outcomes:{},lessons:{},recent:[]}}
-function stats(old){return {started:count(old?.started),stages:count(old?.stages),completed:count(old?.completed),retries:count(old?.retries),abandoned:count(old?.abandoned),recorded:count(old?.recorded),observed:count(old?.observed)}}
+function fresh(tick){return {next:tick,plan:null,work:{grain:0,milled:0,baked:0},outcomes:{},lessons:{},recent:[]}}
+function stats(old){return {resumed:count(old?.resumed),started:count(old?.started),stages:count(old?.stages),completed:count(old?.completed),retries:count(old?.retries),abandoned:count(old?.abandoned),recorded:count(old?.recorded),observed:count(old?.observed)}}
 function outcome(raw){return {completed:count(raw?.completed),abandoned:count(raw?.abandoned),retries:count(raw?.retries)}}
 function learning(raw){return {success:count(raw?.success),failure:count(raw?.failure),cost:amount(raw?.cost),last:amount(raw?.last)}}
 function eventShape(x,tick){
@@ -71,13 +82,21 @@ function eventShape(x,tick){
  if(['action','observed'].includes(x.evidence))out.evidence=x.evidence;
  return out;
 }
+const waits=Object.freeze({
+ rethink:'Меняю подход после неудачи',needs:'Сначала поесть, попить или отдохнуть',supply:'Жду восстановления источника',store:'На складе пока нет места',
+ mentor:'Ищу опытного наставника',materials:'Ищу свободные детали',growing:'Жду созревания плодов',hearth:'Нужен свободный очаг',
+ route:'Нужен действующий форпост',partner:'Ищу партнёра',stock:'Сначала пополню общие запасы',
+ equipment:'Жду освобождения инструмента',research:'Готовлю следующий опыт',work:'Завершаю начатую работу',
+ rest:'Восстанавливаю силы',later:'Готовлюсь к следующему шагу'
+});
 function planShape(x,tick){
  if(!x||!knownGoal(x.kind)||!time(x.started,tick)||tick-x.started>MAX_TOTAL||!Number.isInteger(x.stage)||x.stage<0||x.stage>=goals[x.kind].stages.length||!time(x.since,tick)||x.since<x.started)return null;
  const s=goals[x.kind].stages[x.stage];
  const progress=Math.min(s.target,amount(x.progress));
  // A serialized current stage cannot already be complete.
  if(progress>=s.target)return null;
- return {kind:x.kind,started:x.started,stage:x.stage,since:x.since,limit:Math.min(tick+s.timeout,Number.isSafeInteger(x.limit)&&x.limit>=x.since?x.limit:x.since+s.timeout),
+ return {blocked:typeof x.blocked==='string'&&Object.hasOwn(waits,x.blocked)?x.blocked:null,
+   waitingSince:time(x.waitingSince,tick)?x.waitingSince:tick,kind:x.kind,started:x.started,stage:x.stage,since:x.since,limit:Math.min(tick+s.timeout,x.since+s.timeout+480,Number.isSafeInteger(x.limit)&&x.limit>=x.since?x.limit:x.since+s.timeout),
    lastProgress:time(x.lastProgress,tick)?Math.max(x.since,x.lastProgress):x.since,progress,lastValue:finite(x.lastValue),rebase:true,retries:Math.min(MAX_RETRIES,count(x.retries)),
    attempts:count(x.attempts),misses:count(x.misses),handledTicks:count(x.handledTicks),cost:amount(x.cost),distance:amount(x.distance),actionEvidence:amount(x.actionEvidence),observedEvidence:amount(x.observedEvidence),totalCost:amount(x.totalCost)};
 }
@@ -87,6 +106,7 @@ function restore(old,tick,members=[]){
   if(!valid(c.id))continue;const raw=old?.people?.[c.id],p=fresh(tick);
   p.next=Number.isSafeInteger(raw?.next)?Math.min(tick+MAX_TOTAL,Math.max(0,raw.next)):tick;
   p.plan=planShape(raw?.plan,tick);
+  for(const key of Object.keys(p.work))p.work[key]=count(raw?.work?.[key]);
   for(const k of Object.keys(goals))if(raw?.outcomes?.[k])p.outcomes[k]=outcome(raw.outcomes[k]);
   for(const a of activityKeys)if(raw?.lessons?.[a])p.lessons[a]=learning(raw.lessons[a]);
   p.recent=(Array.isArray(raw?.recent)?raw.recent:[]).slice(0,PERSONAL_LOG).map(x=>eventShape(x,tick)).filter(x=>x?.actor===c.id);v.people[c.id]=p;
@@ -102,15 +122,64 @@ function rec(w,p,c,pl,kind,extra={}){
  const n=eventShape(e,w.tick);v.log.unshift(n);v.log.length=Math.min(LOG,v.log.length);pr.recent.unshift(n);pr.recent.length=Math.min(PERSONAL_LOG,pr.recent.length);
 }
 function availableKeys(available){return new Set((Array.isArray(available)?available:activityKeys).map(a=>typeof a==='string'?a:a?.key||a?.activity).filter(a=>activityKeys.includes(a)))}
+// Preserve personal counters across rolling event logs. Called at the physical
+// completion site only, never on a reload, a request or a failed action.
+function production(w,id,event){
+ const p=w.life?.population,c=p?.members.find(a=>a.id===id);
+ if(!p?.lifeplans||!c||event?.actor!==id||event.tick!==w.tick)return;
+ const key=event.event==='harvest'&&event.outputType===40?'grain':
+   event.event==='transform'&&event.kind==='mill'&&event.outputType===41?'milled':
+   event.event==='bread'&&event.outputType===21?'baked':null;
+ if(!key)return;
+ const pr=person(w,p,c);
+ if(pr.lastWork===w.tick)return;
+ pr.lastWork=w.tick;pr.work[key]=inc(pr.work[key]);
+}
+// Give the person working through a recipe first use of a batch they
+// just produced. This expires quickly and never overrides a real job.
+function keepBatch(w,id,taken){
+ const p=w.life.population;
+ if(!p?.lifeplans)return;
+ for(const c of p.members){
+  if(c.id===id||needs(c)>=48)continue;
+  const step=metric(p,c.id);
+  if(step!=='milled'&&step!=='baked')continue;
+  const expected=step==='milled'?40:41;
+  const batch=w.life.materials?.events.find(e=>e.actor===c.id&&e.outputType===expected&&
+    (e.event==='harvest'||e.event==='transform')&&w.tick-e.tick<=180);
+  if(batch&&w.objects.some(o=>o.uid===batch.uid&&o.i===expected))taken.add(batch.uid);
+ }
+}
+function metric(p,id){
+ const plan=p?.lifeplans?.people?.[id]?.plan;
+ return plan&&goals[plan.kind]?.stages[plan.stage]?.metric;
+}
+function feasible(w,p,c,key){
+ const v=w.life,trees=v.foodSystem?.trees,posts=p.territories?.outposts||[];
+ const hasFire=w.town?.sites?.some(x=>x.kind==='hearth');
+ const peers=Object.values(p.lifeplans.people).filter(x=>x.plan?.kind===key).length;
+ if(key==='supplies')return !!p.community?.stock&&!!v.spring&&!!v.grove&&!peers;
+ if(key==='pioneer')return posts.length+Object.values(p.territories?.jobs||{}).filter(j=>j.kind==='build').length<2&&!peers&&p.territories?.surveys&&
+   (p.territories.people?.[c.id]?.visited?.length||0)<24;
+ if(key==='baker')return hasFire&&!peers&&v.technology?.tools?.some(t=>t.kind==='support'&&t.condition>=.2);
+ if(key==='regional')return !peers&&posts.some(o=>o.condition>=.4)&&p.members.length>1;
+ if(key==='explorer')return posts.length<2&&v.logistics&&w.objects?.some(o=>[3,8,25,33,34,42,43].includes(o.i));
+ if(key==='cook')return hasFire&&trees?.length>peers;
+ if(key==='orchard')return trees?.length>peers;
+ if(key==='gardener')return !trees||trees.length+peers<4;
+ if(key==='workshop')return v.technology?.tools?.length<10&&w.objects?.some(o=>o.i===42||o.i===8||o.i===25);
+ if(key==='engineer')return !!v.workshopEvolution&&w.objects?.some(o=>o.i===42)&&w.objects?.some(o=>o.i===43);
+ if(key==='provider')return !!p.exchange?.tokens&&!!p.community?.stock&&p.community.stock.food.length&&p.community.stock.water.length;
+ return true;
+}
 function chooseGoal(w,p,c,pr,set){
  const role=p.vocations?.profiles?.[c.id]?.role,skills=p.vocations?.profiles?.[c.id]?.skills||{},curiosity=Number(c.traits?.curiosity)||1;
  const ranked=[];
  for(const [k,g] of Object.entries(goals)){
   if(!g.stages.every(s=>set.has(s.activity)&&measure(w,p,c,s.metric)!==null))continue;
-  const trees=w.life?.foodSystem?.trees;if(k==='orchard'&&(!Array.isArray(trees)||!trees.length))continue;
-  if(k==='gardener'&&Array.isArray(trees)&&trees.length>=3)continue;
-  if(k==='explorer'&&Array.isArray(p.territories?.outposts)&&p.territories.outposts.length>=2)continue;
-  if(k==='workshop'&&w.life?.technology?.tools?.length>=10)continue;
+  if(!feasible(w,p,c,k))continue;
+  const last=pr.recent.find(e=>e.goal===k&&(e.kind==='abandon'||e.kind==='complete'));
+  if(last?.kind==='abandon'&&w.tick-last.tick<900)continue;
   if(k==='trader'&&Array.isArray(p.exchange?.tokens)&&p.exchange.tokens.length<2&&!p.exchange.trades)continue;
   // Physical evidence from the inhabitant's own past, not another person's totals.
   const skill=count(skills[g.role]?.experience),o=pr.outcomes[k]||{},lessons=g.stages.reduce((n,s)=>n+(pr.lessons[s.activity]?.success||0)-(pr.lessons[s.activity]?.failure||0),0);
@@ -120,13 +189,20 @@ function chooseGoal(w,p,c,pr,set){
   const history=Math.min(8,count(o.completed)*2)-Math.min(12,count(o.abandoned)*4)+Math.max(-4,Math.min(4,lessons*.3));
   const diversity=((Number(c.id.slice(1))*17+Math.floor(w.tick/120)+k.length*13)%11)*.16;
   const adaptive=p.evolution&&root.GenesisEvolution?g.stages.reduce((n,s)=>n+root.GenesisEvolution.score(w,p,c,s.activity),0)/g.stages.length:0;
-  ranked.push({k,score:affinity+curiosityBias+history+diversity+adaptive});
+  const underway=Object.values(p.lifeplans.people).filter(x=>x.plan?.kind===k).length;
+  const demand=k==='pioneer'?(!p.territories.outposts.length?7:4):
+    k==='regional'&&!p.regional.stats?.exchanges?5:
+    k==='supplies'&&Math.min(p.community.stock.food.length,p.community.stock.water.length)<2?5:
+    k==='baker'&&!w.objects?.some(o=>o.i===21)?3:
+    k==='orchard'&&w.life.foodSystem.trees.some(t=>t.ripe||t.watered===null)?3:0;
+  const fatigue=last?.kind==='complete'&&w.tick-last.tick<720?4:0;
+  ranked.push({k,score:affinity+curiosityBias+history+diversity+adaptive+demand-underway*4-fatigue});
  }
  ranked.sort((a,b)=>b.score-a.score||a.k.localeCompare(b.k));return ranked[0]?.k||null;
 }
 function newStage(w,p,c,pl,index){
  const s=goals[pl.kind].stages[index];
- Object.assign(pl,{stage:index,since:w.tick,limit:w.tick+s.timeout,lastProgress:w.tick,progress:0,lastValue:measure(w,p,c,s.metric),rebase:false,retries:0,attempts:0,misses:0,handledTicks:0,cost:0,distance:0,actionEvidence:0,observedEvidence:0});
+ Object.assign(pl,{blocked:null,waitingSince:w.tick,stage:index,since:w.tick,limit:w.tick+s.timeout,lastProgress:w.tick,progress:0,lastValue:measure(w,p,c,s.metric),rebase:false,retries:0,attempts:0,misses:0,handledTicks:0,cost:0,distance:0,actionEvidence:0,observedEvidence:0});
 }
 function ensurePlan(w,p,c,available){
  const pr=person(w,p,c),v=p.lifeplans;
@@ -139,6 +215,88 @@ function choose(w,p,c,available){
  if(!p?.lifeplans||!valid(c?.id)||needs(c)>=43||c.health<60)return null;
  const pl=ensurePlan(w,p,c,available);if(!pl)return null;
  const s=goals[pl.kind].stages[pl.stage];return availableKeys(available).has(s.activity)?s.activity:null;
+}
+// These checks mirror the work windows in the corresponding activities. Waiting
+// for a shift, a teacher or a crop does not expend a failed-attempt allowance.
+function opportunity(w,p,c,pl){
+ const s=goals[pl.kind].stages[pl.stage],v=w.life,t=w.tick,id=c.id,n=needs(c);
+ const phase=t+c.born;
+ if(n>=43||c.health<60)return 'needs';
+ switch(s.activity){
+ case 'invention':
+  if(n>=30)return 'rest';
+  if(t<(p.invention?.books[id]?.next||0))return 'research';
+  break;
+ case 'economy':{
+  if(n>=36)return 'rest';
+  const pool=p.community?.stock;if(!pool)return 'stock';
+  const keys=s.metric==='storeWater'?['water']:s.metric==='storeFood'?['food']:['food','water'];
+  const room=keys.filter(k=>pool[k].length<(root.GenesisCivilization?.capacity(p)??4));
+  if(!room.length)return 'store';
+  if(!room.some(k=>(k==='water'?v.spring:v.grove)?.supply>1))return 'supply';
+  break;}
+ case 'exchange':
+  if(s.metric==='gathered'&&(!p.community?.stock?.water.length||!p.community?.stock?.food.length))return 'stock';
+  if(s.metric==='gave'&&!p.exchange?.offer)return 'partner';
+  if(phase%12||t<(p.exchange?.next[id]||0))return 'later';break;
+ case 'apprentice':
+  if(!p.apprentice?.demos?.some(d=>d.teacher!==id&&t-d.tick<=360))return 'mentor';
+  if(phase%12||t<(p.apprentice?.profiles?.[id]?.next||0))return 'mentor';break;
+ case 'culture':if(phase%120)return 'later';break;
+ case 'food':{
+  const f=v.foodSystem;if(!f)return 'supply';
+  if(n>=36)return 'rest';
+  if(t<(f.next?.[id]||0))return 'later';
+  if(s.metric==='harvest'&&f.trees?.length&&!f.trees.some(x=>x.ripe||x.watered===null))return 'growing';
+  if(s.metric==='cook'&&(t<(f.nextCook?.[id]||0)||f.pots?.some(x=>x.actor===id)))return 'hearth';
+  break;}
+ case 'regional':
+  if(!p.territories?.outposts.some(o=>o.condition>=.4))return 'route';
+  if(t<(p.regional?.people[id]?.next||0))return 'later';break;
+ case 'territories':
+  if(t<(p.territories?.people[id]?.next||0))return 'later';
+  if(s.metric==='outposts'&&p.territories?.outposts.length+Object.values(p.territories.jobs||{}).filter(j=>j.kind==='build').length>=2)return 'work';
+  if(n>=36)return 'rest';break;
+ case 'logistics':if(t%24)return 'later';break;
+ case 'technology':if(v.technology?.job||v.technology?.tools.length>=10)return 'equipment';
+  if(t<v.technology?.next||t%12)return 'later';break;
+ case 'materials':
+  if(s.metric==='grain'&&(!v.materials?.grain.stock||w.objects.some(o=>o.i===40)))return 'supply';
+  if(s.metric==='milled'&&!w.objects.some(o=>o.i===40))return 'materials';
+  break;
+ case 'chains':
+  if(s.metric==='baked'&&!w.objects.some(o=>o.i===41))return 'materials';
+  if(s.metric==='baked'&&w.objects.filter(o=>o.i===21).length>=2)return 'hearth';
+  break;
+ case 'workshop':if(t%12)return 'later';break;
+ }
+ return null;
+}
+function pause(w,p,c,reason){
+ const pl=p.lifeplans.people[c.id]?.plan;if(!pl||pl.blocked===reason)return;
+ if(!pl.blocked)pl.waitingSince=w.tick;
+ else if(!reason&&w.tick-pl.waitingSince>=30)stat(p.lifeplans,'resumed');
+ pl.blocked=reason;
+}
+function guide(w,p,c,preferred){
+ const pl=p.lifeplans.people[c.id]?.plan;if(!pl)return {};
+ const wait=opportunity(w,p,c,pl);
+ if(!wait){
+  // Try a prerequisite after a stall. Never replace a physical job or
+  // overwrite completed stages. A deadline still bounds the detour.
+  const last=p.lifeplans.people[c.id].recent[0];
+  if(pl.retries&&last?.kind==='retry'&&last.reason==='no-progress'&&
+     w.tick-pl.since<Math.min(120,pl.retries*60)){
+   const fallback={invention:'apprentice',apprentice:'culture',technology:'materials',workshop:'materials',
+     regional:'territories',chains:'materials',exchange:'economy',logistics:'materials',food:'economy'}[preferred];
+   if(fallback){pause(w,p,c,'rethink');return {wait:'rethink',priority:fallback}}
+  }
+  pause(w,p,c,null);return {priority:preferred};
+ }
+ pause(w,p,c,wait);
+ if(wait==='supply'&&metric(p,c.id)==='grain'&&w.objects.some(o=>o.i===40))return {wait,priority:'materials'};
+ const helper={stock:'economy',route:'territories',supply:'adaptation',materials:'materials',hearth:'materials',mentor:'culture',partner:'economy',growing:'economy'}[wait];
+ return {wait,priority:helper};
 }
 function score(w,p,c,activity){
  if(!p?.lifeplans||!valid(c?.id)||needs(c)>=43||!activityKeys.includes(activity))return 0;
@@ -211,9 +369,18 @@ function assess(w,p,c){
  const pr=person(w,p,c),pl=pr.plan;if(!pl)return;
  observe(w,p,c,pr,pl);
  if(pr.plan!==pl)return;
+ // Another builder may finish the last site. Retire an impossible construction
+ // stage without wasting three attempts or attributing their work to this actor.
+ if(metric(p,c.id)==='outposts'&&p.territories?.outposts?.length>=2){
+  pl.retries=MAX_RETRIES;fail(w,p,c,pr,'unavailable');return;
+ }
  if(w.tick-pl.started>=MAX_TOTAL){fail(w,p,c,pr,'timeout');return}
- if(w.tick>=pl.limit){fail(w,p,c,pr,needs(c)>=48?'needs':'timeout');return}
- if(pl.misses>=24&&w.tick-pl.lastProgress>=120){fail(w,p,c,pr,'no-progress')}
+ // Interruptions take time but a useful project should survive a single trip to rest.
+ // Cap extensions across the whole plan, even across save/load.
+ if(pl.blocked&&w.tick>pl.since&&w.tick<pl.limit&&pl.limit<pl.since+goals[pl.kind].stages[pl.stage].timeout+480&&
+   (pl.blocked==='needs'||pl.blocked==='work'||pl.blocked==='growing'))pl.limit++;
+ if(w.tick>=pl.limit){fail(w,p,c,pr,needs(c)>=48?'needs':pl.blocked?'unavailable':'timeout');return}
+ if(!pl.blocked&&pl.misses>=24&&w.tick-pl.lastProgress>=120){fail(w,p,c,pr,'no-progress')}
 }
 function after(w,p){
  const v=p?.lifeplans;if(!v)return;
@@ -231,7 +398,7 @@ function summary(p,id){
  const r=p?.lifeplans?.people?.[id],pl=r?.plan;if(!r)return null;
  if(!pl)return {plan:null,next:r.next,outcomes:r.outcomes,lessons:r.lessons,recent:r.recent};
  const g=goals[pl.kind],s=g.stages[pl.stage];
- return {plan:{...pl,label:g.label,stageLabel:s.label,target:s.target,activity:s.activity,stages:g.stages.map(x=>x.label)},next:r.next,outcomes:r.outcomes,lessons:r.lessons,recent:r.recent};
+ return {plan:{...pl,waiting:waits[pl.blocked]||null,label:g.label,stageLabel:s.label,target:s.target,activity:s.activity,stages:g.stages.map(x=>x.label)},next:r.next,outcomes:r.outcomes,lessons:r.lessons,recent:r.recent};
 }
-const api={restore,choose,score,before,record,after,summary,goals,measure};root.GenesisLifePlans=api;if(typeof module!=='undefined')module.exports=api;
+const api={restore,choose,production,keepBatch,metric,guide,pause,score,before,record,after,summary,goals,measure};root.GenesisLifePlans=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

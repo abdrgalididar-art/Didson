@@ -50,11 +50,13 @@ function action(w,p,c,walk){
   }
   if(max>=48)return false;
   if(!j){
-    if(w.tick-c.born<360||max>=36||(w.tick+c.born)%24!==0)return false;
+    const metric=root.GenesisLifePlans?.metric(p,c.id);
+    const request=metric==='storeWater'?'water':metric==='storeFood'?'food':null;
+    if(w.tick-c.born<360||max>=36||(!request&&metric!=='shared'&&(w.tick+c.born)%24!==0))return false;
     const options=kinds.filter(k=>e.stock[k].length<capacity(p)&&(k==='food'?v.grove:v.spring).supply>1);
     options.sort((a,b)=>e.stock[a].length-e.stock[b].length+((e.culture[c.id]?.[b]?1:0)-(e.culture[c.id]?.[a]?1:0))+(root.GenesisSociety&&p.social?root.GenesisSociety.priority(w,p,c,b)-root.GenesisSociety.priority(w,p,c,a):0));
     if(!options.length)return false;
-    j=e.jobs[c.id]={kind:options[0],phase:'get'};
+    j=e.jobs[c.id]={kind:options.includes(request)?request:options[0],phase:'get'};
   }
   c.goal='gather';
   if(j.phase==='get'){

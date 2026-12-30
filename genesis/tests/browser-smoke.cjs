@@ -61,6 +61,10 @@ function verify(version){
       check(w.importWorld(JSON.stringify(data)),'Population fixture');
       check(find('#residentCount').textContent==='3'&&find('#lifeLatest').textContent.includes('C1'),'Live lineage and verified event');
       check(find('#lifeTasks').textContent.includes('C1'),'Descendant current task');
+      click('#residentPlans summary');w.onWorldFrame();
+      check(find('#planList').textContent.includes('C1')&&find('#planTally').textContent.includes('в работе'),'Resident goals visible');
+      check(d.documentElement.scrollWidth<=d.documentElement.clientWidth+2,'Goals on a narrow screen');
+      click('#residentPlans summary');
       check(d.documentElement.scrollWidth<=d.documentElement.clientWidth+2,'Narrow layout has horizontal overflow');
       click('#openColony');
       check(d.querySelectorAll('.colonyItem').length===5,'All colony cards');

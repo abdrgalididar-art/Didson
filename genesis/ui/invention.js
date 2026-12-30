@@ -123,7 +123,7 @@ function create(physics=defaultPhysics){
     const b=book(m,c.id);let j=m.jobs[c.id];
     if(j&&w.tick-j.started>TIMEOUT){cancel(m,c.id,w.tick);return false}
     if(!j){
-      if(max>=30||w.tick<b.next||(w.tick+Number(c.id.slice(1)))%19!==0)return false;
+      if(max>=30||w.tick<b.next||(root.GenesisLifePlans?.metric(p,c.id)!=='study'&&(w.tick+Number(c.id.slice(1)))%19!==0))return false;
       j=propose(w,m,c,b,candidates(w,m,c));if(!j){b.next=w.tick+60;return false}
       m.jobs[c.id]=j;
     }

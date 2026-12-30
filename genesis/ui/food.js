@@ -278,11 +278,12 @@ function planCook(w,a,id,options,apple=null){
  if(!rawApple(apple)||!available(w,id,apple,options))return null;
  const water=nearest(w,a,id,o=>o.i===WATER,options),bread=nearest(w,a,id,o=>o.i===BREAD&&!o.foodPrepared,options);
  const garden=score(w,id,'gardening'),cooking=score(w,id,'cooking');
+ const learning=root.GenesisLifePlans?.metric(w.life.population,id)==='cook';
  const novice=!(f.skills[id]?.cook),soil=plot(w,f);
  // Establish at least one orchard unless cooking is a learned stronger preference.
  // Thereafter an untried recipe competes fairly even against a mature orchard's constant wet/ripe work.
  if(!f.trees.length&&soil&&cooking<=garden+2)return null;
- if(!novice&&soil&&cooking+2<garden&&f.stats.harvest<=2*f.stats.cook+2)return null;
+ if(!learning&&!novice&&soil&&cooking+2<garden&&f.stats.harvest<=2*f.stats.cook+2)return null;
  if(water)return cookJob(w,apple,water,bread,fire);
  if(canSource(w,f,'water')){
   const inputs=[apple.foodUid,...(bread?[bread.foodUid]:[])];
@@ -310,13 +311,27 @@ function action(w,a,id,walk,options={}){
  }
  if(f.jobs[id])return perform(w,a,id,f.jobs[id],walk,options);
  if(max>=36||w.tick<(f.next[id]||0)||(id.startsWith('C')&&w.tick-(a.born||0)<360))return false;
- const harvest=f.trees.find(t=>t.ripe&&!Object.values(f.jobs).some(j=>j.kind==='harvest'&&j.tree===t.id));
+ const harvest=f.trees.find(t=>{
+  if(!t.ripe||Object.values(f.jobs).some(j=>j.kind==='harvest'&&j.tree===t.id))return false;
+  // A short first opportunity for a gardener with a harvest goal. Other
+  // residents may take over if the grower is absent, busy or hungry.
+  const p=w.life.population,owner=f.log.find(e=>e.kind==='water'&&e.tree===t.id&&e.tick===t.watered)?.actor;
+  if(!p?.lifeplans||!owner||owner===id||w.tick-t.watered>GROWTH+180)return true;
+  const gardener=p.members.find(c=>c.id===owner);
+  return !gardener||root.GenesisLifePlans?.metric(p,owner)!=='harvest'||!!f.jobs[owner]||
+   Math.max(gardener.hunger,gardener.thirst,gardener.fatigue)>=38;
+ });
  const dry=f.trees.find(t=>t.watered===null&&!t.ripe&&!Object.values(f.jobs).some(j=>j.kind==='water'&&j.tree===t.id));
  const apple=nearest(w,a,id,rawApple,options),water=nearest(w,a,id,o=>o.i===WATER,options);
  const gardenScore=score(w,id,'gardening'),cookScore=score(w,id,'cooking');
- let j=planCook(w,a,id,options,apple);
+ const task=root.GenesisLifePlans?.metric(w.life.population,id);
+ const gardening=task==='water'||task==='plant'||task==='harvest';
+ const wantsHarvest=task==='harvest'&&harvest&&room(w);
+ const wantsWater=task==='water'&&dry&&(water||w.life.spring?.supply>1);
+ let j=(!gardening||(!wantsHarvest&&!wantsWater&&task!=='plant'))?planCook(w,a,id,options,apple):null;
  if(j){startCook(w,id,j);return perform(w,a,id,j,walk,options)}
- if(harvest&&room(w))j={kind:'harvest',tree:harvest.id,start:w.tick};
+ if(task==='plant'&&apple&&plot(w,f)&&(water||w.life.spring?.supply>1))j={kind:'plant',ids:[apple.foodUid],target:plot(w,f),start:w.tick,index:0,stage:'fetch'};
+ else if(!wantsWater&&harvest&&room(w))j={kind:'harvest',tree:harvest.id,start:w.tick};
  else if(dry&&(water||w.life.spring?.supply>1))j={kind:'water',tree:dry.id,start:w.tick,source:water?'object':'spring',...(water?{water:water.foodUid}:{}),stage:'fetch'};
  else if(!apple&&canSource(w,f,'fruit'))j={kind:'source',resource:'fruit',start:w.tick};
  else if(apple){

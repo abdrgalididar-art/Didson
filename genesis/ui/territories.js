@@ -15,7 +15,7 @@ const point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=17&&p.x<=343&
 const dist=(a,b)=>a&&b?Math.hypot(a.x-b.x,a.y-b.y):Infinity;
 const center=i=>({x:15+((i%COLS)+.5)*330/COLS,y:15+(Math.floor(i/COLS)+.5)*250/ROWS});
 const at=(a,b)=>dist(a,b)<=7;
-const statKeys=['surveys','built','rests','repairs','cancelled','travelTicks'];
+const statKeys=['salvaged','surveys','built','rests','repairs','cancelled','travelTicks'];
 const actors=p=>(p.members||[]).map(c=>c.id);
 const outId=x=>typeof x==='string'&&/^O[1-9][0-9]{0,5}$/.test(x);
 const provenance=x=>typeof x==='string'&&/^p[0-9]{1,15}$/.test(x);
@@ -60,9 +60,9 @@ function restore(old,tick,members=[]){
   p.jobs[id]=r;
  }
  for(const e of (Array.isArray(old?.log)?old.log:[]).slice(0,64)){
-  if(!e||!['survey','build','rest','repair','cancel'].includes(e.kind)||!valid(e.actor)||!time(e.tick,tick))continue;
+  if(!e||!['survey','build','rest','repair','cancel','salvage'].includes(e.kind)||!valid(e.actor)||!time(e.tick,tick))continue;
   const v={kind:e.kind,actor:e.actor,tick:e.tick};if(cellOk(e.cell))v.cell=e.cell;if(outId(e.outpost))v.outpost=e.outpost;
-  if(Array.isArray(e.parts)&&e.parts.every(partId))v.parts=e.parts.slice(0,2);
+  if(Array.isArray(e.parts)&&e.parts.every(partId))v.parts=e.parts.slice(0,e.kind==='salvage'?3:2);
   if(Number.isFinite(e.distance))v.distance=num(e.distance,0,100000);
   if(Number.isSafeInteger(e.elapsed))v.elapsed=count(e.elapsed);
   p.log.push(v);
@@ -141,6 +141,45 @@ function parts(w,p,c,options,repair=false){
  const b=(w.objects||[]).filter(o=>free(o,wood)&&o.uid!==a.uid).sort((x,y)=>dist(c,x)-dist(c,y)||x.uid-y.uid)[0];
  return b?[a.uid,b.uid]:null;
 }
+// Keep one free pair for an actual surveyed site. Existing jobs retain custody.
+function demand(w){
+ const p=w.life?.population,t=p?.territories;
+ if(!t||!p.lifeplans||!t.surveys.length||t.outposts.length+Object.values(t.jobs).filter(j=>j.kind==='build').length>=MAX_OUTPOSTS)return false;
+ return p.members.some(c=>w.tick-c.born>=360&&c.health>=65&&!t.jobs[c.id]&&
+  t.surveys.some(s=>t.people[c.id]?.visited.includes(s.cell)&&suitable(w,t,s)));
+}
+function earmark(w,taken){
+ if(!demand(w))return null;
+ const available=(types)=>w.objects.find(o=>partId(o.uid)&&types.includes(o.i)&&!taken.has(o.uid));
+ const a=available(stone),b=available(wood);
+ if(a)taken.add(a.uid);
+ if(b)taken.add(b.uid);
+ return !a?3:!b?25:null;
+}
+// Reuse only an idle duplicate. A builder must reach it and all its original
+// parts must still be present. Active equipment is never a source of materials.
+function salvage(w,p,c,walk){
+ const v=w.life,t=v.technology;
+ if(!t||!p.lifeplans||!t.tools?.length)return false;
+ const taken=external(w,p,c.id);
+ const missing=[stone,wood].filter(group=>!w.objects.some(o=>group.includes(o.i)&&partId(o.uid)&&!taken.has(o.uid)));
+ if(!missing.length)return false;
+ const busy=new Set([v.chains,v.workshopEvolution,v.materials].flatMap(s=>Object.values(s?.jobs||{}).flatMap(j=>j.tool?.ids||[])));
+ const candidates=t.tools.filter(x=>x.uses===0&&!x.successes&&w.tick-x.tick>=720&&w.tick-x.last>=600&&
+  t.tools.some(y=>y!==x&&y.kind===x.kind&&y.condition>=.2)&&
+  x.ids.every(uid=>!busy.has(uid)&&dist(find(w,uid),x)<=24)&&
+  x.ids.some(uid=>missing.some(group=>group.includes(find(w,uid).i))));
+ const tool=candidates.sort((a,b)=>dist(c,a)-dist(c,b)||a.tick-b.tick)[0];
+ if(!tool)return false;
+ c.goal='gather';
+ if(!at(c,tool)){move(w,p,c,tool,walk);return true}
+ t.tools.splice(t.tools.indexOf(tool),1);t.dismantled=count((t.dismantled||0)+1);
+ t.maintenance.unshift({action:'dismantle',actor:c.id,kind:tool.kind,tick:w.tick});t.maintenance.length=Math.min(64,t.maintenance.length);
+ c.fatigue=Math.min(100,c.fatigue+4);
+ p.territories.stats.salvaged=count(p.territories.stats.salvaged+1);
+ log(w,p,c.id,'salvage',{parts:tool.ids.slice()});
+ return true;
+}
 function pickSurvey(w,p,c,m){
  const t=p.territories,claimed=new Set(Object.values(t.jobs).filter(j=>j.kind==='survey').map(j=>j.cell));
  let best=null,d=Infinity;
@@ -201,6 +240,7 @@ function execute(w,p,c,j,walk){
   t.outposts.push(b);t.stats.built++;log(w,p,c.id,'build',{outpost:b.id,cell:b.cell,parts:j.ids.slice(),distance:j.distance,elapsed:w.tick-j.start});
   root.GenesisProvenance?.outpost?.(w,b,items,c.id);
  }
+ root.GenesisVocations?.record(w,p,c.id,'building',repair?1:3);
  close(w,p,c,null,240);return true;
 }
 function action(w,p,c,walk,options={}){
@@ -217,7 +257,13 @@ function action(w,p,c,walk,options={}){
   return old.kind==='survey'?survey(w,p,c,old,walk):execute(w,p,c,old,walk);
  }
  if(max>=36||w.tick<m.next||w.tick-c.born<360)return false;
- let j=buildPlan(w,p,c,m,options);
+ const task=root.GenesisLifePlans?.metric(p,c.id);
+ const surveying=task==='visited'&&t.outposts.length<MAX_OUTPOSTS;
+ let j=surveying?null:buildPlan(w,p,c,m,options);
+ if(!j&&!surveying&&demand(w)&&t.surveys.some(s=>m.visited.includes(s.cell)&&suitable(w,t,s))&&salvage(w,p,c,walk)){
+  // Assign the released parts atomically while they are available. Fetching starts next tick.
+  const fresh=buildPlan(w,p,c,m,options);if(fresh)t.jobs[c.id]=fresh;return true;
+ }
  if(!j){const cell=pickSurvey(w,p,c,m);if(cell===null){m.next=w.tick+240;return false}j={kind:'survey',cell,start:w.tick,distance:0,travelTicks:0}}
  t.jobs[c.id]=j;return j.kind==='survey'?survey(w,p,c,j,walk):execute(w,p,c,j,walk);
 }
@@ -231,5 +277,5 @@ function status(w,p){
  const t=p.territories;if(!t)return null;
  return {surveyed:t.surveys.length,total:CELLS,stats:t.stats,outposts:t.outposts.map(b=>({...b})),jobs:Object.entries(t.jobs).map(([actor,j])=>({actor,...j}))};
 }
-const api={restore,action,after,reserved,center,status,CELLS,WORK};root.GenesisTerritories=api;if(typeof module!=='undefined')module.exports=api;
+const api={restore,action,after,demand,earmark,reserved,center,status,CELLS,WORK};root.GenesisTerritories=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

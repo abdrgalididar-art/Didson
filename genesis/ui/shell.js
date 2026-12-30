@@ -155,6 +155,60 @@
   $('cancelAid').onclick=()=>{if(closeAid(s,'cancel')){draw();notify('Просьба отменена')}};
   function vocationLabel(role){return ({cooking:'кулинар',gardening:'садовод',crafting:'мастер',research:'исследователь',hauling:'сборщик и переносчик',building:'строитель'})[role]||'ищет своё дело';}
   function vocationLines(p,id){const v=GenesisVocations.profile(p,id);return v?['Опыт и специализация: '+vocationLabel(v.role),'Практика: '+Object.entries(v.skills).filter(([,x])=>x.experience>0).map(([k,x])=>vocationLabel(k)+' '+x.experience).join(' · ')+' · смен роли '+v.changes,...(p.apprentice?['Ученичество: '+Object.entries(GenesisApprentice.profile(p,id)?.skills||{}).filter(([,s])=>s.lessons).map(([k,s])=>vocationLabel(k)+' '+s.lessons+' (мастер '+s.mentor+')').join(' · ')]:[])]:[];}
+  function planStatus(p,c,plan){
+    if(Math.max(c.hunger,c.thirst,c.fatigue)>=48)return 'Сначала еда, вода или отдых';
+    const job=p.territories?.jobs[c.id];
+    if(job?.kind==='build')return job.stage==='work'?'Строит форпост':'Переносит материалы для форпоста';
+    if(job?.kind==='repair')return 'Ремонтирует форпост';
+    if(job?.kind==='survey')return 'Идёт к участку для разведки';
+    const trip=p.regional?.routes[c.id];
+    if(trip)return trip.arrived!==null?'Ищет собеседника':trip.destination==='camp'?'Возвращается с вестями в лагерь':'Идёт к форпосту';
+    if(!plan)return s.tick-c.born<360?'Подрастает и наблюдает':'Выбирает следующую цель';
+    return plan.waiting||(plan.retries?'Пробует снова · попытка '+(1+plan.retries):'В работе');
+  }
+  function renderPlans(p){
+    const v=p.lifeplans;if(!v)return;
+    const active=p.members.filter(c=>v.people[c.id]?.plan).length;
+    text('planTally',active+' в работе · '+v.stats.completed+' выполнено');
+    if(!$('residentPlans').open)return;
+    const rows=p.members.map(c=>{
+      const z=GenesisLifePlans.summary(p,c.id)?.plan,profile=p.vocations?.profiles[c.id];
+      return {id:c.id,role:vocationLabel(profile?.role),title:z?.label,step:z?.stageLabel,
+        index:z?.stage,total:z?.stages.length,status:planStatus(p,c,z),paused:!!z?.waiting};
+    });
+    const list=$('planList'),key=JSON.stringify(rows);
+    if(list.dataset.key!==key){
+      list.dataset.key=key;list.replaceChildren();
+      if(!rows.length)list.append(el('p','Здесь появятся цели потомков, когда они подрастут. За основателями можно наблюдать на карте.'));
+      for(const x of rows){
+        const row=el('div',null,'planRow'),line=el('div',null,'planLine');
+        line.append(el('b',x.id+' · '+x.role));
+        if(x.title)line.append(el('span','Шаг '+(x.index+1)+' из '+x.total));
+        row.append(line);
+        if(x.title){
+          row.append(el('strong',x.title));
+          const track=el('div',null,'planTrack');track.setAttribute('aria-hidden','true');
+          for(let i=0;i<x.total;i++)track.append(el('i',null,i<x.index?'achieved':i===x.index?'current':''));
+          row.append(track,el('div',x.step,'planStep'));
+        }
+        row.append(el('div',x.status,x.paused?'planWait':'planWork'));list.append(row);
+      }
+    }
+    const recent=v.log.filter(e=>['complete','abandon','retry','death'].includes(e.kind)).slice(0,4);
+    const history=$('planHistory'),h=JSON.stringify([recent,p.territories?.stats.salvaged]);
+    if(history.dataset.key===h)return;
+    history.dataset.key=h;history.replaceChildren();
+    if(p.territories?.stats.salvaged)history.append(el('p','Разобрано запасных инструментов для стройки · '+p.territories.stats.salvaged));
+    if(recent.length)history.append(el('b','Недавние решения'));
+    for(const e of recent){
+      const why=({'no-progress':'нет продвижения',timeout:'вышло время',needs:'понадобился отдых или еда',unavailable:'нет условий','life-ended':'конец жизни'})[e.reason];
+      const verb=({complete:'цель достигнута',retry:'повторная попытка',abandon:'отказ от цели',death:'план прерван'})[e.kind];
+      const item=el('p');
+      item.append(el('strong',e.actor+' · '+GenesisLifePlans.goals[e.goal].label),
+        el('span','Такт '+e.tick+' · '+verb+(why?' · '+why:'')));history.append(item);
+    }
+  }
+  $('residentPlans').addEventListener('toggle',()=>renderPlans(s.life.population));
   function home(){
     thoughts.dialogue.home();town.home();chronicle.home();observer.home();
     const pop=s.life.population;
@@ -167,6 +221,7 @@
     text('lifeStock',live.stock);
     text('lifeWork',live.work);
     text('lifeTasks',live.tasks);
+    renderPlans(pop);
     const tech=s.life.technology,food=s.life.foodSystem,eco=globalThis.GenesisEcology?.status(s),hist=globalThis.GenesisHistory?.summary(s,pop);
     const learningLabels={food:'пища',technology:'изделия',materials:'материалы',workshop:'мастерская',exchange:'обмен',economy:'общий запас',territories:'исследование',logistics:'перевозки',culture:'язык',invention:'эксперименты',apprentice:'обучение',regional:'местность',chains:'производство'};
     const roles=['A','B',...pop.members.map(c=>c.id)].map(id=>{const rows=Object.entries(pop.evolution?.people[id]?.all||{}),best=rows.filter(([,r])=>r.wins>0).sort((a,b)=>b[1].wins-a[1].wins)[0],wins=rows.reduce((n,[,r])=>n+r.wins,0),misses=rows.reduce((n,[,r])=>n+r.misses,0);return id+' · '+vocationLabel(GenesisVocations.profile(pop,id)?.role)+(rows.length?' · личный опыт '+wins+' / без результата '+misses+(best?' · чаще успешно: '+(learningLabels[best[0]]||best[0]):''):'')});
@@ -247,7 +302,7 @@
         entry(x.id+' · поколение '+x.generation,actions[x.goal],[
           ...vocationLines(p,x.id),
           ...(p.regional?['Местные знания: '+(p.regional.people[x.id]?.knowledge||[]).map(k=>k.report.station+' от '+k.teacher).join(' · ')]:[]),
-          ...(p.lifeplans?(()=>{const z=GenesisLifePlans.summary(p,x.id)?.plan;return [z?'Долгий план: '+z.label+' · '+z.stageLabel+' '+z.progress+'/'+z.target+' · попыток '+z.attempts:'Долгий план пока не выбран'];})():[]),
+          ...(p.lifeplans?(()=>{const z=GenesisLifePlans.summary(p,x.id)?.plan;return [z?'Долгий план: '+z.label+' · '+z.stageLabel+' '+z.progress+'/'+z.target+' · шаг '+(z.stage+1)+' из '+z.stages.length+' · '+planStatus(p,x,z):'Долгий план пока не выбран'];})():[]),
           ...(p.history22?['История: с такта '+(GenesisHistory.resident(p,x.id)?.firstSeen??s.tick)+' · род '+x.parent]:[]),
           ...(p.exchange?['Личный резерв: '+GenesisExchange.summary(p,x).food+' еды, '+GenesisExchange.summary(p,x).water+' воды · отдавал '+GenesisExchange.summary(p,x).gave+' · получал '+GenesisExchange.summary(p,x).received]:[]),
           'Родитель '+x.parent+' · '+GenesisLifeBoard.age(s.tick-x.born)+' · возраст в тактах '+(s.tick-x.born),

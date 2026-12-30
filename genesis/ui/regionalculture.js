@@ -143,7 +143,18 @@ function route(w,p,c,r,walk){
  if(r.distance<=0||r.travelTicks<=0){abandon(w,p,c);return false}
  const listener=p.members.find(b=>b.id!==c.id&&dist(b,c)<=14&&dist(b,destination)<=14&&maxNeed(b)<=62&&
   !state(w,p,b).knowledge.some(k=>k.report.station===r.origin&&k.report.tick>=r.report.tick));
- if(!listener)return true; // wait boundedly at destination, no invented teaching
+ if(!listener){
+  // An unattended outpost can be surveyed. Carry that new observation home on
+  // a separate real journey, without granting credit for the missed meeting.
+  const freshReport=m.observations[destination.id];
+  if(p.lifeplans&&r.origin==='camp'&&destination.id!=='camp'&&w.tick-r.arrived>=24&&
+     freshReport&&freshReport.tick>=r.arrived&&maxNeed(c)<32&&
+     !Object.values(v.routes).some(x=>x.origin===destination.id&&x.destination==='camp')){
+    abandon(w,p,c);
+    v.routes[c.id]={origin:destination.id,destination:'camp',report:{...freshReport},start:w.tick,arrived:null,distance:0,travelTicks:0};
+  }
+  return true;
+ }
  const other=state(w,p,listener);
  const learned={report:{...r.report},teacher:c.id,destination:r.destination,learned:w.tick,distance:r.distance,travelTicks:r.travelTicks,used:false};
  other.knowledge=other.knowledge.filter(k=>k.report.station!==r.origin);
@@ -151,6 +162,28 @@ function route(w,p,c,r,walk){
  inc(v,m,'exchanges');other.stats.exchanges++;
  log(w,p,c.id,'exchange',{origin:r.origin,destination:r.destination,receiver:listener.id,distance:r.distance,travelTicks:r.travelTicks,observed:r.report.tick});
  abandon(w,p,c,false);return true;
+}
+// Only a nearby resident who still lacks the carried report may approach.
+function canDepart(w,p,c){
+ const origin=here(w,p,c),v=p.regional;
+ if(!origin||w.tick<(v.people[c.id]?.next||0)||w.tick-c.born<360||p.members.length<2)return false;
+ const last=v.log.find(e=>e.actor===c.id&&['failed','exchange'].includes(e.kind));
+ if(last&&w.tick-last.tick<360)return false;
+ return origin.id!=='camp'||!v.log.some(e=>e.origin==='camp'&&w.tick-e.tick<480);
+}
+function meet(w,p,c,walk){
+ const v=p.regional;
+ if(!v||maxNeed(c)>=34||c.health<65||v.routes[c.id]||p.community?.jobs?.[c.id])return false;
+ for(const [id,r] of Object.entries(v.routes)){
+  const visitor=p.members.find(a=>a.id===id);
+  if(!visitor||visitor===c||r.arrived===null||w.tick-r.arrived>WAIT||dist(c,visitor)>48)continue;
+  const post=get(w,p,r.destination);
+  if(!post||dist(visitor,post)>7||state(w,p,c).knowledge.some(k=>k.report.station===r.origin&&k.report.tick>=r.report.tick))continue;
+  c.goal='explore';
+  if(dist(c,post)>7)walk(c,post);
+  return true;
+ }
+ return false;
 }
 function action(w,p,c,walk){
  const v=p.regional;if(!v||!validId(c.id)||typeof walk!=='function')return false;
@@ -161,6 +194,15 @@ function action(w,p,c,walk){
  if(strategy(w,p,c))return false;
  if(w.tick<m.next||w.tick-c.born<360||maxNeed(c)>=34)return false;
  const origin=here(w,p,c),report=origin&&m.observations[origin.id];
+ const task=root.GenesisLifePlans?.metric(p,c.id);
+ if(task==='inspection'){
+  const own=p.territories?.outposts.find(o=>o.creator===c.id&&o.built>=p.lifeplans.people[c.id].plan.started&&(!m.observations[o.id]||m.observations[o.id].tick<=o.built));
+  if(own){c.goal='explore';walk(c,own);return true}
+ }
+ if(!origin&&(task==='regionalVisits'||task==='regionalLessons')){
+  const station=stations(w,p).filter(s=>s.active).sort((a,b)=>dist(c,a)-dist(c,b))[0];
+  if(station){c.goal='explore';walk(c,station);return true}
+ }
  if(!report||w.tick-report.tick>OBSERVE*2){m.next=w.tick+60;return false}
  const destinations=stations(w,p).filter(s=>s.id!==origin.id&&s.active&&dist(s,origin)>=30&&!Object.values(v.routes).some(x=>x.origin===origin.id&&x.destination===s.id));
  if(!destinations.length){m.next=w.tick+60;return false}
@@ -181,5 +223,5 @@ function after(w,p){
  if(w.tick%12===0)for(const c of p.members)observe(w,p,c);
 }
 function status(w,p){const v=p.regional;if(!v)return null;return {stations:stations(w,p),stats:v.stats,routes:Object.entries(v.routes).map(([actor,r])=>({actor,...r})),people:Object.fromEntries(Object.entries(v.people).map(([id,m])=>[id,{observations:Object.values(m.observations),knowledge:m.knowledge,stats:m.stats}]))}}
-const api={restore,action,after,status,stations};root.GenesisRegionalCulture=api;if(typeof module!=='undefined')module.exports=api;
+const api={restore,action,after,status,stations,meet,canDepart};root.GenesisRegionalCulture=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

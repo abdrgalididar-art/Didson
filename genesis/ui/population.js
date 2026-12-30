@@ -79,16 +79,40 @@ function birth(w,p){
 function plannedTurn(w,p,c,walk){const v=w.life,id=c.id,max=Math.max(c.hunger,c.thirst,c.fatigue),tried=new Set();
  const territory=()=>p.territories&&root.GenesisTerritories.action(w,p,c,walk,{reserved:o=>root.lifeReserved(w).has(o.uid)});
  const activities={territories:territory,regional:()=>p.regional&&root.GenesisRegionalCulture.action(w,p,c,walk),exchange:()=>p.exchange&&root.GenesisExchange.action(w,p,c,walk),food:()=>root.GenesisFood?.action(w,c,id,walk),technology:()=>root.techAction?.(w,c,id)||root.techMaintain?.(w,c,id),chains:()=>root.chainAction?.(w,c,id),logistics:()=>root.logisticsAction?.(w,c,id),workshop:()=>root.workshopAction?.(w,c,id),materials:()=>root.materialAction?.(w,c,id),governance:()=>p.governance&&root.GenesisGovernance.action(w,p,c,walk),adaptation:()=>p.adaptation&&root.GenesisAdaptation.action(w,p,c,walk),culture:()=>p.culture&&!p.invention?.jobs[id]&&root.GenesisCulture.action(w,p,c,walk),invention:()=>p.invention&&root.GenesisInvention.action(w,p,c,walk),apprentice:()=>p.apprentice&&root.GenesisApprentice.action(w,p,c,walk),economy:()=>p.community&&root.GenesisEconomy.action(w,p,c,walk),personality:()=>c.mind&&root.GenesisPersonality.action(w,p,c,walk),rest:()=>root.techRest?.(w,c,id)};
- const attempt=(key,fn=activities[key])=>{if(tried.has(key)||!fn)return false;tried.add(key);const pl=p.lifeplans?.people[id]?.plan,stage=pl&&root.GenesisLifePlans.goals[pl.kind]?.stages[pl.stage];const b=stage?.activity===key?root.GenesisLifePlans.before(w,p,c):null;const eb=p.evolution?root.GenesisEvolution.before(w,p,c,key):null;const handled=!!fn();if(b)root.GenesisLifePlans.record(w,p,c,key,handled,b);if(eb)root.GenesisEvolution.record(w,p,c,key,handled,eb);return handled;};
+ const plans=root.GenesisLifePlans;
+ const attempt=(key,fn=activities[key])=>{if(tried.has(key)||!fn)return false;tried.add(key);const pl=p.lifeplans?.people[id]?.plan,stage=pl&&root.GenesisLifePlans.goals[pl.kind]?.stages[pl.stage];const b=stage?.activity===key&&!pl.blocked?plans.before(w,p,c):null;const eb=p.evolution?root.GenesisEvolution.before(w,p,c,key):null;const handled=!!fn();if(b)root.GenesisLifePlans.record(w,p,c,key,handled,b);if(eb)root.GenesisEvolution.record(w,p,c,key,handled,eb);return handled;};
  const fallback=()=>{const [kind,level,source]=[['food',c.hunger,v.grove],['water',c.thirst,v.spring],['rest',c.fatigue,v.camp]].sort((a,b)=>b[1]-a[1])[0];if(level>=48){c.goal=kind;if(walk(c,source)){if(kind==='rest')c.fatigue=Math.max(0,c.fatigue-55);else if(source.supply>1){const before=source.supply;source.supply--;root.GenesisGovernance?.recordAllocation(w,p,c,id,kind,'direct',before,source.supply);if(kind==='food'){c.hunger=Math.max(0,c.hunger-55);c.food++}else{c.thirst=Math.max(0,c.thirst-55);c.water++}}}return;}
  if(attempt('personality'))return;c.goal='explore';const i=Math.floor((w.tick+c.born)/75)%3,point=[v.camp,v.grove,v.spring][i];if(walk(c,point)&&w.tick%75===0)c.observations++;};
- if(max>=48){if(c.fatigue>=c.hunger&&c.fatigue>=c.thirst&&(attempt('regional')||attempt('territories')))return;if(attempt('exchange')||attempt('food')||attempt('rest')||attempt('adaptation')||attempt('economy'))return;fallback();return;}
+ if(max>=48){plans.pause(w,p,c,'needs');if(c.fatigue>=c.hunger&&c.fatigue>=c.thirst&&(attempt('regional')||attempt('territories')))return;if(attempt('exchange')||attempt('food')||attempt('rest')||attempt('adaptation')||attempt('economy'))return;fallback();return;}
  const active=[['chains',v.chains?.jobs[id]||v.chainRoutes?.[id]],['logistics',v.logistics?.jobs[id]],['territories',p.territories?.jobs[id]],['regional',p.regional?.routes[id]],['technology',v.technology?.job?.actor===id],['exchange',p.exchange?.jobs[id]||[p.exchange?.offer?.a,p.exchange?.offer?.b].includes(id)],['food',v.foodSystem?.jobs[id]],['workshop',v.workshopEvolution?.jobs[id]||v.workshopRoutes?.[id]],['materials',v.materials?.jobs[id]||v.materialRoutes?.[id]],['invention',p.invention?.jobs[id]],['culture',p.culture?.routes?.[id]],['apprentice',p.apprentice?.profiles[id]?.plan],['economy',p.community?.jobs[id]]];
- for(const [key,job] of active)if(job&&attempt(key))return;
+ for(const [key,job] of active)if(job){
+   const pl=p.lifeplans.people[id]?.plan;
+   if(pl)plans.pause(w,p,c,plans.goals[pl.kind].stages[pl.stage].activity===key?null:'work');
+   if(attempt(key))return;
+ }
+ if(max>=38)plans.pause(w,p,c,'needs');
  if(max>=38&&(attempt('food')||attempt('adaptation')||attempt('economy')))return;
  const available=['territories',...(p.regional?['regional']:[]),'exchange','food','governance','chains','logistics','workshop','materials','technology','culture','invention','apprentice','economy','adaptation','personality'];
- const preferred=root.GenesisLifePlans.choose(w,p,c,available);const order=available.map((key,i)=>({key,rank:(key===preferred?20:0)+root.GenesisLifePlans.score(w,p,c,key)+(p.evolution?root.GenesisEvolution.score(w,p,c,key):0)-i*.25})).sort((a,b)=>b.rank-a.rank);
- for(const {key} of order){if(key==='regional'&&key!==preferred&&w.tick%12!==c.born%12)continue;if(key==='territories'&&key!==preferred&&(max>=32||w.tick%12!==c.born%12))continue;if(attempt(key))return;}
+ const preferred=plans.choose(w,p,c,available),guide=plans.guide(w,p,c,preferred);
+ // Respond only to travellers within sight. This merely moves the listener:
+ // a transfer still requires the original courier, report and physical meeting.
+ if(max<34&&p.regional&&root.GenesisRegionalCulture.meet?.(w,p,c,walk))return;
+ // Residents already at a station can carry a fresh local report on their next trip.
+ if(p.regional&&max<29&&p.territories?.outposts.length&&
+   !Object.keys(p.regional.routes).length&&w.tick%6===c.born%6&&
+   root.GenesisRegionalCulture.canDepart(w,p,c)&&attempt('regional'))return;
+ const order=available.map((key,i)=>{
+   const weight=key===guide.priority?20:0;
+   const commitment=guide.wait?0:plans.score(w,p,c,key);
+   const experience=p.evolution?root.GenesisEvolution.score(w,p,c,key):0;
+   return {key,rank:weight+commitment+experience-i*.25};
+ }).sort((a,b)=>b.rank-a.rank);
+ for(const {key} of order){
+   if(key===preferred&&key!==guide.priority&&guide.wait&&guide.wait!=='hearth'&&guide.wait!=='growing')continue;
+   if(key==='regional'&&key!==guide.priority&&w.tick%12!==c.born%12)continue;
+   if(key==='territories'&&key!==guide.priority&&(max>=32||w.tick%12!==c.born%12))continue;
+   if(attempt(key))return;
+ }
  fallback();
 }
 

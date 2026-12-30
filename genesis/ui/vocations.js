@@ -46,8 +46,13 @@ function practice(s,tick){
 function updateRole(v,id,p,tick){
   const ranked=skills.map(k=>[k,practice(p.skills[k],tick)]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
   let next=ranked[0][1]>=1.8?ranked[0][0]:null;
-  // Slight hysteresis prevents rapidly flipping roles on ties.
-  if(p.role&&next&&practice(p.skills[p.role],tick)>=ranked[0][1]-.7)next=p.role;
+  // A developing specialty survives pauses and isolated work in another field.
+  // Repeated practice elsewhere or sustained disuse can still change it.
+  if(p.role&&next!==p.role){
+    const current=practice(p.skills[p.role],tick);
+    const margin=tick-p.since<600?2.5:1.15;
+    if(current>=.95&&(!next||ranked[0][1]-current<margin))next=p.role;
+  }
   if(next===p.role)return;
   p.role=next;p.since=tick;p.changes=Math.min(1000000,p.changes+1);v.changes=Math.min(1000000,v.changes+1);
   v.log.unshift({id,tick,skill:next});v.log.length=Math.min(24,v.log.length);

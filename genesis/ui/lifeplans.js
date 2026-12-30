@@ -119,7 +119,8 @@ function chooseGoal(w,p,c,pr,set){
   const curiosityBias=['researcher','keeper','explorer'].includes(k)?curiosity*1.3:1;
   const history=Math.min(8,count(o.completed)*2)-Math.min(12,count(o.abandoned)*4)+Math.max(-4,Math.min(4,lessons*.3));
   const diversity=((Number(c.id.slice(1))*17+Math.floor(w.tick/120)+k.length*13)%11)*.16;
-  ranked.push({k,score:affinity+curiosityBias+history+diversity});
+  const adaptive=p.evolution&&root.GenesisEvolution?g.stages.reduce((n,s)=>n+root.GenesisEvolution.score(w,p,c,s.activity),0)/g.stages.length:0;
+  ranked.push({k,score:affinity+curiosityBias+history+diversity+adaptive});
  }
  ranked.sort((a,b)=>b.score-a.score||a.k.localeCompare(b.k));return ranked[0]?.k||null;
 }

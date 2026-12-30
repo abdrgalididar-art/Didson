@@ -123,7 +123,7 @@
     if(spanJob)return;
     if(solo()&&['town','span','lab'].includes(dest)){notify('Эти разделы откроются после появления второго жителя');return;}
     if(tab==='span'&&dest!=='span')chronicle.stop();
-    closeSheet();tab=dest;
+    meadow.cancel();closeSheet();tab=dest;
     all('[data-view]').forEach(v=>v.hidden=v.dataset.view!==tab);
     all('[data-tab]').forEach(n=>n.dataset.tab===(['town','span'].includes(tab)?'home':tab)?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current'));
     window.scrollTo(0,0);render();
@@ -141,6 +141,7 @@
   window.goBackGenesis=()=>{
     if(spanJob){spanCancel();return true}
     if(!$('veil').hidden){closeSheet();return true}
+    if(meadow.cancel())return true;
     if(tab!=='home'){go('home');return true}
     return false;
   };
@@ -283,6 +284,11 @@
     thoughts.dialogue.home();town.home();chronicle.home();observer.home();
     const pop=s.life.population;
     renderOrigin();
+    const count=founders().length+pop.members.length;
+    const groups=(s.life.origin||s.life.community)?.groups?.length||0;
+    const ending=(n,words)=>words[(n%100>=11&&n%100<=14)?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];
+    text('populationBrief',count+' '+ending(count,['житель','жителя','жителей'])+(groups?' · '+groups+' '+ending(groups,['группа','группы','групп']):''));
+
     text('residentCount',founders().length+pop.members.length);
     text('toolCount',s.craftTools.length+(s.life.technology?.tools.length||0));
     text('buildingCount',pop.civic.buildings.length+(pop.territories?.outposts.length||0));
@@ -307,7 +313,7 @@
     featured=!solo()&&(s.peer.intent.now?.started??-1)>(s.intent.now?.started??-1)?'B':'A';
     const a=agent(featured);
     text('voicePreview',lifeTask(s,featured)?display(featured)+' · '+lifeTask(s,featured):a.intent.now?.follow?'План '+display(featured)+' · '+intentLabel(a.intent.now.follow).replaceAll(': ',' · '):'Мысли '+display(featured)+' · '+intentHeading(s,featured));
-    text('day','День '+day(s.tick));text('time','Такт '+(s.tick%120+1)+' из 120');
+    text('day','День '+day(s.tick));text('time', ['Утро','День','Вечер','Ночь'][Math.floor(s.tick%120/30)]);
     for(const id of founders()){
       const a=agent(id);text('name'+id,a.name===id?'Существо':a.name);
       const j=s.speech.journey;
@@ -328,27 +334,25 @@
     $('tripHome').hidden=!s.speech.journey;text('tripHome',trip());
     $('mapNote').hidden=!paused&&s.objects.length>0;text('mapNote',paused?'На паузе':'Добавьте предметы на карту');
   }
-  let pendingGift=null;
-  function placeGift(i,p){const label=types[i][0];if(!placeObject(s,i,p.x,p.y)){notify('На поляне нет свободного места для подарка');return false}lifeObjectKeys(s);GenesisFood.ensureIds(s);GenesisProvenance.gift(s,s.objects.at(-1));note('На поляне появился подарок · '+label);draw();notify('Добавлено · '+label);return true;}
-  window.placeGenesisGift=(x,y)=>{if(pendingGift===null)return false;const i=pendingGift;pendingGift=null;placeGift(i,{x,y});return true};
+  const meadow=window.makeMeadow({notify,text,closeSheet});
+  window.placeGenesisGift=meadow.place;
   function inventory(kind){
     if(kind==='remove')return;
     select('kind',kind);
     const box=$('controls');
     $('removal').hidden=true;box.replaceChildren();
-    text('pickerHint','Подарки и обычные предметы: '+s.objects.filter(o=>o.workshopRaw!==true&&!o.supplyReserve).length+'/40. Всего '+s.objects.length+'/52, резерв еды и зерна '+s.objects.filter(o=>o.supplyReserve).length+'/6. '+(solo()?'Выберите предмет, затем точку на карте.':'Предмет появится в свободном месте.'));
+    text('pickerHint','Подарки и обычные предметы: '+s.objects.filter(o=>o.workshopRaw!==true&&!o.supplyReserve).length+'/40. Всего '+s.objects.length+'/52, резерв еды и зерна '+s.objects.filter(o=>o.supplyReserve).length+'/6. '+'Выберите предмет, затем точку на карте.');
     types.forEach(([label,symbol,group],i)=>{
       if(kind==='life'&&group==='explore'||kind==='explore'&&group!=='explore')return;
       const b=el('button');b.append(el('span',symbol),label);
       b.onclick=()=>{
-        if(solo()){pendingGift=i;closeSheet();notify('Коснитесь точки на поляне · '+label);return}
-        closeSheet();placeGift(i,availablePosition(s));
+        closeSheet();meadow.choose(i);
       };
       box.append(b);
     });
   }
   buttons('kind',k=>{kind=k;inventory(kind)});
-  $('addObject').onclick=()=>{pendingGift=null;kind='all';inventory(kind);sheet('object','Дать предмет')};
+  $('addObject').onclick=()=>{meadow.cancel();kind='all';inventory(kind);sheet('object','Дать предмет')};
   // Snapshot all nearby entries in one sheet. Native alerts block the clock in WebView.
   window.inspectColony=(selected=null)=>{
     const p=s.life.population,box=$('inspectSheet');
@@ -417,7 +421,7 @@
     const p=properties[o.i],box=$('inspectSheet');
     const facts=el('p',p.material+' · '+p.rarity+'\nТемпература '+p.temperature+' °C · масса '+p.mass+' · твёрдость '+p.hardness,'report');
     const words=el('p',founders().map(id=>display(id)+' — '+(chooseWord(agent(id),o.i)?.word||'нет названия')).join('\n'),'report');
-    const proof=s.life.workshopEvolution?.products[o.uid];box.replaceChildren(facts,words,el('p',[...GenesisProvenance.lines(s,o),...(proof?['Качество '+Math.round(proof.quality*100)+'% · мастер '+proof.actor+' · оборудование '+proof.equipmentIds.join(', ')+(proof.upstream?' · предшествующая деталь UID '+proof.upstream:'')]:[])].join('\n'),'report'));sheet('inspect',GenesisFood.label(o)||optName(o.i));
+    const proof=s.life.workshopEvolution?.products[o.uid];box.replaceChildren(facts,words,el('p',[...GenesisProvenance.lines(s,o),...(proof?['Качество '+Math.round(proof.quality*100)+'% · мастер '+proof.actor+' · оборудование '+proof.equipmentIds.join(', ')+(proof.upstream?' · предшествующая деталь UID '+proof.upstream:'')]:[])].join('\n'),'report'));meadow.inspect(box,o);sheet('inspect',GenesisFood.label(o)||optName(o.i));
   };
   function lessonHelp(){
     text('lessonHint',mode==='show'?'Одно слово до 16 букв. Можно использовать кириллицу или латиницу.':'Выберите знакомые слова или введите их через пробел. Порядок слов задаёт маршрут.');
@@ -616,7 +620,7 @@
   }
   window.onWorldFrame=render;
   window.onWorldChanged=()=>{
-    pendingGift=null;town.reset();thoughts.reset();chronicle.reset();observer.reset();if(solo()&&['town','span','lab'].includes(tab)){tab='home';all('[data-view]').forEach(v=>v.hidden=v.dataset.view!==tab);}
+    meadow.reset();town.reset();thoughts.reset();chronicle.reset();observer.reset();if(solo()&&['town','span','lab'].includes(tab)){tab='home';all('[data-view]').forEach(v=>v.hidden=v.dataset.view!==tab);}
     closeSheet();vocabKey=sceneKey=eventsKey='';$('chart').dataset.key='';
     $('phrase').value='';$('lexFilter').value='all';mode='ask';learner=who=caller='A';lastAidError=previousAidKey='';
     clock();lessonHelp();render();

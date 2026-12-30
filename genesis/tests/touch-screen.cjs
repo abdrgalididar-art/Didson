@@ -1,0 +1,129 @@
+// Chrome talks over a private pipe to the test process. No network, game hooks,
+// profiles or imported worlds. The same file:// assets are packaged for WebView.
+const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const {spawn}=require('node:child_process');
+const {setTimeout:sleep}=require('node:timers/promises');
+const profile=fs.mkdtempSync(path.join(os.tmpdir(),'genesis-touch-'));
+const chrome=spawn(process.env.CHROME_BIN||'google-chrome',[
+  '--headless','--disable-background-networking','--no-first-run','--disable-dev-shm-usage','--disable-gpu',
+  '--user-data-dir='+profile,'--remote-debugging-pipe','about:blank'
+],{stdio:['ignore','ignore','pipe','pipe','pipe']});
+let id=0,sessionId,buffer='',diagnostics='';
+const calls=new Map(),errors=[];
+chrome.stderr.on('data',s=>{diagnostics=(diagnostics+s).slice(-600)});
+chrome.stdio[4].setEncoding('utf8');
+chrome.stdio[4].on('data',data=>{
+  const records=(buffer+data).split('\0');buffer=records.pop();
+  for(const record of records){
+    if(!record)continue;
+    const msg=JSON.parse(record);
+    if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.exception?.description||msg.params.exceptionDetails.text);
+    const done=calls.get(msg.id);
+    if(done){calls.delete(msg.id);done(msg)}
+  }
+});
+function send(method,params={},session=sessionId){
+  return new Promise((resolve,reject)=>{
+    const key=++id,timeout=setTimeout(()=>{calls.delete(key);reject(Error('Chrome timeout '+method+' '+diagnostics))},15000);
+    calls.set(key,r=>{clearTimeout(timeout);if(r.error)reject(Error(method+' '+r.error.message));else resolve(r.result)});
+    chrome.stdio[3].write(JSON.stringify({id:key,method,params,sessionId:session})+'\0');
+  });
+}
+async function evaluate(expression){
+  const reply=await send('Runtime.evaluate',{expression,returnByValue:true});
+  if(reply.exceptionDetails)throw Error(reply.exceptionDetails.exception?.description||reply.exceptionDetails.text);
+  return reply.result.value;
+}
+async function until(expression){
+  for(let n=0;n<90;n++){
+    if(errors.length)throw Error(errors.join('\n'));
+    if(await evaluate(expression))return;
+    await sleep(60);
+  }
+  throw Error('Unmet condition '+expression+' '+JSON.stringify(await evaluate('({ready:document.readyState,muted:document.querySelector("audio")?.paused,mediaError:document.querySelector("audio")?.error?.message})')));
+}
+const metrics=(width,height)=>send('Emulation.setDeviceMetricsOverride',{width,height,mobile:true,deviceScaleFactor:2});
+const center=q=>evaluate('(()=>{const r=document.querySelector('+JSON.stringify(q)+').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
+const tile=(x,y)=>evaluate('(()=>{const r=document.querySelector("#world").getBoundingClientRect();return {x:r.x+r.width*'+x+'/360,y:r.y+r.height*'+y+'/280}})()');
+const touch=(type,point)=>send('Input.dispatchTouchEvent',{type,touchPoints:point?[{...point,id:1}]:[]});
+async function tap(point){
+  await touch('touchStart',await point);await touch('touchEnd');await sleep(90);
+}
+async function drag(from,to,cancel=false){
+  const a=await from,b=await to;
+  await touch('touchStart',a);
+  for(let t=1;t<=6;t++)await touch('touchMove',{x:a.x+(b.x-a.x)*t/6,y:a.y+(b.y-a.y)*t/6});
+  await until('!document.querySelector("#giftGhost").hidden');
+  await touch(cancel?'touchCancel':'touchEnd');await sleep(100);
+  await until('document.querySelector("#giftGhost").hidden');
+}
+const objects=()=>evaluate('JSON.parse(window.exportWorld()).world.objects');
+async function screenshot(name){
+  if(!process.env.GENESIS_SCREEN_DIR)return;
+  const result=await send('Page.captureScreenshot',{format:'png',fromSurface:true});
+  fs.mkdirSync(process.env.GENESIS_SCREEN_DIR,{recursive:true});
+  fs.writeFileSync(path.join(process.env.GENESIS_SCREEN_DIR,name+'.png'),Buffer.from(result.data,'base64'));
+}
+async function main(){
+  const {targetId}=await send('Target.createTarget',{url:'about:blank'});
+  sessionId=(await send('Target.attachToTarget',{targetId,flatten:true})).sessionId;
+  await send('Runtime.enable');
+  await send('Page.enable');
+  await send('Emulation.setTouchEmulationEnabled',{enabled:true});
+  await metrics(384,840);
+  await send('Page.navigate',{url:pathToFileURL(path.resolve(__dirname,'../index.html')).href});
+  await until('document.readyState==="complete" && typeof window.onWorldFrame==="function" && document.querySelector("#time")?.textContent');
+  const audio='document.querySelector("#meadowMusic")';
+  assert.ok(await evaluate(audio+'.paused && '+audio+'.loop && '+audio+'.currentTime===0'));
+  for(const [width,height] of [[320,640],[360,640],[384,840]]){
+    await metrics(width,height);await sleep(120);
+    const view=await evaluate('(()=>{const rect=q=>document.querySelector(q).getBoundingClientRect();return [innerWidth,document.documentElement.scrollWidth,rect("#world").top,rect("#quickGifts").bottom,rect("nav").top,[...document.querySelectorAll("#quickGifts button")].every(n=>n.scrollWidth<=n.clientWidth+1)]})()');
+    console.log('Glade',width,view);
+    assert.ok(view[0]===width&&view[1]<=width+1&&view[2]>0&&view[3]<view[4]&&view[5],'map, tray or label overflow on '+width);
+  }
+  await sleep(2000);await screenshot('first-view');
+  await tap(center('#pause'));
+  await until('!document.querySelector("#single").hidden');
+  await until('!'+audio+'.paused && '+audio+'.currentTime>0 && '+audio+'.duration>40');
+  await tap(center('#musicSwitch'));await until(audio+'.paused');
+  const before=await objects();
+  await drag(center('[data-gift="48"]'),tile(304,123));
+  const given=await objects(),spoon=given.at(-1);
+  const near=(o,x,y)=>Math.abs(o.x-x)<2&&Math.abs(o.y-y)<2;
+  assert.ok(given.length===before.length+1&&spoon.i===48&&near(spoon,304,123)&&spoon.provenanceId,'tray drag creates one gift');
+  assert.ok(await evaluate('document.querySelector("#giftCancel").hidden'),'trailing click after drop');
+  await drag(tile(304,123),tile(64,70));
+  const moved=await objects();
+  assert.ok(moved.length===given.length&&moved.at(-1).provenanceId===spoon.provenanceId&&near(moved.at(-1),64,70),'move existing spoon');
+  assert.ok(await evaluate('document.querySelector("#veil").hidden'),'drag opened inspection');
+  await drag(tile(64,70),tile(230,224),true);
+  await drag(center('[data-gift="5"]'),{x:40,y:45});
+  assert.deepEqual(await objects(),moved,'cancelled drags must not write');
+  await tap(tile(64,70));await until('!!document.querySelector("#moveItem")');
+  await tap(center('#moveItem'));await tap(tile(244,218));
+  const repositioned=await objects();
+  assert.ok(repositioned.length===given.length&&near(repositioned.at(-1),244,218),'two-tap movement');
+  await tap(center('[data-gift="0"]'));await screenshot('select-place');
+  await tap(tile(51,173));
+  const added=await objects();
+  assert.ok(added.length===given.length+1&&added.at(-1).i===0&&near(added.at(-1),51,173),'tap tray then map');
+  await send('Page.reload',{ignoreCache:true});await sleep(450);
+  await until('document.readyState==="complete"&&!!window.onWorldFrame&&document.querySelector("#musicSwitch")?.getAttribute("aria-pressed")==="false"');
+  await tap(center('[data-gift="5"]'));
+  assert.ok(await evaluate(audio+'.paused'),'muted restart');
+  const restored=await objects();
+  assert.equal(restored.length,added.length);
+  assert.ok(restored.filter(o=>o.provenanceId===spoon.provenanceId&&near(o,244,218)).length===1,'one saved move');
+  await tap(center('#musicSwitch'));await until('!'+audio+'.paused && '+audio+'.currentTime>0');
+  assert.deepEqual(errors,[]);
+  console.log('GENESIS_TOUCH_OK 320 360 384 · audio, cancel, drag, tap, identity, restart');
+}
+main().catch(async e=>{
+  console.error(e);
+  if(sessionId)await screenshot('failed-view').catch(()=>{});
+  process.exitCode=1;
+}).finally(()=>{
+  chrome.kill('SIGTERM');
+  chrome.once('close',()=>fs.rmSync(profile,{recursive:true,force:true,maxRetries:4}));
+});

@@ -12,7 +12,7 @@
     c.beginPath();c.arc(x,y,r,0,7);c.strokeStyle=color;c.lineWidth=weight;c.stroke();
   }
   const light=bg.createRadialGradient(168,126,18,162,157,236);
-  light.addColorStop(0,'#2c6153');light.addColorStop(.7,'#1b493f');light.addColorStop(1,'#0f322f');
+  light.addColorStop(0,'#699756');light.addColorStop(.7,'#367658');light.addColorStop(1,'#183e38');
   bg.fillStyle=light;bg.fillRect(0,0,360,280);
   let seed=122281;
   const rand=()=>((seed=seed*16807%2147483647)/2147483647);
@@ -21,10 +21,10 @@
   }
   // Shallows in two corners, sparse clover, stones and rushes.
   path('M-5 176 Q38 192 34 227 Q38 259 108 266 L140 290 H-5Z','#377660');
-  path('M-5 180 Q29 194 29 224 Q34 268 90 267 L133 290 H-5Z','#22706e');
+  path('M-5 180 Q29 194 29 224 Q34 268 90 267 L133 290 H-5Z','#399890');
   path('M-5 194 Q18 202 19 231 Q29 275 85 277 L90 290 H-5Z','#195964');
   path('M230 -5 C247 34 309 19 318 62 Q327 99 369 104 V-5Z','#3a7764');
-  path('M237 -5 C267 34 308 8 323 61 Q338 101 369 98 V-5Z','#256e6a');
+  path('M237 -5 C267 34 308 8 323 61 Q338 101 369 98 V-5Z','#318b88');
   path('M264 -5 C295 19 316 3 331 54 Q341 85 369 82 V-5Z','#185965');
   for(let n=0;n<370;n++){
     const x=rand()*360,y=rand()*280;
@@ -56,6 +56,7 @@
     oval(bg,x,y+1,8,4.6,'#103f49');oval(bg,x,y,8,4.6,'#5b9c6f');
     oval(bg,x-1,y-2,4,2.2,'#e6f5bf');
   }
+  window.glade.meadow(bg,rand);
   const faces={A:['#c5ffe7','#69dfae','#38ae8e'],B:['#fff2bc','#ffce73','#dc8a43']};
   function pet(w,role,dx,c=ctx){
     const a=projectAgent(w,role),x=Math.max(17,Math.min(343,a.x+dx)),y=Math.max(23,Math.min(263,a.y)),colors=faces[role];
@@ -159,7 +160,7 @@
     ctx.font=(w.objects.length>27?'19':'23')+'px "Noto Color Emoji","Apple Color Emoji",sans-serif';
     ctx.textAlign='center';ctx.textBaseline='middle';
     if(w.life.logistics){for(const j of Object.values(w.life.logistics.jobs)){const o=lifeMatch(w,j.uid),dest=logisticsStations(w).find(z=>z.id===j.destinationId);if(o&&dest){ctx.save();ctx.strokeStyle='#b1dfc7';ctx.lineWidth=.8;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(o.x,o.y);for(const p of j.waypoints.slice(j.at||0))ctx.lineTo(p.x,p.y);ctx.lineTo(dest.x,dest.y);ctx.stroke();ctx.restore();}}}
-    const assembled=new Set();
+    const assembled=new Set(),owners=meadowOwners(w);
     for(const t of [...w.craftTools,...(w.life.technology?.tools||[]),...(w.life.chains?.fixtures||[])])for(const uid of t.ids){
       const item=lifeMatch(w,uid);if(item&&townRange(item,t)<=24)assembled.add(uid);
     }
@@ -168,6 +169,7 @@
       if(w.life?.active?.stage==='carry'&&w.life.active.left===o.uid)continue;
       if(o===stock&&aid.phase==='carry')continue;
       oval(ctx,o.x,o.y+9,11,3.6,'#0a2a2b77');
+      if(!o.foodPrepared&&window.glade.item(ctx,o.i,o.x,o.y,w.objects.length>27?.77:1))continue;
       ctx.fillStyle='#fff';
       ctx.fillText(o.foodPrepared==='pie'?'🥧':o.foodPrepared==='stew'?'🍲':types[o.i][1],o.x,o.y);
     }
@@ -195,12 +197,24 @@
     hit=[pet(w,'A',dx),...(!solo(w)?[pet(w,'B',-dx)]:[])];
     window.townArt.parcels(ctx,w,hit);window.lifeArt.parcels(ctx,w,hit);
     drawGroupBadges(w);
+    // Keep the letter of the resident on top, even when the carrier hides
+    // the item itself. Components of completed tools have their own icons.
+    for(const [o,busy] of owners){
+      if(assembled.has(o.uid))continue;
+      ctx.save();
+      ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      const tag=busy.owner==='Община'?'◆':busy.owner,half=ctx.measureText(tag).width/2+4;
+      const x=Math.max(half+1,Math.min(359-half,o.x)),y=o.y<24?o.y+18:o.y-18;
+      oval(ctx,x,y,half+1,7.5,'#1e3430');
+      oval(ctx,x,y,half,6.5,'#ffe2a1');
+      ctx.fillStyle='#29382b';ctx.fillText(tag,x,y+.3);ctx.restore();
+    }
     drawQuestion(w);
     if(!solo(w)&&aid&&stock&&aid.phase==='carry'){
       const carrier=hit.find(x=>x.role!==aid.caller);
       const x=carrier.x+(carrier.x>320?-16:16),y=Math.max(13,carrier.y-16);
       oval(ctx,x,y,11,11,'#0b2226');ring(ctx,x,y,11,faces[carrier.role][1]);
-      ctx.save();ctx.fillStyle='#fff';ctx.font='14px "Noto Color Emoji",sans-serif';ctx.fillText(types[stock.i][1],x,y);ctx.restore();
+      ctx.save();ctx.fillStyle='#fff';ctx.font='14px "Noto Color Emoji",sans-serif';if(!window.glade.item(ctx,stock.i,x,y,.63))ctx.fillText(types[stock.i][1],x,y);ctx.restore();
     }
   };
   map.addEventListener('click',e=>{

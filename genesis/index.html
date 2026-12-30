@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 32.1</title>
+<title>EGO Genesis 33.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
@@ -37,6 +37,8 @@
 <script src="ui/lifeboard.js"></script>
 <script defer src="ui/settlement.js"></script>
 <script defer src="ui/observer.js"></script>
+<script defer src="ui/glade.js"></script>
+<script defer src="ui/meadow.js"></script>
 <script defer src="ui/scene.js"></script>
 <script defer src="ui/dialogue.js"></script>
 <script defer src="ui/mind.js"></script>
@@ -45,16 +47,35 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">32.1</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">33.0</small></div>
+  <button id="musicSwitch" aria-label="Музыка" aria-pressed="true">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="mute" d="M16.5 9.5l5 5m0-5-5 5"/></svg>
+  </button>
   <button class="status subtle" id="openData" aria-label="Модель и сохранения"><i class="dot"></i><span id="modelFlag">Локально</span><i data-icon="tune"></i></button>
 </div></header>
+<audio id="meadowMusic" loop preload="none" src="ui/meadow.ogg" hidden></audio>
 <main>
 <div id="warning" role="alert" hidden></div>
 <section id="home" class="view" data-view="home">
   <div class="homegrid">
     <div class="habitat">
-      <div class="line clock"><h1 id="day">День 1</h1><span id="time"></span><button class="iconbtn" id="mapInfo" aria-label="Как устроен мир"><i data-icon="info"></i></button></div>
-            <section id="lifeBoard" aria-label="Жизнь поселения">
+      <div class="line clock"><h1>Живая поляна</h1><span id="day">День 1</span><span id="time"></span><button class="iconbtn" id="mapInfo" aria-label="Как устроен мир"><i data-icon="info"></i></button></div>
+      <div id="arena"><canvas id="world" width="360" height="280" aria-label="Поляна с жителями и предметами" role="img"></canvas>
+        <div id="motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div id="mapNote" hidden></div>
+      </div>
+      <div id="placing"><span id="giftPrompt" role="status">Ставь предметы и наблюдай за персонажем</span><button hidden id="giftCancel" aria-label="Отменить размещение">×</button></div>
+      <div id="quickGifts" role="group" aria-label="Быстрые подарки"></div>
+      <div class="toolbar">
+        <button id="pause" class="round" aria-label="Пауза">Ⅱ</button>
+        <div class="speed" role="group" aria-label="Скорость мира"><button data-speed="1" aria-pressed="true">1×</button><button data-speed="3">3×</button><button data-speed="8">8×</button></div>
+        <button id="single" aria-label="Один такт" hidden><i data-icon="step"></i></button>
+        <button class="primary" id="addObject"><i data-icon="plus"></i>Дать предмет</button>
+      </div>
+
+      <details id="settlementPanel">
+        <summary>Жизнь поселения <span id="populationBrief"></span></summary>
+        <section id="lifeBoard" aria-label="Жизнь поселения">
         <div class="lifeHeading"><strong>Жизнь поселения</strong><small id="lifeClock">День 1</small></div>
         <button id="openColony" class="full" aria-label="Жители, инструменты и постройки">
           <span><b id="residentCount">2</b>Жители</span>
@@ -74,16 +95,7 @@
         <details class="workshopStatus" id="workshopDetails"><summary>Почему сейчас не изобретают?<span id="workshopHeadline"></span></summary><p id="workshopDiagnostic"></p></details>
         <details id="lifeTimeline"><summary>Последние события <span id="lifeLatest"></span></summary><div id="lifeEvents"></div></details>
       </section>
-      <div id="arena"><canvas id="world" width="360" height="280" aria-label="Карта с предметами и существами A и B" role="img"></canvas>
-        <div id="mapNote" hidden></div>
-      </div>
-      <div class="toolbar">
-        <button id="pause" class="round" aria-label="Пауза">Ⅱ</button>
-        <div class="speed" role="group" aria-label="Скорость мира"><button data-speed="1" aria-pressed="true">1×</button><button data-speed="3">3×</button><button data-speed="8">8×</button></div>
-        <button id="single" aria-label="Один такт" hidden><i data-icon="step"></i></button>
-        <button class="primary" id="addObject"><i data-icon="plus"></i>Дать предмет</button>
-      </div>
-
+      </details>
       <button id="openLab" class="full">
         <span class="labPair" id="labBadge" aria-hidden="true"></span>
         <span class="labIntro"><b id="labTitle">Опыты</b><small id="labBrief"></small></span>
@@ -455,7 +467,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 32.1 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 33.0 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -484,12 +496,12 @@
     </div>
     <div id="inspectSheet" hidden></div>
     <div id="infoSheet" hidden>
-      <p>Коснись A или B, чтобы узнать, куда существо идёт и зачем. Касание предмета покажет его свойства.</p>
-      <p>Через «Дать предмет» оставь подарок на поляне. В «Опытах» видно, кто его исследовал, как изменялся прогноз и кто повторил опыт.</p>
+      <p>Коснись жителя, чтобы узнать, куда он идёт и зачем. Предмет можно перетащить или открыть касанием и выбрать «Переместить на поляне».</p>
+      <p>Перетащи подарок с нижней панели или коснись его и укажи место. Весь набор есть в меню «Дать предмет». В «Опытах» видно, кто его исследовал, как изменялся прогноз и кто повторил опыт.</p>
       <p>В роще растут плоды, в роднике есть вода. В тайнике существа оставляют запасы друг для друга. Нажми на любое из этих мест, чтобы посмотреть запасы.</p>
-      <p>Под картой открой список жителей, инструментов и общественных построек. Так можно рассмотреть и тех, кто стоит в одной точке.</p>
+      <p>Золотая метка у вещи показывает, кто её занял. Ромб означает общую работу. Под картой раскрой «Жизнь поселения» и открой список жителей, инструментов и построек. Так можно рассмотреть и тех, кто стоит в одной точке.</p>
       <p>Игровой день длится 120 тактов, при обычной скорости это минута. Хроника сохраняет маршруты и важные события. Пауза останавливает ход времени и при закрытом приложении.</p>
-      <p>Кнопка справа вверху открывает экспорт мира и настройки локальной модели.</p>
+      <p>Значок динамика включает и выключает музыку. Кнопка справа вверху открывает экспорт мира и настройки локальной модели.</p>
     </div>
   </div>
 </div>
@@ -5005,6 +5017,59 @@ function seedHabitat(w){
   w.x=117;w.y=129;w.peer.x=219;w.peer.y=115;
   w.dialogue.A.next=0;questionTick(w);w.town.auto=true;
   return true;
+}
+// A transient, read-only view of the reservations used by the simulation.
+// Indexed by object reference: pantry IDs and workshop IDs are different namespaces.
+function meadowOwners(w){
+  const v=w.life,p=v.population,owners=new Map(),byId=new Map();
+  const hold=(o,who,why,part=false)=>{
+    if(!o||owners.has(o))return;
+    const owner=who||'Община';
+    owners.set(o,{owner,why,part,label:owner+' · '+why});
+  };
+  const ids=(list,actor,reason,part=false)=>{
+    for(const uid of list||[])hold(byId.get(uid),actor,reason,part);
+  };
+  for(const o of w.objects)if(o.uid)byId.set(o.uid,o);
+  const aid=aidResource(w);
+  if(aid)hold(aid,otherPerson(w.aid.active.caller),'помощь');
+  for(const [id,j] of Object.entries(v.foodSystem?.jobs||{})){
+    for(const o of w.objects)if(o.foodUid&&(j.ids?.includes(o.foodUid)||j.water===o.foodUid))hold(o,id,'готовит');
+  }
+  if(v.active)ids([v.active.left,v.active.right],v.active.lead,'опыт');
+  const tech=v.technology;
+  if(tech?.job)ids(tech.job.ids,tech.job.actor,'изобретение');
+  for(const [jobs,reason] of [
+    [v.logistics?.jobs,'доставка'],[v.production?.jobs,'производство'],
+    [p?.territories?.jobs,'аванпост'],[v.materials?.jobs,'обработка'],[v.materialRoutes,'материалы'],
+    [v.workshopEvolution?.jobs,'мастерская'],[v.workshopRoutes,'мастерская'],
+    [v.chains?.jobs,'изготовление'],[v.chainRoutes,'изготовление']
+  ]){
+    for(const [id,j] of Object.entries(jobs||{}))if(j)ids([j.uid,j.inputUid,...(j.ids||[])],j.actor||id,reason);
+  }
+  const civic=p?.civic?.active;
+  if(civic)ids(civic.ids,civic.contributors?.at(-1),'строительство');
+  for(const t of [...(w.craftTools||[]),...(tech?.tools||[]),...(v.chains?.fixtures||[])])
+    ids(t.ids,t.creator||t.actor||t.maker,'часть изделия',true);
+  // A future kind of reservation still takes priority over a drag.
+  ids(lifeReserved(w),null,'в работе');
+  if(w.town?.active)for(const id of ['A','B']){
+    const job=townJob(w,id);
+    if(job&&(job.stage==='load'||job.stage==='tinder'))hold(job.point,id,'строительство');
+  }
+  // An occupied seat or an object in the resident's hands may not have a tool ID.
+  if(w===s)for(const [id,a,o] of [['A',w,target],['B',w.peer,peerTarget]]){
+    if(o&&(id==='A'||!originSolo(w))&&w.objects.includes(o)&&townRange(a,o)<=12)hold(o,id,'использует');
+  }
+  return owners;
+}
+function meadowMove(w,o,x,y){
+  if(!w.objects.includes(o))return 'Этого предмета уже нет на поляне';
+  if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>360||y>280)return 'Выберите точку внутри поляны';
+  const busy=meadowOwners(w).get(o);
+  if(busy)return busy.label;
+  o.x=Math.max(17,Math.min(343,x));o.y=Math.max(18,Math.min(261,y));
+  return '';
 }
 function placeObject(w,i,x,y,workshop=false){
   const raw=workshop&&(productionTypes.includes(i)||(!!globalThis.GenesisMaterials?.properties[i]||(!!globalThis.GenesisWorkshopEvolution?.properties[i]||!!globalThis.GenesisChains?.properties[i])));

@@ -454,6 +454,21 @@ function after(w){
  }
  for(const id of Object.keys(v.people))if(!live(w,id))delete v.people[id];
  if(w.tick%6)return;
+ // A strained hauler can ask a nearby practitioner before accepting another job.
+ // The teacher must have personally validated the exact intact rig.
+ if(w.life.realms&&w.tick%30===0&&v.rigs.length&&study()){
+  for(const [pupil,m] of Object.entries(v.people)){
+   const a=at(w,pupil);
+   if(!a||!m.hard||v.tasks[pupil]||v.seeking[pupil]||blocked(w,pupil)||Math.max(a.hunger,a.thirst,a.fatigue)>=34||
+      (!validActor(pupil)&&w.tick-a.born<360))continue;
+   const rig=v.rigs.find(r=>!m.known.some(x=>x.key===r.key)&&intact(w,r)&&find(w,r.key));
+   if(!rig)continue;
+   const teacher=Object.keys(v.people).find(k=>k!==pupil&&availableTeacher(w,k,rig.key)&&dist(a,at(w,k))<=16);
+   if(!teacher)continue;
+   demonstrate(w,teacher,pupil,rig.key);
+   break;
+  }
+ }
  for(let i=v.rigs.length-1;i>=0;i--){
    const r=v.rigs[i];
    if(!intact(w,r)||dist(...physical(w,r))>8||(w.tick-r.last>(r.gift?10800:5400)||r.uses>=12)){

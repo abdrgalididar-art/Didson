@@ -623,7 +623,7 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     await visit('#valleyEntry');await until("!!document.querySelector('.vlMap')");
     for(const [w,h] of [[320,640],[360,740],[384,840]]){
       await metrics(w,h);await sleep(240);
-      for(const n of [0,1,2,3,4]){
+      for(const n of [0,1,2,3,4,5]){
         await visit('[data-valley="'+n+'"]');
         assert.ok(await evaluate("document.querySelector('[data-valley=\\\""+n+"\\\"]').getAttribute('aria-pressed')==='true'"));
         assert.ok(await evaluate("['#valleySheet','.vlHero','.vlLine','.vlTabs','.vlAction'].every(q=>[...document.querySelectorAll(q)].every(e=>e.scrollWidth<=e.clientWidth+1))"),'valley overflow '+w+' tab '+n);

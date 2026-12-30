@@ -1,7 +1,7 @@
 // The board reads the live model. No simulation is run by opening or filtering it.
 window.GenesisValley=(()=>{
 'use strict';
-const api=window.GenesisRealms,labels=['Совет','Торговля','Обычаи','Миры','Летопись'];
+const api=window.GenesisRealms,labels=['Совет','Торговля','Обычаи','Миры','Летопись','Исток'];
 const tag=(name,cls,value)=>{const n=document.createElement(name);n.className=cls||'';if(value!=null)n.textContent=value;return n};
 const line=(key,value)=>{const n=tag('div','vlLine');n.append(tag('span','',key),tag('b','',value));return n};
 const action=(name,fn)=>{const b=tag('button','vlAction',name);b.onclick=fn;return b};
@@ -75,9 +75,9 @@ function attach(open,notify){
  function draw(){
   const r=s.life.realms;panel.replaceChildren();$('sheet').scrollTop=0;
   const heading=tag('header','vlHero');panel.append(heading);
-  const hint=tag('small','vlKicker','GENESIS  /  50.0     •     ДЕНЬ '+day(s.tick));heading.append(hint);
+  const hint=tag('small','vlKicker','GENESIS  /  60.0     •     ДЕНЬ '+day(s.tick));heading.append(hint);
   if(!r){
-   heading.append(tag('h2','','Две долины'),tag('p','','Жители будут выбирать лидеров, переселяться и торговать. Население сможет вырасти до 12. На поляне появятся два дома.'));
+   heading.append(tag('h2','','Две долины'),tag('p','','Жители будут выбирать лидеров, переселяться и торговать. Население сможет вырасти до 12. Две семьи смогут основать Исток, где смертны даже первые жители.'));
    panel.append(tag('p','vlCopy','Можно продолжить текущий мир. Перед включением игра сохранит его в предыдущую копию. Для отдельного файла используй экспорт.'));
    const start=action('Развивать поселения',()=>{
     if(spanJob||protectedStorage)return notify('Сначала закончи расчёт или восстанови мир');
@@ -87,13 +87,18 @@ function attach(open,notify){
    });
    start.id='valleyEnable';panel.append(start);return;
   }
-  heading.append(tag('h2','','Две долины'),map(r));
+  heading.append(tag('h2','',tab===5?'Жизнь поколений':'Две долины'));
+  if(tab!==5)heading.append(map(r));
   const nav=tag('div','vlTabs');panel.append(nav);
   labels.forEach((label,i)=>{const b=action(label,()=>{tab=i;draw()});b.dataset.valley=String(i);b.setAttribute('aria-pressed',String(tab===i));nav.append(b)});
   const note=msg=>panel.append(tag('p','vlCopy',msg));
   const card=(title,cls='')=>{const n=tag('article','vlCard '+cls);n.append(tag('h3','',title));panel.append(n);return n};
   const town=(i)=>{const h=r.homes[i],n=card(api.names[i],i?'vlBlue':'vlGold');n.append(line('Пища · вода',api.stock(h,'food')+' · '+api.stock(h,'water')));return n};
   if(tab===0){
+   const d=r.settlement;
+   const shortcut=action(d?'Исток · '+d.people.length+' жит. · поколение '+d.deep+'  →':'Исток · как появятся семьи  →',()=>{tab=5;draw()});
+   shortcut.classList.add('istokLink');panel.append(shortcut);
+   note('При включённом расчёте за время отсутствия каждые 10 минут дают день, до 24 дней за возвращение. На паузе мир ждёт.');
    note(s.life.origin?.joined===null?'Пока житель один. Совет появится по мере роста семьи.':'Золотое кольцо — Роща, бирюзовое — Ключ. Корона отмечает лидера, G — группу. За помощь растёт доверие, долгий дефицит ослабляет поддержку.');
    for(let i=0;i<2;i++){
     const h=r.homes[i],n=town(i),ids=api.members(r,i);
@@ -106,9 +111,9 @@ function attach(open,notify){
    }
    note('Стрелка указывает, за кого голосует житель. Номер рядом с именем обозначает его личный запас.');
   }else if(tab===1){
-   const n=card('Торговый путь');n.append(line('Доставлено',r.stats.trades),line('Возвращено',r.stats.lost),line('Стоимость пути','5,20 ед. сил'));
+   const n=card('Торговый путь');n.append(line('Доставлено',r.stats.trades),line('Возвращено',r.stats.lost),line('Без улучшений','5,20 ед. сил'));
    for(const [k,j] of Object.entries(r.jobs))if(j.type==='trade')n.append(line(k+' → '+api.names[j.dst],j.cargo?'№'+j.cargo.n+' · '+gift(j.cargo):'Идёт за грузом'));
-   for(let i=0;i<2;i++){const h=r.homes[i],box=town(i);box.append(line('Собрано',h.harvest));for(const o of h.stock.slice(-4))box.append(line('№'+o.n+' · '+gift(o),api.names[o.origin]+' · '+o.by))}
+   for(let i=0;i<2;i++){const h=r.homes[i],box=town(i);box.append(line('Местный источник',h.patch+' / 4'),line('Собрано',h.harvest));for(const o of h.stock.slice(-4))box.append(line('№'+o.n+' · '+gift(o),api.names[o.origin]+' · '+o.by))}
    note('Запасы принадлежат поселению. Перевозчик берёт одну единицу при избытке и доставляет её соседям. Прерванный груз возвращается отправителю.');
   }else if(tab===2){
    for(let i=0;i<2;i++){
@@ -127,6 +132,50 @@ function attach(open,notify){
    const b=town(2);b.append(line('Ход Острова',p.turn),line('Вода от хранителя P0',r.homes[2].harvest));
    for(const e of p.envoys)b.append(line(e.id+' · опыт '+e.skill,api.names[e.at]+(e.returnAt?' · гость':'')));
    note('Для обмена нужен лидер Рощи, минимум две единицы пищи у неё и две воды на Острове. Получатель должен нуждаться в товаре.');
+  }else if(tab===5){
+   const d=r.settlement;
+   if(!d){
+    const box=card('Исток · первые семьи');
+    for(let i=0;i<2;i++){
+     const a=s.life.population.members.find(c=>r.people[c.id]?.home===i&&s.tick-c.born>=360);
+     box.append(line(api.names[i],a?a.id+' · готова семья':'Ждём взрослого потомка'));
+    }
+    note('Когда в каждом доме будет потомок старше трёх дней, на новом участке появятся И1 и И2. Запасов еды и воды у них не будет. Дальше всё зависит от них.');
+   }else{
+    const stat=d.stats,people=d.people,climate=['Весна','Засуха','Осень','Зима'][Math.floor((d.day-1)/20)%4];
+    const box=card('Исток · день '+d.day,'vlBlue');
+    box.append(line('Сезон',people.length?climate:'Поселение угасло'),line('Жителей · поколение',people.length+' · '+d.deep),
+     line('Еда · вода · сырьё',d.stock.join(' · ')),line('Рождения · смерти',stat.born+' · '+stat.dead),
+     line('Первые жители',people.filter(a=>a.n<=2).map(a=>'И'+a.n).join(', ')||'Смена поколений'));
+    const chart=tag('div','istokBars');
+    chart.setAttribute('aria-label','Численность каждые десять дней');
+    for(const entry of d.history.slice(0,18).reverse()){
+     const col=tag('span');col.style.height=(entry.pop/12*100)+'%';col.title='День '+entry.day+' · '+entry.pop;chart.append(col)
+    }
+    if(d.history.length>1)box.append(chart,tag('small','','Жители каждые 10 дней · шкала до 12'));
+    note('Отдельное поселение двух семей '+d.parents.join(' и ')+'. Здесь стареют все. Еду и воду жители добывают сами. Один день Истока проходит за день долин.');
+    const methods=card('Мастерская');
+    methods.append(line('Пробы · улучшения',stat.trials+' · '+stat.better),line('Разных конструкций',d.methods.length+' из 48'),
+      line('Дополнительная добыча','+'+stat.saved),line('Запросы · уроки',stat.asked+' · '+stat.lessons),
+      line('Применили после урока',stat.applied),line('После смерти мастера',stat.continued));
+    if(d.sent){
+     const m=api.design(d.sent);
+     methods.append(tag('p','','В долины передали способ «'+m.name+'». Усталость с грузом ниже на '+5*m.food+'% для еды и на '+5*m.water+'% для воды.'));
+    }else methods.append(tag('p','','Чтобы отправить в долины проверенный способ, нужны живой мастер и запас провизии.'));
+    const fam=card('Жители и занятия');
+    const jobs=['отдых','добывает пищу','носит воду','испытывает','учится','наставник','собирает сырьё'];
+    for(const a of people){
+     const n=tag('details','istokPerson');
+     n.append(tag('summary','','И'+a.n+' · '+a.age+' дн. · '+jobs[a.job]),
+      line('Родитель',a.parent?'И'+a.parent:'семья '+d.parents[a.n-1]),line('Поколение',a.gen),
+      line('Силы',a.health+' / 6'),line('Приоритет',['баланс','пища','вода'][a.rule]),
+      line('Способ',api.design(a.design).name),line('Наставник',a.teacher?'И'+a.teacher:'—'));
+     fam.append(n)
+    }
+    const events=card('Память семей');
+    events.append(line('Дней нехватки',stat.short),line('Сменили приоритет',stat.adapted),line('Умерли от нехватки',stat.hunger));
+    for(const e of d.log)events.append(line('День '+e.day,e.msg))
+   }
   }else{
    const b=card('История долин');b.append(line('Смены и потеря власти',r.stats.changes),line('Переезды',r.stats.moves),line('Союзы',r.stats.treaties));
    for(const e of r.log)panel.append(line('День '+day(e.tick),e.msg));

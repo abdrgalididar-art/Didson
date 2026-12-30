@@ -1060,3 +1060,10 @@ html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#canc
 .vlLine span{flex-shrink:0;max-width:58%}
 .vlLine b{text-align:right;color:#fcf6e9;font-weight:600}
 .vlCopy,.vlCard p,.vlHero p{color:#c2dadd;font-size:14px;line-height:1.44;margin:10px 0}
+#valleySheet .istokLink{width:100%;margin:4px 0 0;background:#ffda96;color:#192c36;font-weight:700}
+.istokBars{height:68px;display:flex;align-items:end;gap:4px;border-bottom:1px solid #99cbc9;margin:12px 0 4px;background:linear-gradient(transparent 49%,#9fd4d325 50%,transparent 51%)}
+.istokBars span{background:#78d4bf;flex:1;max-width:23px;border-radius:4px 4px 0 0}
+.istokBars span:last-child{background:#ffda96}
+.istokPerson{border-top:1px solid #314955}
+.istokPerson summary{cursor:pointer;padding:12px 0;color:#edf5f4;font-size:14px}
+.vlCard .vlLine b{min-width:0;overflow-wrap:anywhere}

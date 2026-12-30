@@ -95,6 +95,32 @@ test('39 · one visit is not a migration, a second real rest changes home, repea
  run('rest()');assert.equal(run("GenesisLegacy.home(s,'C6')"),run('h.id'));
  assert.equal(run("s.life.legacy.events.filter(e=>e.kind==='move').length"),old+1);
 });
+test('39 · a pact ending on this tick releases a cross-group meal and its ingredients before reload',()=>{
+ const {run}=start('world');
+ run(`const k=s.life.kitchen,alliance=s.life.pacts.links[0];
+  const fire=s.town.sites.find(t=>t.kind==='hearth');
+  for(const i of [0,1]){
+   placeObject(s,i,fire.x,fire.y);lifeObjectKeys(s);GenesisFood.ensureIds(s);
+   GenesisProvenance.gift(s,s.objects.at(-1));
+  }
+  const [fruit,drink]=s.objects.slice(-2),meals=k.meals;
+  k.job={reader:'A',cook:'C6',pan:s.objects.find(o=>o.i===49).uid,book:null,
+    apple:fruit.foodUid,water:drink.foodUid,start:s.tick-10,since:s.tick,
+    phase:'stir',read:true,placed:true,beats:1};
+  alliance.since=alliance.last=s.tick-1319;
+  const reserved=s.objects.filter(o=>GenesisKitchen.reserved(s,o));
+  GenesisKitchen.before(s)`);
+ assert(run('reserved.length===3&&!!k.job&&GenesisPacts.linked(s,"A","C6")'));
+ run('step(true)');
+ assert.equal(run('s.life.pacts.log[0].why'),'quiet');
+ assert.equal(run('k.job'),null);
+ assert(run("k.meals===meals&&k.history[0].kind==='apart'&&k.history[0].tick===s.tick"));
+ assert(run("!GenesisKitchen.isMember(s,'A')&&!GenesisKitchen.isMember(s,'C6')"));
+ assert(run("reserved.every(o=>s.objects.includes(o)&&!GenesisKitchen.reserved(s,o))"));
+ const prior=read(run,'[s.life.kitchen,s.life.legacy.events,s.objects.map(o=>o.provenanceId)]');
+ assert(run('importWorld(exportWorld())'));
+ assert.deepEqual(read(run,'[s.life.kitchen,s.life.legacy.events,s.objects.map(o=>o.provenanceId)]'),prior);
+});
 test('39 · archive stays bounded and a new solitary world has no inherited lessons',()=>{
  const {run}=start('world');
  run(`for(let i=0;i<200;i++){s.tick++;s.life.population.lifeplans.log=[{kind:'start',actor:'C6',tick:s.tick,goal:'supplies'}];GenesisLegacy.after(s)}`);

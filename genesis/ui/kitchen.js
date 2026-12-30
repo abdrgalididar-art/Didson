@@ -89,6 +89,13 @@ function end(w,why){
  if(why)record(w,k.job,why);
  k.job=null;k.next=w.tick+(why?90:1920);
 }
+// Groups and alliances can change after the participants' turns. Release any
+// outstanding reservations on that same tick, before the world can be saved.
+function cancelIfApart(w){
+ const j=w.life?.kitchen?.job;
+ if(!j||actor(w,j.reader)&&actor(w,j.cook)&&pair(w,j.reader,j.cook))return false;
+ end(w,'apart');return true;
+}
 function willing(w,id){
  if(root.GenesisPacts?.active(w,id))return false;
  if(root.GenesisConflict?.active(w,id)||root.GenesisConflict?.held(w,id))return false;
@@ -103,8 +110,8 @@ function before(w){
  if(!k||!v.foodSystem||social(w)?.joined==null)return;
  if(k.job){
   const j=k.job;
-  if(!actor(w,j.cook)||!actor(w,j.reader)||!pair(w,j.reader,j.cook))end(w,'apart');
-  else if(w.tick-j.start>=780)end(w,'later');
+  if(cancelIfApart(w))return;
+  if(w.tick-j.start>=780)end(w,'later');
   else if(!valid(w,j))end(w,'missing');
   return;
  }
@@ -227,7 +234,7 @@ function after(w){
  for(const id of Object.keys(k.known))if(!actor(w,id))delete k.known[id];
  const j=k.job;
  if(!j){teach(w);return}
- if(!pair(w,j.reader,j.cook)||!actor(w,j.reader)||!actor(w,j.cook)){end(w,'apart');return}
+ if(cancelIfApart(w))return;
  const r=actor(w,j.reader),c=actor(w,j.cook),fire=hearth(w);
  const present=turns.get(j);
  if(present?.[j.reader]!==w.tick||present?.[j.cook]!==w.tick)return;
@@ -256,6 +263,6 @@ function after(w){
 root.GenesisKitchen={gathering,readBook(w,id){
  const d=root.GenesisDiscoveries.find(w,'family');
  if(d)record(w,{reader:d.by.find(x=>x!==id),cook:id,book:1},'study');
-},restore,keep,before,action,after,reserved,addTools,isMember,
+},restore,keep,before,action,after,cancelIfApart,reserved,addTools,isMember,
  lesson:w=>lesson.get(w)?.tick===w.tick?lesson.get(w):null};
 })(globalThis);

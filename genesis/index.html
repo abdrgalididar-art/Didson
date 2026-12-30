@@ -3353,7 +3353,8 @@ function step(force=false){if(paused&&!force)return;const world=s;if(originSolo(
     globalThis.GenesisConflict?.after(world);
     globalThis.GenesisKitchen?.after(world);
     GenesisOrigin.after(world);globalThis.GenesisMeeting?.after(world);
-    globalThis.GenesisPacts?.after(world);globalThis.GenesisDiscoveries?.after(world);globalThis.GenesisLegacy?.after(world);
+    globalThis.GenesisPacts?.after(world);globalThis.GenesisKitchen?.cancelIfApart(world);
+    globalThis.GenesisDiscoveries?.after(world);globalThis.GenesisLegacy?.after(world);
   }
   if(!greeting)requestAI();
   draw(true);

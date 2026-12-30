@@ -189,7 +189,8 @@ async function main(){
     const fits=await evaluate(`(()=>{
       const el=document.querySelector('#supperSheet');
       return el.scrollWidth<=el.clientWidth+1&&el.textContent.includes('Яблоко на двоих')&&
-       el.querySelector('.recipeProgress .now').textContent==='У очага'&&
+       el.querySelector('.recipeProgress .atStep').textContent==='У очага'&&
+       new Set(Array.from(el.querySelectorAll('.recipeProgress span'),n=>n.offsetTop)).size===1&&
        el.querySelectorAll('.recipeRoles p').length===2&&Array.from(el.querySelectorAll('.recipeRoles p')).every(n=>n.innerText.includes('у очага'));
     })()`);
     assert.ok(fits,'recipe layout or delivery receipt at '+width);

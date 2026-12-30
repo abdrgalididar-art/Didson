@@ -77,7 +77,9 @@ window.GenesisSupper=(()=>{
   if(!k.meals&&!free(5))return 'Нужна свободная книга';
   if(!free(49))return 'Нужна свободная сковорода';
   if(k.meals&&!w.objects.some(o=>o.i===0&&!o.foodPrepared&&!GenesisFood.reserved(w,o)))return 'Для следующего обеда нужно яблоко';
-  if(!v.population.members.length&&(!v.stock.water.length||!v.stock.food.length)&&!k.meals)return 'Собирают запас еды и воды';
+  if(k.meals&&v.foodSystem.trees.length<2&&!v.behavior?.offers.some(o=>w.tick-o.tick<100))return 'Берегут плоды для сада. Можно оставить яблоко у очага.';
+  if(!v.population.members.length&&w.tick-(v.origin||v.community).joined<1030&&
+     (!v.stock.water.length||!v.stock.food.length)&&!k.meals)return 'Собирают запас еды и воды';
   return 'Жители сами выберут время для обеда';
  }
  function describe(h){
@@ -108,7 +110,7 @@ window.GenesisSupper=(()=>{
   add('b','Яблоко на двоих','',header);
   add('p',j?detail:k.first?'Один готовит, второй следит за огнём. Готовое яблоко делят поровну.':'Один находит рецепт в книге, другой пробует его на сковороде. Нужны очаг и двое из одной группы.','',header);
   const progress=add('div','','recipeProgress',header);
-  for(let i=0;i<5;i++)add('span',label[i],i===stage?'now':i<stage?'done':'',progress);
+  for(let i=0;i<5;i++)add('span',label[i],i===stage?'atStep':i<stage?'done':'',progress);
   if(j){
    const group=add('div','','recipeRoles');
    for(const [id,key,thing] of [[j.reader,'apple','Яблоко'],[j.cook,'water','Вода']]){
@@ -118,7 +120,7 @@ window.GenesisSupper=(()=>{
     add('p',thing+(atFire(key)?' у очага':j[key]?' в пути':key==='apple'?' ещё не доставлено':' ещё не доставлена'),'',row);
    }
   }else add('p',detail,'recipeHint');
-  if(who)add('p','Приём знают '+who+'. Они могут показать его соседу и приготовить блюдо по памяти.','recipeKnow');
+  if(who)add('p','Рецепт помнят '+who+'. Для следующего обеда книгу можно отложить.','recipeKnow');
   if(k.history.length){
    add('h3','Как это было');
    const rows=k.history.slice(0,8);

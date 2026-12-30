@@ -641,7 +641,7 @@ html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#canc
 .recipeProgress{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:17px}
 .recipeProgress span{border-top:3px solid #425656;padding-top:6px;color:#a7bdb5;font-size:11px;line-height:1.2}
 .recipeProgress .done{color:#96e4c8;border-color:#70cfae}
-.recipeProgress .now{color:#ffe3a8;border-color:#ffdc91;font-weight:700}
+.recipeProgress .atStep{color:#ffe3a8;border-color:#ffdc91;font-weight:700}
 .recipeRoles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 .recipeRoles div{border:1px solid #36524f;background:#183230;border-radius:14px;padding:11px;min-width:0}
 .recipeRoles div+div{background:#333126;border-color:#5d5339}

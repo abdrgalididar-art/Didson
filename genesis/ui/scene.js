@@ -215,6 +215,9 @@
     badges.length=0;
     for(const [o,busy] of owners){
       if(assembled.has(o.uid))continue;
+      // At the hearth the two role bubbles already label carried supplies.
+      // Keep the owners' tags elsewhere without covering either face.
+      if(GenesisKitchen.reserved(w,o)&&w.town.sites.some(f=>f.kind==='hearth'&&townRange(f,o)<=8))continue;
       ctx.save();
       ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
       const tag=busy.owner==='Община'?'◆':busy.owner,half=ctx.measureText(tag).width/2+4;

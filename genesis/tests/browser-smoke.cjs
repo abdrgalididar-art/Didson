@@ -23,6 +23,17 @@ function verify(version){
       check(!failures.length,failures.join(', '));
       check(d.title==='EGO Genesis '+version&&find('.build').innerText===version,'Incorrect header');
       check(typeof w.onWorldFrame==='function'&&find('#time').textContent,'Shell startup');
+      if(phase===0){
+        check(state().life.origin.active&&state().life.origin.joined===null&&find('#residentCount').textContent==='1','Solo startup');
+        check(find('#originStatus').textContent.includes('Один основатель'),'Solo status');
+        click('#openColony');check(d.querySelectorAll('.colonyItem').length===1,'Only one resident');click('#close');
+        const count=state().objects.length;click('#addObject');click('#controls button:nth-child(49)');
+        const map=find('#world'),r=map.getBoundingClientRect();map.dispatchEvent(new w.MouseEvent('click',{bubbles:true,clientX:r.left+r.width*200/360,clientY:r.top+r.height*200/280}));
+        const gift=state().objects.at(-1);check(state().objects.length===count+1&&gift.i===48&&Math.abs(gift.x-200)<2&&Math.abs(gift.y-200)<2,'Solo tap placement');
+        check(state().life.provenance.items[gift.provenanceId]?.origin.kind==='gift','Solo gift provenance');
+        click('#openData');click('#reset');click('[data-new="garden"]');
+        check(!state().life.origin&&find('#residentCount').textContent==='2','Separate classic world');
+      }
       check(find('#lifeBoard').getClientRects().length&&find('#lifeBirth').textContent.includes('рождения'),'Live board visible');
       check(find('#lifeBoard').getBoundingClientRect().top<find('#arena').getBoundingClientRect().top,'Life board above map');
       check(find('#lifeStock').textContent.includes('Фонд')&&find('#lifeWork').textContent.includes('Сырьё'),'Real stock and work');

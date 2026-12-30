@@ -83,15 +83,28 @@
   }
   // The replay uses its own surface and never replaces live touch targets.
   window.chronicleArt={pet,land:c=>c.drawImage(base,0,0,360,280)};
+  const solo=w=>w.life?.origin?.active===true&&w.life.origin.joined==null;
+  function drawGroups(w){
+    if(!w.life?.origin?.active)return;
+    const people=new Map([['A',w],...(!solo(w)?[['B',w.peer]]:[]),...(w.life.population?.members||[]).map(c=>[c.id,c])]);
+    for(const group of w.life.origin.groups||[]){
+      const members=[...new Set(group.members||[])].map(id=>people.get(id)).filter(a=>a&&Number.isFinite(a.x)&&Number.isFinite(a.y));
+      if(members.length<2)continue;
+      ctx.save();ctx.strokeStyle='#ffe3a4bb';ctx.lineWidth=1.3;ctx.setLineDash([3,3]);
+      for(let i=1;i<members.length;i++){ctx.beginPath();ctx.moveTo(members[0].x,members[0].y);ctx.lineTo(members[i].x,members[i].y);ctx.stroke();}
+      ctx.setLineDash([]);for(const a of members)ring(ctx,a.x,a.y,19,'#ffe3a4aa',.8);
+      ctx.restore();
+    }
+  }
   let hit=[],inquiry=null;
   function drawQuestion(w){
     inquiry=null;
     if(w.speech.journey||w.aid.active||w.town.active)return;
-    const id=projectPeople.filter(k=>w.dialogue[k].pending)
+    const id=projectPeople.filter(k=>(!solo(w)||k==='A')&&w.dialogue[k].pending)
       .sort((a,b)=>w.dialogue[a].pending.tick-w.dialogue[b].pending.tick)[0];
     if(!id)return;
-    const actor=hit.find(o=>o.role===id),target=closestPlanObject(actor,w.dialogue[id].pending.i,w.objects);
-    if(!target)return;
+    const actor=hit.find(o=>o.role===id),target=actor&&closestPlanObject(actor,w.dialogue[id].pending.i,w.objects);
+    if(!actor||!target)return;
     const colors=faces[id];
     const candidates=[[-18,-28],[18,-28],[-28,-12],[28,-12],[-26,15],[26,15]].map(([a,b])=>({x:actor.x+a,y:actor.y+b}));
     const space=p=>Math.min(...w.objects.concat(hit).map(q=>Math.hypot(p.x-q.x,p.y-q.y)));
@@ -113,7 +126,7 @@
     ctx.setTransform(scale,0,0,scale,0,0);ctx.drawImage(base,0,0,360,280);
     window.townArt.drawMap(ctx,w);window.lifeArt.land(ctx,w);
     const aid=w.aid.active,stock=aidResource(w);
-    if(aid&&stock){
+    if(!solo(w)&&aid&&stock){
       const giver=otherPerson(aid.caller),a=projectAgent(w,giver);
       const end=aid.phase==='carry'?projectAgent(w,aid.caller):stock;
       ctx.save();ctx.lineCap='round';ctx.strokeStyle=faces[giver][1];ctx.lineWidth=2;
@@ -121,7 +134,7 @@
       ctx.restore();ring(ctx,end.x,end.y,20,faces[giver][1],1.5);
     }
     const j=w.speech.journey;
-    if(j){
+    if(j&&(!solo(w)||j.to==='A')){
       const a=projectAgent(w,j.to),o=closestPlanObject(a,j.path[j.step],w.objects);
       if(o){
         ctx.save();ctx.strokeStyle=faces[j.to][0];ctx.lineWidth=1.6;ctx.setLineDash([2,4]);
@@ -162,12 +175,13 @@
       const age=Math.max(0,w.tick-c.born),radius=5+3*Math.min(1,age/360);ctx.save();oval(ctx,c.x,c.y+radius,7,3,'#0a2a2b77');oval(ctx,c.x,c.y,radius,radius,c.generation%2?'#7eb8dc':'#c39cdd');ring(ctx,c.x,c.y,radius,'#f3eedc',1);
       ctx.font='8px sans-serif';ctx.fillStyle='#f3eedc';ctx.fillText(c.id,c.x,c.y-radius-4);ctx.fillStyle='#112529';ctx.fillText(c.goal==='food'?'•':c.goal==='water'?'≈':c.goal==='rest'?'–':c.goal==='gather'?'▣':'·',c.x,c.y);ctx.restore();
     }
-    const close=Math.hypot(w.x-w.peer.x,w.y-w.peer.y)<29;
+    drawGroups(w);
+    const close=!solo(w)&&Math.hypot(w.x-w.peer.x,w.y-w.peer.y)<29;
     const dx=close?(w.x<=w.peer.x?-13:13):0;
-    hit=[pet(w,'A',dx),pet(w,'B',-dx)];
+    hit=[pet(w,'A',dx),...(!solo(w)?[pet(w,'B',-dx)]:[])];
     window.townArt.parcels(ctx,w,hit);window.lifeArt.parcels(ctx,w,hit);
     drawQuestion(w);
-    if(aid&&stock&&aid.phase==='carry'){
+    if(!solo(w)&&aid&&stock&&aid.phase==='carry'){
       const carrier=hit.find(x=>x.role!==aid.caller);
       const x=carrier.x+(carrier.x>320?-16:16),y=Math.max(13,carrier.y-16);
       oval(ctx,x,y,11,11,'#0b2226');ring(ctx,x,y,11,faces[carrier.role][1]);
@@ -176,6 +190,7 @@
   };
   map.addEventListener('click',e=>{
     const r=map.getBoundingClientRect(),x=(e.clientX-r.left)*360/r.width,y=(e.clientY-r.top)*280/r.height;
+    if(window.placeGenesisGift?.(x,y))return;
     const dist=o=>Math.hypot(o.x-x,o.y-y);
     if(inquiry&&dist(inquiry)<12){window.openGenesisDialogue(inquiry.id);return}
     const p=s.life.population;

@@ -507,3 +507,9 @@ html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#canc
 .workshopStatus summary{font-weight:600;color:var(--mint);overflow-wrap:anywhere}
 .workshopStatus summary span{color:var(--soft);font-weight:400}
 #workshopDiagnostic{white-space:pre-line;color:var(--soft);line-height:1.45;margin:7px 0 0}
+
+/* One founder occupies the full profile row; origin history is text, not an invented map object. */
+.pair.soloPair{grid-template-columns:minmax(0,1fr)}
+.originStatus{margin:8px 0;padding:8px;border:1px solid #658b7e;border-radius:8px;color:inherit;overflow-wrap:anywhere}
+.originStatus summary{font-weight:600;cursor:pointer}
+.originStatus p{font-size:12px;line-height:1.35;margin:5px 0}

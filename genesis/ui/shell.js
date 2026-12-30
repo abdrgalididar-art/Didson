@@ -34,6 +34,40 @@
   let tab='home',who='A',learner='A',mode='ask',kind='all',toastId,priorFocus=null;
   const native=window.GenesisAI;
   const agent=id=>projectAgent(s,id);
+  const solo=()=>s.life?.origin?.active===true&&s.life.origin.joined==null;
+  const founders=()=>solo()?['A']:['A','B'];
+  const originTitle=e=>({join:'Появился второй житель',arrival:'Появился второй житель',encounter:'Встреча',help:'Помощь',lesson:'Урок',exchange:'Обмен',formed:'Образовалась группа',dissolved:'Группа распалась',meet:'Встреча',contact:'Контакт',bond:'Сближение',trust:'Укрепилось доверие',group:'Образовалась группа',form:'Образовалась группа',groupFormed:'Образовалась группа',groupJoin:'Вступил в группу',groupLeave:'Вышел из группы',conflict:'Разногласие',cooperation:'Совместное действие',cooperate:'Совместное действие',separate:'Разошлись',birth:'Рождение',death:'Смерть'})[e.kind]||'Событие отношений';
+  const originPanel=el('details',null,'originStatus');
+  originPanel.id='originStatus';originPanel.open=true;
+  const originHeading=el('summary','Происхождение и отношения'),originBody=el('div');originPanel.append(originHeading,originBody);
+  $('lifeBirth').after(originPanel);
+  function renderOrigin(){
+    const v=s.life.origin,active=v?.active===true;
+    originPanel.hidden=!active;
+    if(!active)return;
+    const ids=founders().concat(s.life.population.members.map(c=>c.id));
+    const groups=(v.groups||[]).map(g=>[...new Set(g.members||[])].filter(id=>ids.includes(id))).filter(g=>g.length>1);
+    const events=(v.events||[]).slice().sort((a,b)=>b.tick-a.tick).slice(0,5);
+    const observed=v.solo?.distinct||[],elapsed=Math.max(0,s.tick-(v.started||0));
+    const last=v.solo?.last,stats=v.stats||{};
+    const lines=[solo()?'Один основатель · живёт самостоятельно':'Второй житель появился на такте '+v.joined,
+      ...(solo()?['Изучено видов: '+observed.length+' / 3 · контактов: '+(v.solo?.contacts||0),
+        'Такты самостоятельной жизни: '+elapsed+' / 360 · 3 минуты при 1×; предельное ожидание 720 тактов',
+        ...(last&&types[last.type]?['Последнее наблюдение: '+types[last.type][0]+' · такт '+last.tick]:[])]:[]),
+      ...(!solo()?['Встреч: '+(stats.encounters||0)+' · контактов: '+(stats.contacts||0)+' · помощь: '+(stats.help||0)+' · уроки: '+(stats.lessons||0)+' · обмен: '+(stats.exchange||0)+' · конфликты: '+(stats.conflicts||0)]:[]),
+      'Действующих групп: '+groups.length,...groups.map(g=>'Связь на карте: '+g.join(' · ')),
+      ...events.map(e=>'Такт '+e.tick+' · '+originTitle(e)+(e.actors?.length?' · '+e.actors.join(' → '):''))];
+    const key=JSON.stringify(lines);if(originBody.dataset.key===key)return;
+    originBody.dataset.key=key;originBody.replaceChildren(...lines.map(t=>el('p',t)));
+  }
+  function syncFounders(){
+    const alone=solo();
+    for(const key of ['profile','learner','mind','caller'])all('[data-'+key+'="B"]').forEach(n=>n.hidden=alone);
+    $('helpCard').hidden=alone;for(const id of ['openTown','openChronicle','openLab'])$(id).hidden=alone;all('[data-tab=lab]').forEach(n=>n.hidden=alone);
+    $('world').setAttribute('aria-label',alone?'Карта мира с одним основателем A':'Карта мира с жителями');
+    document.querySelector('.pair').classList.toggle('soloPair',alone);
+    if(alone){who=learner=caller=featured='A';}
+  }
   const display=id=>id==='user'?'Вы':agent(id).name;
   const day=n=>1+Math.floor(n/120);
   const optName=i=>types[i][1]+' '+types[i][0];
@@ -52,6 +86,7 @@
   }
   function go(dest){
     if(spanJob)return;
+    if(solo()&&['town','span','lab'].includes(dest)){notify('Эти разделы откроются после появления второго жителя');return;}
     if(tab==='span'&&dest!=='span')chronicle.stop();
     closeSheet();tab=dest;
     all('[data-view]').forEach(v=>v.hidden=v.dataset.view!==tab);
@@ -85,7 +120,7 @@
   const chronicle=window.makeChronicle({el,text,buttons,select,metrics,display,go,clock,notify,icon,day});
   const thoughts=window.makeMindView({el,text,all,buttons,select,metrics,agent,display,who:()=>who,notify,go,clock});
   buttons('profile',id=>{who=id;thoughts.open();go('mind')});
-  window.openGenesisDialogue=id=>{if(!validActor(id))return;who=id;thoughts.open('ask');go('mind')};
+  window.openGenesisDialogue=id=>{if(!validActor(id)||solo()&&id==='B')return;who=id;thoughts.open('ask');go('mind')};
   $('openChat').onclick=()=>window.openGenesisDialogue($('openChat').dataset.actor);
   let featured='A';
   $('openVoice').onclick=()=>{who=featured;thoughts.open();go('mind')};
@@ -212,19 +247,20 @@
   function home(){
     thoughts.dialogue.home();town.home();chronicle.home();observer.home();
     const pop=s.life.population;
-    text('residentCount',2+pop.members.length);
+    renderOrigin();
+    text('residentCount',founders().length+pop.members.length);
     text('toolCount',s.craftTools.length+(s.life.technology?.tools.length||0));
     text('buildingCount',pop.civic.buildings.length+(pop.territories?.outposts.length||0));
-    const live=GenesisLifeBoard.snapshot(s,GenesisPopulation.birthStatus(s,pop),projectPeople.map(id=>({id,task:lifeTask(s,id)||townJobText(s,id)||planLabel(agent(id).planning.active)})));
+    const live=GenesisLifeBoard.snapshot(s,GenesisPopulation.birthStatus(s,pop),founders().map(id=>({id,task:lifeTask(s,id)||townJobText(s,id)||planLabel(agent(id).planning.active)})));
     text('lifeClock','День '+day(s.tick)+' · '+s.tick+' тактов');
-    text('lifeBirth',live.birth);
+    text('lifeBirth',solo()?'Один основатель · рождение потомков пока недоступно':live.birth);
     text('lifeStock',live.stock);
     text('lifeWork',live.work);
     text('lifeTasks',live.tasks);
     renderPlans(pop);
     const tech=s.life.technology,food=s.life.foodSystem,eco=globalThis.GenesisEcology?.status(s),hist=globalThis.GenesisHistory?.summary(s,pop);
     const learningLabels={food:'пища',technology:'изделия',materials:'материалы',workshop:'мастерская',exchange:'обмен',economy:'общий запас',territories:'исследование',logistics:'перевозки',culture:'язык',invention:'эксперименты',apprentice:'обучение',regional:'местность',chains:'производство'};
-    const roles=['A','B',...pop.members.map(c=>c.id)].map(id=>{const rows=Object.entries(pop.evolution?.people[id]?.all||{}),best=rows.filter(([,r])=>r.wins>0).sort((a,b)=>b[1].wins-a[1].wins)[0],wins=rows.reduce((n,[,r])=>n+r.wins,0),misses=rows.reduce((n,[,r])=>n+r.misses,0);return id+' · '+vocationLabel(GenesisVocations.profile(pop,id)?.role)+(rows.length?' · личный опыт '+wins+' / без результата '+misses+(best?' · чаще успешно: '+(learningLabels[best[0]]||best[0]):''):'')});
+    const roles=[...founders(),...pop.members.map(c=>c.id)].map(id=>{const rows=Object.entries(pop.evolution?.people[id]?.all||{}),best=rows.filter(([,r])=>r.wins>0).sort((a,b)=>b[1].wins-a[1].wins)[0],wins=rows.reduce((n,[,r])=>n+r.wins,0),misses=rows.reduce((n,[,r])=>n+r.misses,0);return id+' · '+vocationLabel(GenesisVocations.profile(pop,id)?.role)+(rows.length?' · личный опыт '+wins+' / без результата '+misses+(best?' · чаще успешно: '+(learningLabels[best[0]]||best[0]):''):'')});
     text('vocationsReport',roles.join('\n')+'\nИзобретения: '+(tech?.tools.map(t=>GenesisTechnology.labels[t.kind]+' ('+t.uses+' исп.)').join(', ')||'пока нет')+'\nДеревья: '+(food?.trees.length||0)+' · созревшие: '+(food?.trees.filter(t=>t.ripe).length||0)+' · готовится: '+(food?.pots.length||0)+'\nСобрано яблок в роще '+(food?.stats.sourceFruit||0)+' · воды в роднике '+(food?.stats.sourceWater||0)+' · урожай '+(food?.stats.harvest||0)+' · приготовлено '+(food?.stats.cook||0)+(s.life.healthcheck?.last?'\nДиагностика: '+s.life.healthcheck.audits+' проверок · задач '+s.life.healthcheck.last.jobs+' · проблем '+s.life.healthcheck.last.issues+' · восстановлено '+s.life.healthcheck.recovered+' · сохранение '+Math.round((s.life.healthcheck.last.serializedBytes||0)/1024)+' КБ':s.life.healthcheck?'\nДиагностика: ожидает первой проверки':'')+(pop.evolution?'\nСаморазвитие: подтверждённых результатов '+pop.evolution.stats.success+' · без результата '+pop.evolution.stats.failed+' · индивидуальных профилей '+Object.keys(pop.evolution.people).length:'')+(pop.regional?'\nРегиональные знания: наблюдений '+pop.regional.stats.observations+' · поездок '+pop.regional.stats.journeys+' · очных обменов '+pop.regional.stats.exchanges+' · новых маршрутов к запасам '+pop.regional.stats.strategies:'')+(pop.lifeplans?'\nДолгие цели: завершено '+pop.lifeplans.stats.completed+' · этапов '+pop.lifeplans.stats.stages+' · пересмотр '+pop.lifeplans.stats.retries+' · отказ '+pop.lifeplans.stats.abandoned:'')+(s.life.chains?'\nЦепочки: хлеб '+s.life.chains.baked+' · вода '+s.life.chains.drawn+' · верстаки '+s.life.chains.fixtures.length+' · полезных применений '+s.life.chains.used:'')+(pop.governance?'\nСовет: решений '+pop.governance.agreements+' · отклонено '+pop.governance.rejections+' · отсрочек добычи '+pop.governance.deferred+' · защитный остаток воды '+pop.governance.rules.water.floor+' / еды '+pop.governance.rules.food.floor:'')+(s.life.logistics?'\nЛогистика: доставок '+s.life.logistics.delivered+' · коорд. путь '+Math.round(s.life.logistics.distance)+' · на складах '+Object.values(s.life.logistics.stores).reduce((n,rows)=>n+rows.length,0):'')+(pop.territories?'\nУчастки '+pop.territories.surveys.length+'/24 · аванпосты '+pop.territories.outposts.length+' · отдых на месте '+pop.territories.stats.rests+' · путь '+Math.round(pop.territories.stats.distance):'')+(hist?'\nИстория с такта '+hist.since+' · поколений '+hist.generations+' · архив жителей '+hist.archived+' · мастеров '+hist.masters:'')+'\nЛичный резерв '+(pop.exchange?.tokens.length||0)+' · обменов '+(pop.exchange?.trades||0)+' · потреблено '+(pop.exchange?.consumed||0)+' · облегчение от обмена '+Math.round(pop.exchange?.tradeRelief||0)+'\nУроки мастеров '+(pop.apprentice?.lessons||0)+' · от родителей '+(pop.apprentice?.family||0)+' · между поколениями '+(pop.apprentice?.generations||0)+(eco?'\nСезон '+eco.label+' · '+eco.temperature+'°C · родник '+eco.sources.spring.stock+'/3 · роща '+eco.sources.grove.stock+'/3 · рост '+eco.trees.map(t=>t.progress+'%').join(', '):'')+'\nЭволюция мастерских: калибровано '+(s.life.workshopEvolution?.counts.wood||0)+' · панелей '+(s.life.workshopEvolution?.counts.panel||0)+' · ошибки '+(s.life.workshopEvolution?.failed||0)+'\nМатериалы: зерно '+(s.life.materials?.harvested||0)+' · мука '+(s.life.materials?.counts.mill||0)+' · детали '+(s.life.materials?.counts.shape||0)+' · обожжено '+(s.life.materials?.counts.fire||0)+'\nДоставка — перенос существующего предмета; нажмите на изделие или предмет, чтобы увидеть материалы и происхождение.');
     text('lifeLatest',live.events[0]?.label||'Пока нет событий');
     const workshop=workshopStatus(s);text('workshopHeadline',' · '+workshop.headline);text('workshopDiagnostic',workshop.detail);
@@ -233,11 +269,11 @@
       list.dataset.key=key;list.replaceChildren();
       for(const e of live.events)list.append(el('p','Такт '+e.tick+' · '+e.label));
     }
-    featured=(s.peer.intent.now?.started??-1)>(s.intent.now?.started??-1)?'B':'A';
+    featured=!solo()&&(s.peer.intent.now?.started??-1)>(s.intent.now?.started??-1)?'B':'A';
     const a=agent(featured);
     text('voicePreview',lifeTask(s,featured)?display(featured)+' · '+lifeTask(s,featured):a.intent.now?.follow?'План '+display(featured)+' · '+intentLabel(a.intent.now.follow).replaceAll(': ',' · '):'Мысли '+display(featured)+' · '+intentHeading(s,featured));
     text('day','День '+day(s.tick));text('time','Такт '+(s.tick%120+1)+' из 120');
-    for(const id of projectPeople){
+    for(const id of founders()){
       const a=agent(id);text('name'+id,a.name===id?'Существо':a.name);
       const j=s.speech.journey;
       const urgent=[['thirst','Ищет воду'],['hunger','Ищет еду'],['fatigue','Ищет отдых']].find(([k])=>a[k]>=68);
@@ -246,7 +282,7 @@
       meters[id].forEach(f=>f(a));
     }
     const e=s.speech.records[0];
-    text('nowWho',e?exchange(e):'Язык существ');text('nowWhat',e?story(e):'A и B присматриваются друг к другу');
+    text('nowWho',e?exchange(e):'Язык существ');text('nowWhat',e?story(e):(solo()?'A исследует мир самостоятельно':'A и B присматриваются друг к другу'));
     text('recentEvent',s.log[0]||'Коснитесь предмета, чтобы узнать его свойства');
     const active=s.aid.active,recent=s.aid.history[0];
     if(active){
@@ -257,31 +293,31 @@
     $('tripHome').hidden=!s.speech.journey;text('tripHome',trip());
     $('mapNote').hidden=!paused&&s.objects.length>0;text('mapNote',paused?'На паузе':'Добавьте предметы на карту');
   }
+  let pendingGift=null;
+  function placeGift(i,p){const label=types[i][0];if(!placeObject(s,i,p.x,p.y)){notify('На поляне нет свободного места для подарка');return false}lifeObjectKeys(s);GenesisFood.ensureIds(s);GenesisProvenance.gift(s,s.objects.at(-1));note('На поляне появился подарок · '+label);draw();notify('Добавлено · '+label);return true;}
+  window.placeGenesisGift=(x,y)=>{if(pendingGift===null)return false;const i=pendingGift;pendingGift=null;placeGift(i,{x,y});return true};
   function inventory(kind){
     if(kind==='remove')return;
     select('kind',kind);
     const box=$('controls');
     $('removal').hidden=true;box.replaceChildren();
-    text('pickerHint','Подарки и обычные предметы: '+s.objects.filter(o=>o.workshopRaw!==true&&!o.supplyReserve).length+'/40. Всего '+s.objects.length+'/52, резерв еды и зерна '+s.objects.filter(o=>o.supplyReserve).length+'/6. Предмет появится в свободном месте.');
+    text('pickerHint','Подарки и обычные предметы: '+s.objects.filter(o=>o.workshopRaw!==true&&!o.supplyReserve).length+'/40. Всего '+s.objects.length+'/52, резерв еды и зерна '+s.objects.filter(o=>o.supplyReserve).length+'/6. '+(solo()?'Выберите предмет, затем точку на карте.':'Предмет появится в свободном месте.'));
     types.forEach(([label,symbol,group],i)=>{
       if(kind==='life'&&group==='explore'||kind==='explore'&&group!=='explore')return;
       const b=el('button');b.append(el('span',symbol),label);
       b.onclick=()=>{
-        const p=availablePosition(s);
-        if(!placeObject(s,i,p.x,p.y)){notify('На поляне нет свободного места для подарка');return}
-        lifeObjectKeys(s);GenesisFood.ensureIds(s);GenesisProvenance.gift(s,s.objects.at(-1));
-        note('На поляне появился подарок · '+label);
-        closeSheet();draw();notify('Добавлено · '+label);
+        if(solo()){pendingGift=i;closeSheet();notify('Коснитесь точки на поляне · '+label);return}
+        closeSheet();placeGift(i,availablePosition(s));
       };
       box.append(b);
     });
   }
   buttons('kind',k=>{kind=k;inventory(kind)});
-  $('addObject').onclick=()=>{kind='all';inventory(kind);sheet('object','Дать предмет')};
+  $('addObject').onclick=()=>{pendingGift=null;kind='all';inventory(kind);sheet('object','Дать предмет')};
   // Snapshot all nearby entries in one sheet. Native alerts block the clock in WebView.
   window.inspectColony=(selected=null)=>{
     const p=s.life.population,box=$('inspectSheet');
-    const things=[s,s.peer,...p.members,...s.craftTools,...(s.life.technology?.tools||[]),...p.civic.buildings,...(p.territories?.outposts||[]),...(s.life.chains?.fixtures||[])];
+    const things=[s,...(!solo()?[s.peer]:[]),...p.members,...s.craftTools,...(s.life.technology?.tools||[]),...p.civic.buildings,...(p.territories?.outposts||[]),...(s.life.chains?.fixtures||[])];
     const rows=selected||things, pct=n=>Math.round(n*100)+'%';
     const actions={food:'ищет еду',water:'ищет воду',rest:'отдыхает',explore:'исследует',gather:'собирает припасы'};
     box.replaceChildren(el('p','День '+day(s.tick)+' · такт '+s.tick+' · на момент открытия','muted'));
@@ -345,7 +381,7 @@
     if(o.role){who=o.role;thoughts.open();go('mind');return}
     const p=properties[o.i],box=$('inspectSheet');
     const facts=el('p',p.material+' · '+p.rarity+'\nТемпература '+p.temperature+' °C · масса '+p.mass+' · твёрдость '+p.hardness,'report');
-    const words=el('p',projectPeople.map(id=>display(id)+' — '+(chooseWord(agent(id),o.i)?.word||'нет названия')).join('\n'),'report');
+    const words=el('p',founders().map(id=>display(id)+' — '+(chooseWord(agent(id),o.i)?.word||'нет названия')).join('\n'),'report');
     const proof=s.life.workshopEvolution?.products[o.uid];box.replaceChildren(facts,words,el('p',[...GenesisProvenance.lines(s,o),...(proof?['Качество '+Math.round(proof.quality*100)+'% · мастер '+proof.actor+' · оборудование '+proof.equipmentIds.join(', ')+(proof.upstream?' · предшествующая деталь UID '+proof.upstream:'')]:[])].join('\n'),'report'));sheet('inspect',GenesisFood.label(o)||optName(o.i));
   };
   function lessonHelp(){
@@ -366,7 +402,7 @@
   $('phrase').oninput=lessonHelp;
   $('cancelTrip').onclick=()=>{if(endJourney(s,'cancel')){draw();notify('Просьба отменена');lessonHelp()}};
   function talk(){
-    aidPanel();
+    if(!solo())aidPanel();
     const st=s.speech.stats,shared=sharedWords(s);
     metrics('talkCounts',[[shared.length,'Общие слова'],[st.matches,'Узнавания'],[st.arrivals,'Маршруты']]);
     select('learner',learner);select('mode',mode);
@@ -382,12 +418,12 @@
     $('phrase').maxLength=show?16:33;$('speak').disabled=show?!ids.length:!!s.speech.journey;
     $('tripTalk').hidden=!s.speech.journey;$('tripTalk').firstElementChild.textContent=trip();
     const filter=$('lexFilter').value;
-    const key=JSON.stringify([filter,learner,mode,sceneKey,s.lexicon.items,s.peer.lexicon.items]);
+    const key=JSON.stringify([solo(),filter,learner,mode,sceneKey,s.lexicon.items,s.peer.lexicon.items]);
     if(key!==vocabKey){
       vocabKey=key;
       const entries=new Map(),hints=$('suggestions'),list=$('lexList');
       list.replaceChildren();hints.replaceChildren();
-      for(const id of projectPeople)for(const e of agent(id).lexicon.items){
+      for(const id of founders())for(const e of agent(id).lexicon.items){
         const k=e.word+'|'+e.i;
         if(!entries.has(k))entries.set(k,{word:e.word,i:e.i,ids:[],hits:0,when:e.first});
         const x=entries.get(k);x.hits+=e.hits;
@@ -405,7 +441,7 @@
         b.disabled=true;
         list.append(b);
       }
-      if(!list.childElementCount)list.append(el('p',entries.size?'Таких слов пока нет.':'Оба существа ещё учатся. Назовите первый предмет или дождитесь их встречи.','muted'));
+      if(!list.childElementCount)list.append(el('p',entries.size?'Таких слов пока нет.':(solo()?'A ещё учится. Назовите первый предмет или дайте ему время.':'Оба существа ещё учатся. Назовите первый предмет или дождитесь их встречи.'),'muted'));
     }
     const ek=JSON.stringify(s.speech.records);
     if(eventsKey!==ek){
@@ -444,7 +480,7 @@
     const a=agent(who);
     all('[data-as]').forEach(n=>n.hidden=n.dataset.as!==who);
     text('profileTitle',a.name===who?'Существо '+who:a.name);text('profileIcon',who);$('profileIcon').className='avatar '+who.toLowerCase();
-    text('mindState','Предпочтение · '+inclinations[a.inclination]+'\nДоверие к '+otherPerson(who)+' · '+Math.round(a.trust));
+    text('mindState','Предпочтение · '+inclinations[a.inclination]+(solo()?'':'\nДоверие к '+otherPerson(who)+' · '+Math.round(a.trust)));
     metrics('mindMetrics',[[a.completedGoals,'Цели'],[a.lexicon.items.length,'Значения'],[a.science.confirmed+a.science.refuted,'Проверки']]);
     text('mindPlan',s.aid.active?actionLabel(s.aid.active,who):planLabel(a.planning.active)+(s.speech.journey?.to===who?'\n'+trip():''));
     text('skills',Object.keys(a.skills).join(' · ')||'Пока нет открытых навыков');
@@ -539,12 +575,13 @@
     if(!quiet)notify(msg);
   };
   function render(){
+    syncFounders();
     $('warning').hidden=!saveProblem;text('warning',saveProblem);
     ({home,lab:observer.render,town:town.render,span:chronicle.render,talk,mind,history:journal,data})[tab]();
   }
   window.onWorldFrame=render;
   window.onWorldChanged=()=>{
-    town.reset();thoughts.reset();chronicle.reset();observer.reset();
+    pendingGift=null;town.reset();thoughts.reset();chronicle.reset();observer.reset();if(solo()&&['town','span','lab'].includes(tab)){tab='home';all('[data-view]').forEach(v=>v.hidden=v.dataset.view!==tab);}
     closeSheet();vocabKey=sceneKey=eventsKey='';$('chart').dataset.key='';
     $('phrase').value='';$('lexFilter').value='all';mode='ask';learner=who=caller='A';lastAidError=previousAidKey='';
     clock();lessonHelp();render();

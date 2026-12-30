@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="ru" data-start="garden" data-mode="observe">
+<html lang="ru" data-start="origin" data-mode="observe">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 31.0</title>
+<title>EGO Genesis 32.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
@@ -32,6 +32,7 @@
 <script src="ui/regionalculture.js"></script>
 <script src="ui/healthcheck.js"></script>
 <script src="ui/evolution.js"></script>
+<script src="ui/origin.js"></script>
 <script src="ui/population.js"></script>
 <script src="ui/lifeboard.js"></script>
 <script defer src="ui/settlement.js"></script>
@@ -44,7 +45,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">31.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">32.0</small></div>
   <button class="status subtle" id="openData" aria-label="Модель и сохранения"><i class="dot"></i><span id="modelFlag">Локально</span><i data-icon="tune"></i></button>
 </div></header>
 <main>
@@ -454,7 +455,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 31.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 32.0 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -479,7 +480,7 @@
     </form>
     <div id="resetSheet" hidden>
       <p>Начать заново? Нынешний мир займёт место предыдущей локальной копии. Для отдельного файла сначала нажмите «Экспорт мира».</p>
-      <div class="row"><button data-new="empty">Пустая карта</button><button class="primary" data-new="garden">С предметами</button></div>
+      <button class="primary full" data-new="origin">Начало жизни · один житель</button><p class="muted">Первый NPC появляется после личного опыта; старый мир сохраняется в предыдущей копии. Это локальная симуляция.</p><div class="row"><button data-new="empty">Пустая карта</button><button data-new="garden">С предметами · два жителя</button></div>
     </div>
     <div id="inspectSheet" hidden></div>
     <div id="infoSheet" hidden>
@@ -503,7 +504,7 @@
 </div>
 <div id="snack" role="status" hidden></div>
 <script>
-const types=[['Яблоко','🍎','food'],['Вода','💧','water'],['Кровать','🛏️','rest'],['Камень','🪨','explore'],['Зеркало','🪞','explore'],['Книга','📕','explore'],['Цветок','🌷','explore'],['Мяч','⚽','explore'],['Дерево','🌳','explore'],['Кристалл','💎','explore'],['Перо','🪶','explore'],['Ракушка','🐚','explore'],['Фонарь','🏮','explore'],['Кубик','🧊','explore'],['Колокол','🔔','explore'],['Гриб','🍄','explore'],['Ключ','🔑','explore'],['Часы','⌚','explore'],['Песок','🏖️','explore'],['Магнит','🧲','explore'],['Груша','🍐','food'],['Хлеб','🍞','food'],['Кокос','🥥','food'],['Чай','🍵','water'],['Подушка','🛋️','rest'],['Деревянный куб','🟫','explore'],['Металлический шар','⚙️','explore'],['Глина','🟤','explore'],['Стекло','🔍','explore'],['Губка','🧽','explore'],['Верёвка','🪢','explore'],['Бумага','📄','explore'],['Снег','❄️','explore'],['Тёплый камень','🪨','explore'],['Барабан','🥁','explore'],['Свисток','🎵','explore'],['Лист','🍃','explore'],['Янтарь','🟠','explore'],['Серебро','⚪','explore'],['Компас','🧭','explore']];const materialRows=[['органика',20,1,2],['вода',15,1,0],['ткань',20,8,1],['камень',18,5,8],['стекло',20,2,7],['бумага',20,1,2],['органика',20,1,1],['резина',20,1,3],['дерево',20,20,5],['кристалл',18,2,9],['органика',20,.1,1],['минерал',20,.2,6],['металл',25,2,6],['лёд',-5,1,3],['металл',20,2,7],['органика',20,.2,1],['металл',20,.1,7],['металл',20,.2,6],['песок',20,2,2],['металл',20,1,7],['органика',20,.2,2],['органика',20,.3,2],['органика',20,1,6],['вода',40,.3,0],['ткань',20,1,1],['дерево',20,1,5],['металл',20,3,8],['глина',20,1,2],['стекло',20,1,7],['пена',20,.1,1],['волокно',20,.3,2],['бумага',20,.1,1],['снег',-3,.5,1],['камень',40,2,8],['дерево',20,3,5],['металл',20,.1,6],['органика',20,.1,1],['смола',20,.2,3],['металл',20,1,6],['металл',20,.3,6]];if(globalThis.GenesisMaterials)for(const t of GenesisMaterials.types){types.push([t.label,t.icon,t.group]);materialRows.push([t.material,t.temperature,t.mass,t.hardness]);}if(globalThis.GenesisWorkshopEvolution)for(const t of GenesisWorkshopEvolution.types){types.push([t.label,t.icon,t.group]);materialRows.push([t.material,t.temperature,t.mass,t.hardness]);}if(globalThis.GenesisChains)for(const t of GenesisChains.types){types.push([t.label,t.icon,t.group]);materialRows.push([t.material,t.temperature,t.mass,t.hardness]);}const properties=materialRows.map(([material,temperature,mass,hardness],i)=>({material,temperature,mass,hardness,rarity:[9,37,38,39].includes(i)?'редкий':'обычный'}));function objectReward(i){const p=properties[i];return p.temperature<0?-12:i===7?15:p.temperature>=35?10:5}
+const types=[['Яблоко','🍎','food'],['Вода','💧','water'],['Кровать','🛏️','rest'],['Камень','🪨','explore'],['Зеркало','🪞','explore'],['Книга','📕','explore'],['Цветок','🌷','explore'],['Мяч','⚽','explore'],['Дерево','🌳','explore'],['Кристалл','💎','explore'],['Перо','🪶','explore'],['Ракушка','🐚','explore'],['Фонарь','🏮','explore'],['Кубик','🧊','explore'],['Колокол','🔔','explore'],['Гриб','🍄','explore'],['Ключ','🔑','explore'],['Часы','⌚','explore'],['Песок','🏖️','explore'],['Магнит','🧲','explore'],['Груша','🍐','food'],['Хлеб','🍞','food'],['Кокос','🥥','food'],['Чай','🍵','water'],['Подушка','🛋️','rest'],['Деревянный куб','🟫','explore'],['Металлический шар','⚙️','explore'],['Глина','🟤','explore'],['Стекло','🔍','explore'],['Губка','🧽','explore'],['Верёвка','🪢','explore'],['Бумага','📄','explore'],['Снег','❄️','explore'],['Тёплый камень','🪨','explore'],['Барабан','🥁','explore'],['Свисток','🎵','explore'],['Лист','🍃','explore'],['Янтарь','🟠','explore'],['Серебро','⚪','explore'],['Компас','🧭','explore']];const materialRows=[['органика',20,1,2],['вода',15,1,0],['ткань',20,8,1],['камень',18,5,8],['стекло',20,2,7],['бумага',20,1,2],['органика',20,1,1],['резина',20,1,3],['дерево',20,20,5],['кристалл',18,2,9],['органика',20,.1,1],['минерал',20,.2,6],['металл',25,2,6],['лёд',-5,1,3],['металл',20,2,7],['органика',20,.2,1],['металл',20,.1,7],['металл',20,.2,6],['песок',20,2,2],['металл',20,1,7],['органика',20,.2,2],['органика',20,.3,2],['органика',20,1,6],['вода',40,.3,0],['ткань',20,1,1],['дерево',20,1,5],['металл',20,3,8],['глина',20,1,2],['стекло',20,1,7],['пена',20,.1,1],['волокно',20,.3,2],['бумага',20,.1,1],['снег',-3,.5,1],['камень',40,2,8],['дерево',20,3,5],['металл',20,.1,6],['органика',20,.1,1],['смола',20,.2,3],['металл',20,1,6],['металл',20,.3,6]];if(globalThis.GenesisMaterials)for(const t of GenesisMaterials.types){types.push([t.label,t.icon,t.group]);materialRows.push([t.material,t.temperature,t.mass,t.hardness]);}if(globalThis.GenesisWorkshopEvolution)for(const t of GenesisWorkshopEvolution.types){types.push([t.label,t.icon,t.group]);materialRows.push([t.material,t.temperature,t.mass,t.hardness]);}if(globalThis.GenesisChains)for(const t of GenesisChains.types){types.push([t.label,t.icon,t.group]);materialRows.push([t.material,t.temperature,t.mass,t.hardness]);}if(globalThis.GenesisOrigin){types.push(["Стул","🪑","rest"],["Ложка","🥄","explore"],["Сковорода","🍳","explore"]);materialRows.push(["дерево",20,4,5],["металл",20,.1,7],["металл",20,1.3,7]);}const properties=materialRows.map(([material,temperature,mass,hardness],i)=>({material,temperature,mass,hardness,rarity:[9,37,38,39].includes(i)?'редкий':'обычный'}));function objectReward(i){const p=properties[i];return p.temperature<0?-12:i===7?15:p.temperature>=35?10:5}
 const $=id=>document.getElementById(id), fresh=()=>({x:180,y:140,hunger:20,thirst:20,fatigue:10,curiosity:60,objects:[],experience:{},log:[],tick:0});let s;function traits(){return {curiosity:0.7+worldRandom()*.6,caution:0.7+worldRandom()*.6}}function migrate(){s.traits=s.traits||traits();s.values=s.values||{};s.discoveries=s.discoveries||{};s.cooldowns=s.cooldowns||{};s.skills=s.skills||{};s.goal=s.goal||null;s.completedGoals=s.completedGoals||0}function second(){return {x:70,y:70,hunger:25,thirst:20,fatigue:15,curiosity:55,experience:{},values:{},discoveries:{},cooldowns:{},skills:{},goal:null,completedGoals:0,traits:traits(),trust:0,socialAt:0}}const emotionKeys=['fear','pleasure','frustration','attachment','loneliness'];function clampEmotion(v){return Math.max(0,Math.min(100,v))}const temperamentKeys=['sensitivity','sociability','risk','resilience'];function initTemperament(a){const old=a.temperament||{};a.temperament=Object.fromEntries(temperamentKeys.map(k=>[k,Number.isFinite(old[k])?Math.max(.5,Math.min(1.5,old[k])):.7+worldRandom()*.6]))}function adapt(a,k,d){a.temperament[k]=Math.max(.5,Math.min(1.5,a.temperament[k]+d))}function initLearning(a){const old=a.learning||{};a.learning={};for(let i=0;i<types.length;i++){const v=old[i];if(v&&Number.isFinite(v.value)&&Number.isSafeInteger(v.count)&&v.count>0)a.learning[i]={value:Math.max(-100,Math.min(100,v.value)),count:Math.min(1000000,v.count)}}}function learn(a,i,reward){const v=a.learning[i]||{value:0,count:0};v.value+=.25*(Math.max(-100,Math.min(100,reward))-v.value);v.count=Math.min(1000000,v.count+1);a.learning[i]=v}function learnedBonus(a,i){const v=a.learning[i];return v?Math.max(-25,Math.min(25,v.value*.35)):0}function initRelationship(a){const old=a.relationship||{};a.relationship={helped:Number.isSafeInteger(old.helped)&&old.helped>=0?old.helped:0,received:Number.isSafeInteger(old.received)&&old.received>=0?old.received:0,conflicts:Number.isSafeInteger(old.conflicts)&&old.conflicts>=0?old.conflicts:0,lastHelp:Number.isSafeInteger(old.lastHelp)?old.lastHelp:-100,history:Array.isArray(old.history)?old.history.filter(e=>e&&Number.isSafeInteger(e.tick)&&['help','received','conflict','contact'].includes(e.kind)).slice(0,30).map(e=>({tick:e.tick,kind:e.kind})):[]}}function relationshipEvent(a,tick,kind){a.relationship.history.unshift({tick,kind});a.relationship.history=a.relationship.history.slice(0,30);recordPermanentEvent(a,tick,'social',socialMemoryLabel(kind));recordWorldview(a,kind,tick);if(kind==='contact'||kind==='help')recordMilestone(a,kind+':'+tick,tick)}
 // Mutual aid is resolved by a transfer of one particular object at a meeting.
 // In memory we hold the real object, not a lookup by category. A save uses its exact coordinates.
@@ -3231,11 +3232,11 @@ function lifeEndDay(w){
   const old=w.chronicle;
   try{spanFinish(w,r)}catch(_){w.chronicle=old;note('Не удалось записать этот день в хронику')}
 }
-function step(force=false){if(paused&&!force)return;const world=s;lifeStartDay(world);world.tick++;
+function step(force=false){if(paused&&!force)return;const world=s;if(originSolo(world)){originStep(world);draw(true);return;}lifeStartDay(world);world.tick++;
   for(const a of [world,world.peer]){
     if(a.intent?.next&&world.tick-a.intent.next.issued>intentLimits.validFor)settleIntention(a,'expired');
   }
-  refillHabitat(world);normBeforeStep(world);aidBeforeStep(world);townBefore(world);lifeBefore(world);agentStep(world.peer,world);const firstTarget=target;const p=world.peer;p.objects=world.objects;p.log=world.log;p.tick=world.tick;s=p;target=peerTarget;try{agentStep(world,world);peerTarget=target;world.log=p.log}finally{delete p.objects;delete p.log;delete p.tick;s=world;target=firstTarget}for(const a of [world,p]){const near=Math.hypot(world.x-p.x,world.y-p.y)<65;affect(a,'loneliness',near?-.6:.25);if(!near)affect(a,'attachment',-.015)}if(world.tick-world.socialAt>=20&&Math.hypot(world.x-p.x,world.y-p.y)<35){world.socialAt=world.tick;const scarce=world.objects.filter(o=>types[o.i][2]==='food').length<2&&world.hunger>65&&p.hunger>65;const delta=scarce?-5:3;for(const a of [world,p]){relationshipEvent(a,world.tick,scarce?'conflict':'contact');if(scarce)a.relationship.conflicts++}for(const a of [world,p]){affect(a,'attachment',scarce?-3:4);adapt(a,'sociability',scarce?-.008:.004);affect(a,scarce?'frustration':'pleasure',5)}world.trust=Math.max(-100,Math.min(100,world.trust+delta));p.trust=Math.max(-100,Math.min(100,p.trust+delta));note(scarce?'A и B: напряжение из-за нехватки еды':'A и B: спокойный социальный контакт')}townAfter(world);lifeAfter(world);aidAfterStep(world);offerHelp(world,world,p,'A','B');offerHelp(world,p,world,'B','A');communicate(world,p);scienceCommunicate(world,p);projectTick(world);normAfterStep(world);speechTick(world);questionTick(world);recordDay(world);lifeEndDay(world);requestAI();draw(true)}
+  refillHabitat(world);normBeforeStep(world);aidBeforeStep(world);townBefore(world);lifeBefore(world);agentStep(world.peer,world);const firstTarget=target;const p=world.peer;p.objects=world.objects;p.log=world.log;p.tick=world.tick;s=p;target=peerTarget;try{agentStep(world,world);peerTarget=target;world.log=p.log}finally{delete p.objects;delete p.log;delete p.tick;s=world;target=firstTarget}for(const a of [world,p]){const near=Math.hypot(world.x-p.x,world.y-p.y)<65;affect(a,'loneliness',near?-.6:.25);if(!near)affect(a,'attachment',-.015)}if(world.tick-world.socialAt>=20&&Math.hypot(world.x-p.x,world.y-p.y)<35){world.socialAt=world.tick;const scarce=world.objects.filter(o=>types[o.i][2]==='food').length<2&&world.hunger>65&&p.hunger>65;const delta=scarce?-5:3;for(const a of [world,p]){relationshipEvent(a,world.tick,scarce?'conflict':'contact');if(scarce)a.relationship.conflicts++}for(const a of [world,p]){affect(a,'attachment',scarce?-3:4);adapt(a,'sociability',scarce?-.008:.004);affect(a,scarce?'frustration':'pleasure',5)}world.trust=Math.max(-100,Math.min(100,world.trust+delta));p.trust=Math.max(-100,Math.min(100,p.trust+delta));note(scarce?'A и B: напряжение из-за нехватки еды':'A и B: спокойный социальный контакт')}townAfter(world);lifeAfter(world);aidAfterStep(world);offerHelp(world,world,p,'A','B');offerHelp(world,p,world,'B','A');communicate(world,p);scienceCommunicate(world,p);projectTick(world);normAfterStep(world);speechTick(world);questionTick(world);recordDay(world);lifeEndDay(world);if(world.life?.origin)GenesisOrigin.after(world);requestAI();draw(true)}
 function validAgent(a){const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);return obj(a)&&['x','y','hunger','thirst','fatigue','curiosity','trust','completedGoals'].every(k=>Number.isFinite(a[k]))&&a.x>=0&&a.x<=360&&a.y>=0&&a.y<=280&&['hunger','thirst','fatigue','curiosity'].every(k=>a[k]>=0&&a[k]<=100)&&['experience','values','discoveries','cooldowns','skills','heard','traits'].every(k=>obj(a[k]))&&Number.isFinite(a.traits.curiosity)&&Number.isFinite(a.traits.caution)&&Array.isArray(a.episodes)&&a.episodes.length<=60&&a.episodes.every(e=>obj(e)&&typeof e.text==='string'&&typeof e.kind==='string'&&Number.isFinite(e.tick))&&(!a.goal||(obj(a.goal)&&typeof a.goal.name==='string'&&Number.isInteger(a.goal.a)&&Number.isInteger(a.goal.b)))&&(!a.ai||(obj(a.ai)&&['FOOD','WATER','REST','EXPLORE'].includes(a.ai.choice)&&Number.isFinite(a.ai.until)))}
 // The UI creates a populated habitat only on first launch or explicit reset.
 // Upgrading keeps the map and its object positions intact.
@@ -3725,7 +3726,7 @@ function spanLeave(source,now=Date.now()){
   spanLocks.add(source);
   if(spanLocks.size>1)return;
   if(spanJob)spanCancel();
-  if(spanEnabled&&!paused&&!protectedStorage&&spanLeft===null)spanLeft=now;
+  if(spanEnabled&&!originSolo(s)&&!paused&&!protectedStorage&&spanLeft===null)spanLeft=now;
   persistWorld();
 }
 function spanReturn(source,now=Date.now()){
@@ -3742,7 +3743,7 @@ function spanReturn(source,now=Date.now()){
   return days;
 }
 function spanBegin(days,mode='manual',capped=false){
-  if(spanJob||branchRun||protectedStorage||spanLocks.size||window.isConversing?.()||s.peer?.objects||
+  if(originSolo(s)||spanJob||branchRun||protectedStorage||spanLocks.size||window.isConversing?.()||s.peer?.objects||
      !Number.isInteger(days)||days<1||days>spanMax||!['manual','away'].includes(mode)||
      (mode==='away'&&(!spanEnabled||paused))||s.tick>Number.MAX_SAFE_INTEGER-11000)return false;
   const before=JSON.stringify(s),copy=JSON.parse(before);
@@ -4407,6 +4408,7 @@ function initLife(w){
   if(globalThis.GenesisLogistics){v.logistics=GenesisLogistics.restore(old.logistics,w.tick,w.objects,materialActors(w),logisticsStations(w));v.logistics.accounts=Object.fromEntries(materialActors(w).map(id=>[id,{delivered:planNumber(old.logistics?.accounts?.[id]?.delivered)}]));}
   if(globalThis.GenesisChains){v.chains=GenesisChains.restore(old.chains,w.tick,w.objects,materialActors(w));v.chainRoutes=chainRoutesRestore(w,old.chainRoutes);}
   if(globalThis.GenesisHealthcheck)v.healthcheck=GenesisHealthcheck.restore(old.healthcheck,w.tick);
+  if(globalThis.GenesisOrigin&&old.origin){const origin=GenesisOrigin.restore(old.origin,w.tick);if(origin)v.origin=origin;}
   return v;
 }
 function lifePredict(w,id,act,i,j){
@@ -4846,6 +4848,7 @@ function workshopStatus(w){
 }
 function lifeTask(w,id){
   const v=w.life;if(!v)return '';
+  if(originSolo(w))return id==="A"?(v.origin.solo.last?.kind==="rest"?"Отдыхал":v.origin.solo.last?.kind==="food"?"Искал пищу":"Знакомлюсь с миром"):"";
   const a=projectAgent(w,id);
   if(Math.max(a.hunger,a.thirst,a.fatigue)>=62){
     return a.thirst>=a.hunger&&a.thirst>=a.fatigue?'Ищу воду':a.hunger>=a.fatigue?'Ищу еду':'Ищу место для отдыха';
@@ -4892,6 +4895,49 @@ function userBias(a,id){
   const d=planDefinition(id);
   if(!d||a.inclination==='free')return 0;
   return ({science:['hypothesis','discover','verify'],social:['social'],mastery:['mastery','research']}[a.inclination]||[]).includes(d.kind)?7:0;
+}
+function originSolo(w){return w.life?.origin?.active===true&&w.life.origin.joined===null}
+function seedOrigin(w){
+ if(w.objects.length||w.tick!==0||!globalThis.GenesisOrigin)return false;
+ const index=name=>types.findIndex(t=>t[0]===name);
+ w.objects=[[index('Стул'),145,175],[5,104,100],[0,216,132],[index('Ложка'),208,85],[index('Сковорода'),272,169],[1,86,205],[7,270,80],[3,110,225],[30,215,220]].filter(r=>r[0]>=0).map(row=>itemPoint(...row));
+ w.x=176;w.y=138;w.habitat.renew=false;return true;
+}
+function originStep(w){
+ const o=w.life.origin,a=w;w.tick++;
+ for(const [k,v] of [['hunger',.203],['thirst',.29],['fatigue',.145],['curiosity',.4]])a[k]=Math.min(100,a[k]+v);
+ emotionalTick(a);
+ if(!globalThis.GenesisEcology?.renew(w))for(const [k,interval] of [['spring',46],['grove',68]]){const p=w.life[k];if(w.tick>=p.next){p.supply=Math.min(3,p.supply+1);p.next=w.tick+interval;}}
+ // Only the founder moves and consumes resources. The second actor is a dormant save-schema placeholder.
+ const needs=[['food','hunger'],['water','thirst'],['rest','fatigue']].sort((x,y)=>a[y[1]]-a[x[1]]),[need,attr]=needs[0],urgent=a[attr]>=50;
+ let item=null,source=null;
+ if(urgent){
+   const found=w.objects.filter(x=>types[x.i][2]===need).sort((x,y)=>townRange(a,x)-townRange(a,y))[0];
+   const natural=need==='food'?w.life.grove:need==='water'?w.life.spring:w.life.camp;
+   if(found&&(!natural||need!=='rest'&&!natural.supply||townRange(a,found)<=townRange(a,natural)+12))item=found;
+   else if(natural&&(need==='rest'||natural.supply>0))source=natural;
+ }else{
+   const choices=w.objects.filter(x=>types[x.i][2]==='explore'&&(a.cooldowns[x.i]||0)<=w.tick);
+   item=choices.sort((x,y)=>((a.experience[x.i]||0)-(a.experience[y.i]||0))*22+townRange(a,x)-townRange(a,y))[0];
+ }
+ if(source){if(townRange(a,source)>6)moveToPlan(a,source.x,source.y,5);else{if(need!=='rest')source.supply--;a[attr]=Math.max(0,a[attr]-65);rememberEpisode(a,w.tick,need,'Самостоятельно нашёл '+(need==='rest'?'стоянку':need==='food'?'пищу':'воду'));recordMilestone(a,need,w.tick);}}
+ else if(item){if(townRange(a,item)>6)moveToPlan(a,item.x,item.y,5);else{
+   const i=item.i,kind=types[i][2],before=a.hunger+a.thirst+a.fatigue;
+   a.experience[i]=(a.experience[i]||0)+1;
+   o.solo.contacts=Math.min(1000000,o.solo.contacts+1);if(!o.solo.distinct.includes(i))o.solo.distinct.push(i);o.solo.last={tick:w.tick,type:i,kind};
+   if(kind==='food'||kind==='water'){a[kind==='food'?'hunger':'thirst']=Math.max(0,a[kind==='food'?'hunger':'thirst']-65);globalThis.GenesisProvenance?.consume(w,item,'A',kind);w.objects.splice(w.objects.indexOf(item),1)}
+   else if(kind==='rest')a.fatigue=Math.max(0,a.fatigue-65);
+   else{a.curiosity=Math.max(0,a.curiosity-35);a.cooldowns[i]=w.tick+45;observeScience(a,i,w.tick);recordWorldview(a,'novelty',w.tick,types[i][0]);if(a.experience[i]===1)recordMilestone(a,'discover:'+i,w.tick);}
+   const outcome=kind==='explore'?objectReward(i):before-a.hunger-a.thirst-a.fatigue;learn(a,i,outcome);
+   if(o.solo.distinct.filter(t=>types[t]?.[2]==='explore').length>=3&&a.skills['Наблюдение предметов']===undefined){a.skills['Наблюдение предметов']=w.tick;rememberEpisode(a,w.tick,'skill','Научился сравнивать свойства разных предметов');}rememberObject(a,i,outcome,w.tick);emotionalExperience(a,i,kind);
+   const label=kind==='food'?'Съел':kind==='water'?'Выпил':kind==='rest'?'Отдохнул на':'Изучил';
+   rememberEpisode(a,w.tick,kind,label+' '+types[i][0]);if(a.experience[i]===1||kind!=='explore')note('A · '+label+' '+types[i][0]);
+ }}
+ else{const p=w.life.camp;moveToPlan(a,p.x,p.y,3);}
+ if(w.tick%6===0){lifeObjectKeys(w);globalThis.GenesisProvenance?.sync(w);}
+ if(w.tick-o.started>=360&&(o.solo.distinct.length>=3||w.tick-o.started>=720)){
+   w.peer.x=a.x<180?327:33;w.peer.y=134;w.socialAt=w.tick;GenesisOrigin.join(w);w.habitat.renew=true;note('B · новый житель появился на краю поляны');
+ }
 }
 function seedHabitat(w){
   if(w.objects.length||w.tick!==0)return false;
@@ -5016,7 +5062,7 @@ function openPrevious(){
 function makeNewWorld(kind){
   const before=s;
   let replacement;
-  try{s=fresh();migrate();society();if(kind==='garden')seedHabitat(s);if(observerBuild)initLife(s);replacement=s}finally{s=before}
+  try{s=fresh();migrate();society();if(kind==='garden')seedHabitat(s);if(kind==='origin')seedOrigin(s);if(observerBuild)initLife(s);if(kind==='origin'&&s.life&&globalThis.GenesisOrigin)s.life.origin=GenesisOrigin.start(s.tick);replacement=s}finally{s=before}
   return installWorld(replacement);
 }
 function bootWorld(){
@@ -5036,6 +5082,7 @@ function bootWorld(){
   }
   s=fresh();migrate();society();
   if(!saved&&document.documentElement?.dataset?.start==='garden')seedHabitat(s);
+  if(!saved&&document.documentElement?.dataset?.start==='origin'&&globalThis.GenesisOrigin){seedOrigin(s);initLife(s);s.life.origin=GenesisOrigin.start(s.tick);}
 }
 window.exportWorld=()=>JSON.stringify({format:'genesis-world-1',world:s});
 window.importWorld=raw=>{try{return installWorld(decodeWorld(raw))}catch(_){return false}};

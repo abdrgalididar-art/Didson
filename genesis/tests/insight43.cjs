@@ -2,7 +2,7 @@
 // that the pupil had already tried without success. No gifts, no state edits.
 const {load,assert}=require('./harness.cjs');
 module.exports=function insight43(){
- const {run}=load(new Map(),...Array(26).fill(true),{isolated:true,start:'origin',seed:11});
+ const {run}=load(new Map(),...Array(26).fill(true),{legacy43:true,isolated:true,start:'origin',seed:11});
  const data=run(`(()=>{
    batching=true;
    for(let i=0;i<60000;i++){

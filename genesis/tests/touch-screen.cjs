@@ -536,6 +536,50 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     assert.deepEqual(await evaluate('JSON.parse(window.exportWorld()).world.life.learning'),w.life.learning);
     console.log('GENESIS_LEARNING_OK 320 360 384 · mentor, substitution, retest, gift, restore');
   }
+  {
+    const sample=require('./portraits44.cjs')(),w=JSON.parse(sample).world,v=w.life.characters;
+    assert(v.people.C2.events.some(e=>e.kind==='shared'&&e.to==='C3'));
+    assert.equal(v.people.C4.choices[0].base,'trader');
+    assert.equal(v.people.C4.choices[0].plan,'researcher');
+    if(await evaluate("document.querySelector('#single').hidden"))await tap(center('#pause'));
+    await until("!document.querySelector('#single').hidden");
+    assert.ok(await evaluate("window.importWorld("+JSON.stringify(sample)+")"));
+    await tap(center('[data-tab=history]'));await until("!document.querySelector('#history').hidden");
+    const focus=async selector=>{
+     await evaluate("document.querySelector("+JSON.stringify(selector)+").scrollIntoView({block:'center'})");
+     await sleep(215);await tap(center(selector));
+    };
+    await focus('#characterEntry');
+    await until("!document.querySelector('#characterSheet').hidden&&!!document.querySelector('#soulPick1')");
+    const roster=()=>evaluate("[...document.querySelectorAll('.soulCard')].map(n=>n.dataset.resident)");
+    assert.deepEqual(await roster(),['C2','C4']);
+    assert.ok((await evaluate("document.querySelector('.soulNote').textContent")).includes('Перевесила личная цель'));
+    const fit=()=>evaluate("['#characterSheet','.soulCard','.soulWish','.soulMood','.soulIntro','.soulNote'].every(q=>[...document.querySelectorAll(q)].every(n=>n.scrollWidth<=n.clientWidth+1))");
+    for(const [width,height] of [[320,640],[360,740],[384,840]]){
+      await metrics(width,height);await sleep(180);
+      assert.ok(await fit(),'character overflow at '+width);
+      await screenshot('characters-'+width);
+    }
+    const pick=async (i,id)=>{
+      await evaluate("(()=>{const q=document.querySelector('#soulPick"+i+"');q.value='"+id+"';q.dispatchEvent(new Event('change',{bubbles:true}))})()");
+    };
+    await pick(0,'C4');assert.deepEqual(await roster(),['C4','C2']);
+    await pick(0,'A');assert.deepEqual(await roster(),['A','C2']);
+    assert.ok(await fit());
+    await tap(center('#close'));await until("document.querySelector('#veil').hidden");
+    await tap(center('[data-tab=mind]'));await until("!document.querySelector('#mind').hidden");
+    await tap(center('[data-lens=voice]'));await focus('#characterMind');
+    await until("!document.querySelector('#characterSheet').hidden");
+    assert(['A','B'].includes((await roster())[0]));
+    const after=await evaluate('JSON.parse(window.exportWorld()).world');
+    assert.equal(after.tick,w.tick);assert.deepEqual(after.life.characters,v);
+    assert.deepEqual(after.life.discoveries,w.life.discoveries);
+    await tap(center('#close'));
+    await send('Page.reload',{ignoreCache:true});await sleep(540);
+    await until("document.readyState==='complete'&&!!window.onWorldFrame");
+    assert.deepEqual(await evaluate('JSON.parse(window.exportWorld()).world.life.characters'),v);
+    console.log('GENESIS_CHARACTERS_OK 320 360 384 · comparison, swap, choice, teacher, restart');
+  }
   assert.deepEqual(errors,[]);
   console.log('GENESIS_TOUCH_OK 320 360 384 · audio, cancel, drag, tap, identity, restart');
 }

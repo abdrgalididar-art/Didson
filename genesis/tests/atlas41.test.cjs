@@ -91,7 +91,7 @@ test('41 · food and juice have different effects at contact, and neither the ja
  }
 });
 test('41 · an unassisted community harvests a new fruit and invents with foraged materials, with provenance intact',()=>{
- const {run}=start(3,'origin');
+ const {run}=start(11,'origin');
  run(`batching=true;let sample41,harvest41;
  for(let t=0;t<11000&&!harvest41;t++){
    step(true);

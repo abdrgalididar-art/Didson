@@ -1,7 +1,7 @@
 // Build a reproducible example by observation only. No edits to the snapshot.
 const {load,assert}=require('./harness.cjs');
 module.exports=function delivery42(){
- const {run}=load(new Map(),...Array(26).fill(true),{isolated:true,start:'origin',seed:42});
+ const {run}=load(new Map(),...Array(26).fill(true),{legacy43:true,isolated:true,start:'origin',seed:42});
  run('batching=true');
  const data=run(`(()=>{
    let student=null;

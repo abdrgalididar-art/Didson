@@ -120,7 +120,7 @@ function person(w,p,c){return p.lifeplans.people[c.id]||(p.lifeplans.people[c.id
 function stat(v,k){v.stats[k]=inc(v.stats[k])}
 function rec(w,p,c,pl,kind,extra={}){
  const v=p.lifeplans,pr=person(w,p,c),e={kind,actor:c.id,goal:pl.kind,tick:w.tick,stage:pl.stage,activity:goals[pl.kind].stages[pl.stage]?.activity,progress:pl.progress,cost:pl.cost,...extra};
- const n=eventShape(e,w.tick);root.GenesisContinuity?.plan(w,n,pl);v.log.unshift(n);v.log.length=Math.min(LOG,v.log.length);pr.recent.unshift(n);pr.recent.length=Math.min(PERSONAL_LOG,pr.recent.length);
+ const n=eventShape(e,w.tick);root.GenesisContinuity?.plan(w,n,pl);root.GenesisCharacter?.result(w,c.id,pl,kind,extra.reason);v.log.unshift(n);v.log.length=Math.min(LOG,v.log.length);pr.recent.unshift(n);pr.recent.length=Math.min(PERSONAL_LOG,pr.recent.length);
 }
 function availableKeys(available){return new Set((Array.isArray(available)?available:activityKeys).map(a=>typeof a==='string'?a:a?.key||a?.activity).filter(a=>activityKeys.includes(a)))}
 // Preserve personal counters across rolling event logs. Called at the physical
@@ -199,7 +199,7 @@ function chooseGoal(w,p,c,pr,set){
   const fatigue=last?.kind==='complete'&&w.tick-last.tick<720?4:0;
   ranked.push({k,score:affinity+curiosityBias+history+diversity+adaptive+demand-underway*4-fatigue});
  }
- ranked.sort((a,b)=>b.score-a.score||a.k.localeCompare(b.k));return ranked[0]?.k||null;
+ ranked.sort((a,b)=>b.score-a.score||a.k.localeCompare(b.k));return root.GenesisCharacter?.choose(w,c.id,ranked)??ranked[0]?.k??null;
 }
 function newStage(w,p,c,pl,index){
  const s=goals[pl.kind].stages[index];

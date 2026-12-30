@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 43.0</title>
+<title>EGO Genesis 44.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
@@ -43,6 +43,7 @@
 <script src="ui/legacy.js"></script>
 <script src="ui/fieldwork.js"></script>
 <script src="ui/learning.js"></script>
+<script src="ui/character.js"></script>
 <script src="ui/continuity.js"></script>
 <script src="ui/population.js"></script>
 <script src="ui/lifeboard.js"></script>
@@ -59,6 +60,7 @@
 <script defer src="ui/moments.js"></script>
 <script defer src="ui/experiments.js"></script>
 <script defer src="ui/thoughts.js"></script>
+<script defer src="ui/portraits.js"></script>
 <script defer src="ui/scene.js"></script>
 <script defer src="ui/dialogue.js"></script>
 <script defer src="ui/mind.js"></script>
@@ -68,7 +70,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">43.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">44.0</small></div>
   <button id="musicSwitch" aria-label="Музыка" aria-pressed="true">
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="mute" d="M16.5 9.5l5 5m0-5-5 5"/></svg>
   </button>
@@ -153,6 +155,7 @@
           <span><b id="buildingCount">0</b>Постройки</span>
           <i data-icon="chevron"></i>
         </button>
+        <button id="characterLive" class="full"><span>Характеры и личные цели</span><i data-icon="chevron"></i></button>
         <div class="lifeStatus" id="lifeBirth"></div>
         <div class="lifeMetrics"><span id="lifeStock"></span><span id="lifeWork"></span></div>
         <div class="lifeStatus" id="lifeTasks"></div>
@@ -387,6 +390,7 @@
     <button data-lens="voice">Мысли</button><button data-lens="ask">Архив</button><button data-lens="trial">Что, если?</button><button data-lens="profile">Опыт</button>
   </div>
   <div data-pane="voice">
+    <button id="characterMind" class="full" hidden><span></span><i data-icon="chevron"></i></button>
     <button id="thoughtMind" class="full" hidden><span></span><i data-icon="chevron"></i></button>
     <article class="block inner">
       <div class="line"><span id="voiceActor"></span><small id="voiceTick"></small></div>
@@ -510,6 +514,17 @@
     </svg>
     <span><b>Жизнь мира</b><small id="yearPreview"></small></span><i data-icon="chevron"></i>
   </button>
+  <button id="characterEntry" class="full roadEntry">
+    <svg viewBox="0 0 50 50" width="49" height="49" aria-hidden="true">
+      <circle cx="25" cy="25" r="24" fill="#225656"/>
+      <path d="M16 21Q7 16 11 10Q19 12 16 21Q18 11 26 13Q25 20 16 21" fill="#70d8ae"/>
+      <path d="M33 18Q23 10 28 7Q34 6 33 18Q34 8 42 13Q40 18 33 18" fill="#ffe0a9"/>
+      <path d="M22 31Q21 16 33 16Q45 16 46 30Q46 37 34 37Q23 37 22 31" fill="#ffca88"/>
+      <path d="M4 34Q5 19 17 19Q29 19 29 35Q29 42 17 42Q4 42 4 34" fill="#88e6bf"/>
+      <path d="M15 30v3M22 30v3M31 27v3M38 27v3" stroke="#152f35" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <span><b>Характеры</b><small>Сравнить интересы, цели и поступки жителей</small></span><i data-icon="chevron"></i>
+  </button>
   <button id="thoughtEntry" class="full roadEntry">
     <svg viewBox="0 0 50 50" width="49" height="49" aria-hidden="true">
       <circle cx="25" cy="25" r="24" fill="#434465"/>
@@ -574,7 +589,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 43.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 44.0 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -623,6 +638,7 @@
     <div id="supperSheet" hidden></div>
     <div id="conflictSheet" hidden></div>
     <div id="tradeSheet" hidden></div>
+    <div id="characterSheet" hidden></div>
     <div id="thoughtSheet" hidden></div>
     <div id="experimentSheet" hidden></div>
     <div id="yearSheet" hidden>
@@ -4476,7 +4492,8 @@ function techPlan(w,a,id){
   for(const kind of classes){
     if(t.tools.filter(q=>q.kind===kind).length>=2)continue;
     const bias=learning?ids=>GenesisLearning.shopScore(w,id,kind,partsOf(ids))?.bonus||0:null;
-    const candidate=api.propose(data,t.attempts,Math.max(.35,(a.curiosity??((a.traits?.curiosity||1)*50))/100),kind,bias);
+    const curiosity=Math.max(.35,(a.curiosity??((a.traits?.curiosity||1)*50))/100);
+    const candidate=api.propose(data,t.attempts,globalThis.GenesisCharacter?.exploration(w,id,curiosity)??curiosity,kind,bias);
     if(candidate?.unaided){
       const rank=candidate.unaided.score-.23*t.tools.filter(q=>q.kind===kind).length+(t.lessons.some(e=>e.id===id&&e.kind===kind)?.08:0);
       if(!without||rank>without.rank)without={rank,kind,parts:partsOf(candidate.unaided.ids)};
@@ -4513,6 +4530,7 @@ function techAction(w,a,id){
   const result=api.trial(j,techItems(w,id,parts),w.tick);t.job=null;t.next=w.tick+36;
   if(!result)return false;
   if(w.life.learning)GenesisLearning.craft(w,id,j.kind,parts,result,j.alternate);
+  globalThis.GenesisCharacter?.outcome(w,id,"crafting",result.qualified);
   t.history=api.record(t.history,result);t.attempts=api.record(t.attempts,result);const fastener=t.tools.find(q=>q.kind==='fastener'&&!q.ids.some(uid=>j.ids.includes(uid))&&townRange(a,q)<=11&&w.tick-q.last>=24);const effort=3,fix=fastener&&techUse(w,a,id,fastener,1,effort,null,parts.slice(0,2));a.fatigue=Math.min(100,a.fatigue+Math.max(0,effort-(fix?.benefit||0)));
   if(result.qualified){const tool={kind:j.kind,creator:id,ids:j.ids.slice(),tick:w.tick,x:camp.x,y:camp.y,trial:result,uses:0,successes:0,condition:1,repairs:0,last:w.tick};t.tools.push(tool);t.made++;globalThis.GenesisProvenance?.assemble(w,tool);globalThis.GenesisVocations?.record(w,w.life.population,id,'crafting',j.ids.length+1);const title=api.labels[j.kind]+' из '+parts.map(o=>types[o.i][0]).join(' + ');techMemory(w,id,title);note(id+' · собрал '+title);}
   else{t.failed++;techMemory(w,id,'Неудачный опыт: '+api.labels[j.kind]);note(id+' · не подтвердил пользу '+api.labels[j.kind]);}
@@ -4734,6 +4752,7 @@ function initLife(w){
   if(globalThis.GenesisDiscoveries)GenesisDiscoveries.restore(w,old.discoveries);
   if(globalThis.GenesisFieldwork&&v.logistics&&v.discoveries)GenesisFieldwork.restore(w,old.fieldwork);
   if(globalThis.GenesisLearning&&v.fieldwork)GenesisLearning.restore(w,old.learning);
+  if(globalThis.GenesisCharacter&&v.learning)GenesisCharacter.restore(w,old.characters);
   if(globalThis.GenesisLegacy)GenesisLegacy.restore(w,old.legacy);
   globalThis.GenesisEvolution?.resume(w,old.population?.evolution);
   globalThis.GenesisContinuity?.restore(w,old.continuity);
@@ -5172,6 +5191,7 @@ function lifeAfter(w){
   const v=w.life;if(!v)return;
   craftExchange(w);
   if(globalThis.GenesisPopulation)GenesisPopulation.tick(w);
+  if(v.characters)GenesisCharacter.sync(w);
   if(v.technology){const t=v.technology;const living=new Set((v.population?.members||[]).map(c=>c.id));for(const id of Object.keys(t.observed))if(!living.has(id))delete t.observed[id];if(t.job&&(!techActor(w,t.job.actor)||w.tick-t.job.start>650))t.job=null;
     if(w.tick%12===0)for(const c of v.population?.members||[]){const seen=t.observed[c.id]||(t.observed[c.id]=[]);for(const o of w.objects)if(o.uid&&townRange(o,c)<=11&&!seen.includes(o.uid))seen.push(o.uid);t.observed[c.id]=seen.filter(uid=>!!lifeMatch(w,uid)).slice(-46);}
     if(w.tick%30===0)for(const tool of t.tools){const teacher=techActor(w,tool.lastUser);if(!teacher||townRange(teacher,tool)>19||!tool.successes||w.tick-tool.last>30)continue;for(const id of ['A','B',...(v.population?.members||[]).map(c=>c.id)]){const a=techActor(w,id);if(id===tool.lastUser||!a||townRange(a,tool)>14||t.lessons.some(e=>e.id===id&&e.kind===tool.kind))continue;t.lessons.unshift({id,kind:tool.kind,tick:w.tick});t.lessons.length=Math.min(48,t.lessons.length);techMemory(w,id,'Наблюдал '+GenesisTechnology.labels[tool.kind]);}}}
@@ -5267,6 +5287,7 @@ function userBias(a,id){
 function startOrigin(w){
   delete w.life.community;
   w.life.origin=GenesisOrigin.start(w.tick);
+  globalThis.GenesisCharacter?.sync(w);
   globalThis.GenesisContinuity?.restore(w);
 }
 function originSolo(w){return w.life?.origin?.active===true&&w.life.origin.joined===null}
@@ -5335,7 +5356,7 @@ function originStep(w){
  if(w.life.foodSystem)globalThis.GenesisFood?.after(w);
  if(w.tick%6===0){lifeObjectKeys(w);globalThis.GenesisProvenance?.sync(w);}
  if(w.tick-o.started>=360&&(o.solo.distinct.length>=3||w.tick-o.started>=720)){
-   w.peer.x=a.x<180?327:33;w.peer.y=134;w.socialAt=w.tick;GenesisOrigin.join(w);globalThis.GenesisMeeting?.begin(w);w.habitat.renew=true;note('B · новый житель появился на краю поляны');
+   w.peer.x=a.x<180?327:33;w.peer.y=134;w.socialAt=w.tick;GenesisOrigin.join(w);globalThis.GenesisCharacter?.sync(w);globalThis.GenesisMeeting?.begin(w);w.habitat.renew=true;note('B · новый житель появился на краю поляны');
  }
 }
 function seedHabitat(w){

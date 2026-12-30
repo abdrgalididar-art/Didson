@@ -141,7 +141,8 @@ function search(w,a,id,j,road,available,h){
    const old=guess+(exact ? .52 : 0)-extra/(road+65)*.36-(measured?f.mass*(m.refused.length ? .115 : .037):0);
    // Similar components suggest a hypothesis. Own observations outrank
    // second-hand analogies, but neither is counted as a completed test.
-   const rank=old+(related?(link.from===id ? .41 : .32):0);
+   const personal=h.style==='explore'&&!link?(root.GenesisCharacter?.detour(w,id,extra,road)||0):0;
+   const rank=old+(related?(link.from===id ? .41 : .32):0)+personal;
    const score=rank-study().penalty(h,extra,f.mass,road,measured);
    if(!alternative||rank>alternative.rank)alternative={parts,key:f.key,rank};
    if(!best||score>best.score)best={parts,ids,first,score,key:f.key,link};
@@ -252,6 +253,7 @@ function finish(w,id,j,t){
    if(prior)Object.assign(prior,rejection);
    else push(m.refused,rejection,16);
    study().outcome(w,id,t,report);
+   root.GenesisCharacter?.outcome(w,id,'hauling',false);
    record(w,'rejected',id,report);
    techMemory(w,id,(t.paid>t.before?'Тяжело нести · ':'Не окупилась подготовка · ')+labels[f.kind]);
    if(t.reuse)putBack(w,t);
@@ -269,6 +271,7 @@ function finish(w,id,j,t){
  else {remember(w,id,f.key,id);m.known[0].used=true}
  const category=!original?'accepted':student?'student':'used';
  if(student)report.from=learned.from;
+ root.GenesisCharacter?.outcome(w,id,'hauling',true);
  record(w,category,id,report);
  if(!t.reuse)root.GenesisVocations?.record(w,w.life.population,id,'crafting',2);
  techMemory(w,id,(original?'Довёз груз · ':'Изобрёл · ')+labels[f.kind]);
@@ -308,6 +311,7 @@ function teach(w,id,m){
  const d=find(w,key);
  remember(w,pupil,key,id);
  study().teach(w,id,pupil,key);
+ root.GenesisCharacter?.lesson(w,id,pupil,'hauling');
  record(w,'lesson',id,{to:pupil,parts:d.parts});
  techMemory(w,pupil,id+' показал · '+labels[d.kind]);
  delete m.demo;

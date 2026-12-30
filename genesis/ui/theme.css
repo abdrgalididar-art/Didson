@@ -966,3 +966,46 @@ html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#canc
 #thoughtLive{background:linear-gradient(128deg,#353451,#203944);border:1px solid #484b70;justify-content:space-between;text-align:left;margin-top:10px}
 #thoughtLive small{display:block;font-size:13px;color:#d2d5e3;margin-top:4px}
 #thoughtLive b{color:#e0d6ff;font-size:15px}
+
+/* 44 · portraits and the reasons behind a resident's last decision */
+#characterEntry{background:linear-gradient(110deg,#1b423f,#24353a);border-color:#305855}
+#characterEntry b{color:#a2f3d8}
+#characterEntry small{color:#c3ded9}
+#characterLive,#characterMind{justify-content:space-between;background:#1a393a;color:#aff3da;text-align:left;padding:12px 14px;margin:4px 0 12px}
+#characterLive{margin:8px 0}
+#characterSheet{overflow-wrap:anywhere;padding-bottom:4px}
+.soulIntro{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;color:#b4c5c9;margin:0 0 12px}
+.soulIntro span:first-child{font-weight:650;color:#eef6f3}
+.soulGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.soulGrid.single{grid-template-columns:minmax(0,1fr)}
+.soulCard{--accent:#95efce;min-width:0;border-radius:18px;background:#1a3438;border:1px solid #305755;overflow:hidden;display:flex;flex-direction:column}
+.soulCard[data-tone=sun]{--accent:#ffd192;background:#343034;border-color:#574648}
+.soulPortrait{background:#12292e}
+.soulPortrait svg{display:block;width:100%;height:clamp(80px,24vw,120px)}
+.soulHead,.soulMood,.soulWish{padding:9px 12px;min-width:0;line-height:1.32;font-size:14px}
+.soulHead{display:flex;align-items:center;flex-wrap:wrap;gap:0 6px;padding:0 10px 8px}
+.soulHead small{font-size:12px;color:#c2d2d3}
+.soulHead select{background-color:transparent;border:none;border-radius:5px;padding:2px 0;font-weight:700;color:var(--accent);margin:0;font-size:20px}
+.soulHead select:disabled{opacity:1}
+.soulHead option{background:#183036;color:var(--txt)}
+.soulMood{min-height:64px;padding-top:2px;color:#e4eeeb}
+.soulMood strong,.soulWish b{display:block;color:var(--accent);margin-bottom:3px}
+.soulWish{border-top:1px solid #ffffff19;flex:1;min-height:105px}
+.soulWish.action{flex:none;min-height:76px}
+.soulWish b{color:var(--txt);font-size:15px;font-weight:650;margin:4px 0}
+.soulWish small{font-size:12px;color:#c7d5d8}
+.soulWish span{font-size:12.5px;color:var(--accent)}
+.soulNote{margin-top:14px;background:#0f1e24;border-radius:14px;padding:13px 15px;color:#d4e5e6;font-size:14px;line-height:1.45}
+.soulNote b{color:var(--txt);font-size:15px}
+.soulNote p{margin:4px 0 0}
+.soulPast{margin:20px 0 8px;font-size:18px}
+.soulEvent{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:12px 0;border-top:1px solid #2a4148;align-items:center;font-size:14px}
+.soulEvent b{border-radius:18px;color:#a4e9cc;background:#20453f;text-align:center;padding:7px;min-width:37px}
+.soulEvent small{display:block;font-size:12px;margin-top:4px}
+.soulFoot{display:block;margin-top:15px}
+@media(max-width:360px){
+ .soulGrid{gap:7px}
+ .soulHead,.soulMood,.soulWish{padding-left:8px;padding-right:8px}
+ .soulMood,.soulWish b{font-size:13px}
+ .soulNote{padding:11px 12px;font-size:13px}
+}

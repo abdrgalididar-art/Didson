@@ -6,13 +6,20 @@ const seed=Number(process.argv[2]||3),out=process.argv[3];
 assert(Number.isInteger(seed)&&seed>0&&seed<=4294967295);
 const fresh=(storage=new Map())=>load(storage,...Array(26).fill(true),{seed,start:'origin',isolated:true}).run;
 const run=fresh(),copy=fresh(),start=Date.now(),problems=[],checks=[];
-const revision='43.0-learning';
+const revision='44.0-character';
 const save=(suffix,raw)=>{if(out)fs.writeFileSync(path.join(out,seed+'-'+suffix+'.json'),raw)};
 run(`batching=true;const watch={alive:new Set(),born:new Set(),gone:new Set(),peak:0,issues:0,maxHunger:0};
  function verifyWorld(){
   const v=s.life,p=v.population,t=s.tick;
   if(v.healthcheck.lastTick===t&&v.healthcheck.lastIssues.length){
    watch.issues++;console.log('audit',t,JSON.stringify(v.healthcheck.lastIssues));
+  }
+  const persons=v.characters.people;
+  if(!persons.A||!!persons.B===originSolo(s)||p.members.some(c=>!persons[c.id])||
+     Object.keys(persons).length!==p.members.length+(originSolo(s)?1:2))throw Error('character roster @'+t);
+  if(t%120===0)for(const r of Object.values(persons)){
+   if(r.events.length>12||r.choices.length>6||r.goal.days>3||r.since>t||
+     (r.goal.phase==='share')!==(r.goal.days===3))throw Error('character memory @'+t);
   }
   watch.peak=Math.max(watch.peak,s.objects.length);
   const unique=(items,key)=>{const ids=new Set();for(const x of items){const k=x[key];if(!k)continue;if(ids.has(k))throw Error(key+' duplicate '+k+' @'+t);ids.add(k)}};
@@ -52,7 +59,7 @@ function snapshot(w){
  return {tick:w.tick,objects:w.objects.map(o=>[o.i,o.uid,o.foodUid,o.provenanceId,o.x,o.y]),
   people:p.members.map(x=>[x.id,x.parent,x.generation,x.born,x.health]),population:[p.births,p.deaths,p.serial],
   groups:v.origin.groups,alliance:v.pacts,kitchen:v.kitchen,conflict:v.conflict,legacy:v.legacy,catalogue:v.discoveries,
-  learning:v.learning,fieldwork:v.fieldwork,ledger:v.continuity,stock:[v.stock,p.community.stock,p.exchange.tokens,p.exchange.jobs,v.grove.supply,v.spring.supply],
+  characters:v.characters,learning:v.learning,fieldwork:v.fieldwork,ledger:v.continuity,stock:[v.stock,p.community.stock,p.exchange.tokens,p.exchange.jobs,v.grove.supply,v.spring.supply],
   work:[p.lifeplans.stats,v.chains.baked,v.foodSystem.stats,v.logistics.delivered,p.exchange.trades,p.regional.stats.journeys],
   tools:v.technology.tools.map(x=>[x.kind,x.ids,x.tick]),skills:Object.fromEntries(Object.entries(p.evolution.people).map(([k,v])=>[k,v.all]))};
 }

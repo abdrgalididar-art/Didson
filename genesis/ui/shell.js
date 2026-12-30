@@ -386,6 +386,7 @@
   };
   const experiments=window.GenesisExperiments.attach(sheet,giveDesign);
   const learning=window.GenesisThoughts.attach(sheet,giveDesign);
+  const portraits=window.GenesisPortraits.attach(sheet);
   const guide=window.GenesisGuide.attach(sheet,i=>{closeSheet();meadow.choose(i)});
   const memoryView=window.GenesisMemory.attach(sheet,d=>{
     if(!d)return;
@@ -574,7 +575,7 @@
     draw();
   };
   function mind(){
-    learning(s,who);
+    learning(s,who);portraits(s,who);
     thoughts.render();
     select('mind',who);
     const a=agent(who);

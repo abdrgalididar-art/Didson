@@ -66,7 +66,7 @@ function demonstrate(w,p,teacher,skill){
   // Teacher must be more experienced in mastered physical practice, not just hearsay.
   if((own?.experience||0)+memory(s,tick)*.25>=physical.experience||s.lessons>=1000000)continue;
   const family=a.parent===teacher,plan=pr.plan?.mentor===teacher&&pr.plan.skill===skill;
-  candidates.push({id,a,pr,s,family,rank:(plan?20:0)+(family?10:0)-distance(a,master)-memory(s,tick)});
+  candidates.push({id,a,pr,s,family,rank:(root.GenesisCharacter?.audience(w,teacher,id,skill,own?.experience||0)||0)+(plan?20:0)+(family?10:0)-distance(a,master)-memory(s,tick)});
  }
  if(!candidates.length)return false;
  candidates.sort((a,b)=>b.rank-a.rank||a.id.localeCompare(b.id));
@@ -76,6 +76,7 @@ function demonstrate(w,p,teacher,skill){
  const across=(a.generation||0)>(master.generation||0);
  if(across)s.fromGenerations=Math.min(s.lessons,s.fromGenerations+1);
  v.lessons=Math.min(1000000,v.lessons+1);if(family)v.family=Math.min(1000000,v.family+1);if(across)v.generations=Math.min(1000000,v.generations+1);
+ root.GenesisCharacter?.lesson(w,teacher,id,skill);
  v.log.unshift({learner:id,teacher,skill,tick,family,across});v.log.length=Math.min(48,v.log.length);
  // One exposure ended this voluntary pursuit; future actual work remains a free choice.
  if(pr.plan?.mentor===teacher&&pr.plan.skill===skill){pr.plan=null;pr.next=tick+90;}
@@ -107,7 +108,7 @@ function action(w,p,c,walk){
  pr.next=w.tick+90;
  const available=v.demos.filter(d=>eligible(w,p,c,d));
  const best=available.map(d=>{const m=agent(w,p,d.teacher),s=pr.skills[d.skill],family=c.parent===d.teacher;
-  return {d,rank:(family?20:0)+Math.min(15,actual(p,d.teacher,d.skill).experience)-distance(c,m)*.12-memory(s,w.tick)+(w.tick-d.tick<90?5:0)};
+  return {d,rank:(root.GenesisCharacter?.interest(w,c.id,d.skill)||0)+(family?20:0)+Math.min(15,actual(p,d.teacher,d.skill).experience)-distance(c,m)*.12-memory(s,w.tick)+(w.tick-d.tick<90?5:0)};
  }).sort((a,b)=>b.rank-a.rank)[0]?.d;
  if(!best)return false;
  pr.plan={mentor:best.teacher,skill:best.skill,start:w.tick};

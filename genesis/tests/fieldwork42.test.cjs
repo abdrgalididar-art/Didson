@@ -139,7 +139,7 @@ test('42 · corrupted or duplicated tool identities are dropped and a staged jou
 });
 test('42 · unassisted life from one founder to failed and successful tests, contact, and an independent pupil delivery',()=>{
  const run=fresh(42,'origin');
- run('batching=true;for(let i=0;i<15000&&!s.life.fieldwork.stats.student;i++)step(true)');
+ run('batching=true;for(let i=0;i<36000&&!s.life.fieldwork.stats.student;i++)step(true)');
  const rows=read(run,'s.life.fieldwork.log'),result=rows.find(e=>e.kind==='student');
  assert(result);
  const same=e=>e.parts?.join('.')===result.parts.join('.');

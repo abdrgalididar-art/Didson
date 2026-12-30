@@ -391,13 +391,15 @@ function istokDay(d){
  d.people=people.filter(a=>a.age<66+a.n%13);
  if(d.people.length){
   const turn=random(d,d.people.length),order=d.people.slice(turn).concat(d.people.slice(0,turn));
-  const target=d.people.length*2+4;
+  // Families remember the most recent shortages and keep a larger buffer.
+  const target=Math.min(48,d.people.length*(s.short?4:3)+4);
   for(const a of order){
    if(a.age<4||a.job)continue;
-   const need=store[0]-(a.rule===1?4:0)<store[1]-(a.rule===2?4:0)?0:1;
+   const urge=store[0]<d.people.length||store[1]<d.people.length;
+   const need=urge?(store[0]<store[1]?0:1):store[0]-(a.rule===1?4:0)<store[1]-(a.rule===2?4:0)?0:1;
    const safe=Math.min(store[0],store[1])>=d.people.length;
-   if(safe&&!a.design&&a.age>=5&&a.xp>=1){
-    s.asked++;const mentor=d.people.filter(b=>b!==a&&b.used&&b.design&&b.xp>=3&&!b.job).sort((u,v)=>v.xp-u.xp)[0];
+   if(safe&&!a.design&&a.age>=5&&a.xp>=3&&Math.min(store[0],store[1])>=target){
+    s.asked++;const mentor=d.people.filter(b=>b!==a&&b.used&&b.design&&b.xp>=3&&!b.job&&design(b.design)[need?"water":"food"]>0).sort((u,v)=>v.xp-u.xp)[0];
     if(mentor){
      s.lessons++;a.design=mentor.design;a.teacher=mentor.n;mentor.job=5;a.job=4;
      journal(d,'И'+a.n+' нашёл мастера И'+mentor.n+' · '+design(a.design).name);continue
@@ -440,7 +442,7 @@ function istokDay(d){
   journal(d,'Умер И'+a.n+' · '+(a.health?'старость':'нехватка запасов')+' · поколение '+a.gen)
  }
  if(!d.people.length){journal(d,'Поселение угасло. Возрождения из пустого мира нет.');return}
- if(d.day>=d.next&&d.people.length<12&&d.serial<999999&&Math.min(store[0],store[1])>=d.people.length+5){
+ if(d.day>=d.next&&d.people.length<12&&d.serial<999999&&Math.min(store[0],store[1])>=d.people.length*(s.short?3:2)+5){
   const parent=d.people.filter(a=>a.age>=12&&a.age<54&&a.health>=5&&d.day-a.last>=11).sort((a,b)=>a.last-b.last||b.xp-a.xp)[0];
   if(parent){store[0]-=3;store[1]-=3;newborn(d,parent,parent.rule);d.next=d.day+5}
  }

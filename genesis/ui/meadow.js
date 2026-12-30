@@ -78,6 +78,9 @@
       if(r.top<0||r.bottom>innerHeight-60)arena.scrollIntoView({block:'center'});
     }
     const choose=i=>select({i,world:s});
+    function toggleGift(i){
+      if(selection&&!selection.object&&selection.i===i)cancel();else choose(i);
+    }
     function commit(pick,x,y){
       if(s!==pick.world||!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>360||y>280)return;
       const name=label(pick);
@@ -123,12 +126,13 @@
       if(!e.isPrimary||e.button!==0||pointer)return;
       let pick;
       if(e.currentTarget===map){
-        if(selection)return; // a tap with a selection is a destination
         const p=pos(e);if(!p)return;
-        const d=o=>Math.hypot(o.x-p.x,o.y-p.y);
-        const object=s.objects.filter(o=>d(o)<=15).sort((a,b)=>d(a)-d(b))[0];
-        if(!object)return;
-        pick={world:s,i:object.i,object,busy:meadowOwners(s).get(object)};
+        if(selection)pick=selection;
+        else{
+          const d=o=>Math.hypot(o.x-p.x,o.y-p.y);
+          const object=s.objects.filter(o=>d(o)<=15).sort((a,b)=>d(a)-d(b))[0];
+          if(object)pick={world:s,i:object.i,object,busy:meadowOwners(s).get(object)};
+        }
       }else pick={world:s,i:Number(e.currentTarget.dataset.gift)};
       pointer={id:e.pointerId,source:e.currentTarget,x:e.clientX,y:e.clientY,pick,drag:false};
       try{pointer.source.setPointerCapture(pointer.id)}catch(_){}
@@ -136,6 +140,7 @@
     function motion(e){
       const p=pointer;if(!p||p.id!==e.pointerId)return;
       if(!p.drag&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<6)return;
+      if(!p.pick){p.drag=true;return}
       if(!p.drag){
         p.drag=true;selection=null;show();
         if(p.pick.busy){notify(p.pick.busy.label);return}
@@ -152,16 +157,22 @@
       if(!pointer||pointer.id!==e.pointerId)return;
       const p=pointer,here=pos(e);
       clearPointer();
-      if(!p.drag)return;
-      // A native click generated from this same pointerup must not select a
-      // second item or inspect the tile. A new pointerdown clears this guard.
-      ignore=p.source;
+      // Chrome can omit click immediately after a cancelled touch sequence.
+      // Resolve the tap here and suppress only the matching compatibility click.
+      ignore={source:p.source,id:p.id,when:e.timeStamp};
+      if(!p.drag){
+        if(p.source===map){if(here)window.activateGladePoint(here.x,here.y)}
+        else toggleGift(p.pick.i);
+        return;
+      }
+      if(!p.pick)return;
       if(!p.pick.busy&&here)commit(p.pick,here.x,here.y);
       else if(!here&&!p.pick.busy)notify('Перемещение отменено');
     }
     document.addEventListener('pointerdown',()=>{ignore=null},true);
     document.addEventListener('click',e=>{
-      if(ignore&&e.detail>0&&ignore.contains(e.target)){
+      if(ignore&&e.timeStamp-ignore.when<700&&(e.detail>0||e.pointerType==='touch')&&
+        (ignore.source.contains(e.target)||e.pointerId===ignore.id)){
         ignore=null;e.stopImmediatePropagation();e.preventDefault();
       }
     },true);
@@ -170,7 +181,7 @@
       b.type='button';b.dataset.gift=i;
       name.textContent=types[i][0];art.width=art.height=96;art.setAttribute('aria-hidden','true');glyph(art,i);
       b.append(art,name);bar.append(b);buttons.push(b);
-      b.onclick=()=>{if(selection&&!selection.object&&selection.i===i)cancel();else choose(i)};
+      b.onclick=()=>toggleGift(i);
     }
     for(const n of [map,...buttons]){
       n.addEventListener('pointerdown',begin);

@@ -74,6 +74,7 @@ async function main(){
   await metrics(384,840);
   await send('Page.navigate',{url:pathToFileURL(path.resolve(__dirname,'../index.html')).href});
   await until('document.readyState==="complete" && typeof window.onWorldFrame==="function" && document.querySelector("#time")?.textContent');
+  await evaluate("window.seenTouches=[];for(const k of ['pointerdown','pointerup','pointercancel','click'])document.addEventListener(k,e=>{window.seenTouches.push([e.type,e.target.id||e.target.dataset?.gift,e.clientX,e.clientY]);window.seenTouches=window.seenTouches.slice(-9)},true)");
   const audio='document.querySelector("#meadowMusic")';
   assert.ok(await evaluate(audio+'.paused && '+audio+'.loop && '+audio+'.currentTime===0'));
   for(const [width,height] of [[320,640],[360,640],[384,840]]){
@@ -121,7 +122,10 @@ async function main(){
 }
 main().catch(async e=>{
   console.error(e);
-  if(sessionId)await screenshot('failed-view').catch(()=>{});
+  if(sessionId){
+    console.error('Last test touches',await evaluate('window.seenTouches').catch(()=>[]));
+    await screenshot('failed-view').catch(()=>{});
+  }
   process.exitCode=1;
 }).finally(()=>{
   chrome.kill('SIGTERM');

@@ -217,8 +217,7 @@
       ctx.save();ctx.fillStyle='#fff';ctx.font='14px "Noto Color Emoji",sans-serif';if(!window.glade.item(ctx,stock.i,x,y,.63))ctx.fillText(types[stock.i][1],x,y);ctx.restore();
     }
   };
-  map.addEventListener('click',e=>{
-    const r=map.getBoundingClientRect(),x=(e.clientX-r.left)*360/r.width,y=(e.clientY-r.top)*280/r.height;
+  window.activateGladePoint=(x,y)=>{
     if(window.placeGenesisGift?.(x,y))return;
     const dist=o=>Math.hypot(o.x-x,o.y-y);
     if(inquiry&&dist(inquiry)<12){window.openGenesisDialogue(inquiry.id);return}
@@ -231,5 +230,10 @@
     const site=townSites(s).find(o=>dist(o)<23);
     if(site)window.openTownSite(site.kind);
     else if(lifeAnchors(s).some(p=>dist(p)<18))window.openGenesisLab(true);
+  };
+  // Keep mouse, keyboard-generated and accessibility clicks as a fallback.
+  map.addEventListener('click',e=>{
+    const r=map.getBoundingClientRect();
+    window.activateGladePoint((e.clientX-r.left)*360/r.width,(e.clientY-r.top)*280/r.height);
   });
 })();

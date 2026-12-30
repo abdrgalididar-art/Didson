@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 25.0</title>
+<title>EGO Genesis 26.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
@@ -27,6 +27,7 @@
 <script src="ui/territories.js"></script>
 <script src="ui/logistics.js"></script>
 <script src="ui/governance.js"></script>
+<script src="ui/chains.js"></script>
 <script src="ui/population.js"></script>
 <script src="ui/lifeboard.js"></script>
 <script defer src="ui/settlement.js"></script>
@@ -39,7 +40,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">25.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">26.0</small></div>
   <button class="status subtle" id="openData" aria-label="Модель и сохранения"><i class="dot"></i><span id="modelFlag">Локально</span><i data-icon="tune"></i></button>
 </div></header>
 <main>
@@ -444,7 +445,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 25.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 26.0 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -493,7 +494,7 @@
 </div>
 <div id="snack" role="status" hidden></div>
 <script>
-const types=[['Яблоко','🍎','food'],['Вода','💧','water'],['Кровать','🛏️','rest'],['Камень','🪨','explore'],['Зеркало','🪞','explore'],['Книга','📕','explore'],['Цветок','🌷','explore'],['Мяч','⚽','explore'],['Дерево','🌳','explore'],['Кристалл','💎','explore'],['Перо','🪶','explore'],['Ракушка','🐚','explore'],['Фонарь','🏮','explore'],['Кубик','🧊','explore'],['Колокол','🔔','explore'],['Гриб','🍄','explore'],['Ключ','🔑','explore'],['Часы','⌚','explore'],['Песок','🏖️','explore'],['Магнит','🧲','explore'],['Груша','🍐','food'],['Хлеб','🍞','food'],['Кокос','🥥','food'],['Чай','🍵','water'],['Подушка','🛋️','rest'],['Деревянный куб','🟫','explore'],['Металлический шар','⚙️','explore'],['Глина','🟤','explore'],['Стекло','🔍','explore'],['Губка','🧽','explore'],['Верёвка','🪢','explore'],['Бумага','📄','explore'],['Снег','❄️','explore'],['Тёплый камень','🪨','explore'],['Барабан','🥁','explore'],['Свисток','🎵','explore'],['Лист','🍃','explore'],['Янтарь','🟠','explore'],['Серебро','⚪','explore'],['Компас','🧭','explore']];const materialRows=[['органика',20,1,2],['вода',15,1,0],['ткань',20,8,1],['камень',18,5,8],['стекло',20,2,7],['бумага',20,1,2],['органика',20,1,1],['резина',20,1,3],['дерево',20,20,5],['кристалл',18,2,9],['органика',20,.1,1],['минерал',20,.2,6],['металл',25,2,6],['лёд',-5,1,3],['металл',20,2,7],['органика',20,.2,1],['металл',20,.1,7],['металл',20,.2,6],['песок',20,2,2],['металл',20,1,7],['органика',20,.2,2],['органика',20,.3,2],['органика',20,1,6],['вода',40,.3,0],['ткань',20,1,1],['дерево',20,1,5],['металл',20,3,8],['глина',20,1,2],['стекло',20,1,7],['пена',20,.1,1],['волокно',20,.3,2],['бумага',20,.1,1],['снег',-3,.5,1],['камень',40,2,8],['дерево',20,3,5],['металл',20,.1,6],['органика',20,.1,1],['смола',20,.2,3],['металл',20,1,6],['металл',20,.3,6]];if(globalThis.GenesisMaterials)for(const t of GenesisMaterials.types){types.push([t.label,t.icon,t.group]);materialRows.push([t.material,t.temperature,t.mass,t.hardness]);}if(globalThis.GenesisWorkshopEvolution)for(const t of GenesisWorkshopEvolution.types){types.push([t.label,t.icon,t.group]);materialRows.push([t.material,t.temperature,t.mass,t.hardness]);}const properties=materialRows.map(([material,temperature,mass,hardness],i)=>({material,temperature,mass,hardness,rarity:[9,37,38,39].includes(i)?'редкий':'обычный'}));function objectReward(i){const p=properties[i];return p.temperature<0?-12:i===7?15:p.temperature>=35?10:5}
+const types=[['Яблоко','🍎','food'],['Вода','💧','water'],['Кровать','🛏️','rest'],['Камень','🪨','explore'],['Зеркало','🪞','explore'],['Книга','📕','explore'],['Цветок','🌷','explore'],['Мяч','⚽','explore'],['Дерево','🌳','explore'],['Кристалл','💎','explore'],['Перо','🪶','explore'],['Ракушка','🐚','explore'],['Фонарь','🏮','explore'],['Кубик','🧊','explore'],['Колокол','🔔','explore'],['Гриб','🍄','explore'],['Ключ','🔑','explore'],['Часы','⌚','explore'],['Песок','🏖️','explore'],['Магнит','🧲','explore'],['Груша','🍐','food'],['Хлеб','🍞','food'],['Кокос','🥥','food'],['Чай','🍵','water'],['Подушка','🛋️','rest'],['Деревянный куб','🟫','explore'],['Металлический шар','⚙️','explore'],['Глина','🟤','explore'],['Стекло','🔍','explore'],['Губка','🧽','explore'],['Верёвка','🪢','explore'],['Бумага','📄','explore'],['Снег','❄️','explore'],['Тёплый камень','🪨','explore'],['Барабан','🥁','explore'],['Свисток','🎵','explore'],['Лист','🍃','explore'],['Янтарь','🟠','explore'],['Серебро','⚪','explore'],['Компас','🧭','explore']];const materialRows=[['органика',20,1,2],['вода',15,1,0],['ткань',20,8,1],['камень',18,5,8],['стекло',20,2,7],['бумага',20,1,2],['органика',20,1,1],['резина',20,1,3],['дерево',20,20,5],['кристалл',18,2,9],['органика',20,.1,1],['минерал',20,.2,6],['металл',25,2,6],['лёд',-5,1,3],['металл',20,2,7],['органика',20,.2,1],['металл',20,.1,7],['металл',20,.2,6],['песок',20,2,2],['металл',20,1,7],['органика',20,.2,2],['органика',20,.3,2],['органика',20,1,6],['вода',40,.3,0],['ткань',20,1,1],['дерево',20,1,5],['металл',20,3,8],['глина',20,1,2],['стекло',20,1,7],['пена',20,.1,1],['волокно',20,.3,2],['бумага',20,.1,1],['снег',-3,.5,1],['камень',40,2,8],['дерево',20,3,5],['металл',20,.1,6],['органика',20,.1,1],['смола',20,.2,3],['металл',20,1,6],['металл',20,.3,6]];if(globalThis.GenesisMaterials)for(const t of GenesisMaterials.types){types.push([t.label,t.icon,t.group]);materialRows.push([t.material,t.temperature,t.mass,t.hardness]);}if(globalThis.GenesisWorkshopEvolution)for(const t of GenesisWorkshopEvolution.types){types.push([t.label,t.icon,t.group]);materialRows.push([t.material,t.temperature,t.mass,t.hardness]);}if(globalThis.GenesisChains)for(const t of GenesisChains.types){types.push([t.label,t.icon,t.group]);materialRows.push([t.material,t.temperature,t.mass,t.hardness]);}const properties=materialRows.map(([material,temperature,mass,hardness],i)=>({material,temperature,mass,hardness,rarity:[9,37,38,39].includes(i)?'редкий':'обычный'}));function objectReward(i){const p=properties[i];return p.temperature<0?-12:i===7?15:p.temperature>=35?10:5}
 const $=id=>document.getElementById(id), fresh=()=>({x:180,y:140,hunger:20,thirst:20,fatigue:10,curiosity:60,objects:[],experience:{},log:[],tick:0});let s;function traits(){return {curiosity:0.7+worldRandom()*.6,caution:0.7+worldRandom()*.6}}function migrate(){s.traits=s.traits||traits();s.values=s.values||{};s.discoveries=s.discoveries||{};s.cooldowns=s.cooldowns||{};s.skills=s.skills||{};s.goal=s.goal||null;s.completedGoals=s.completedGoals||0}function second(){return {x:70,y:70,hunger:25,thirst:20,fatigue:15,curiosity:55,experience:{},values:{},discoveries:{},cooldowns:{},skills:{},goal:null,completedGoals:0,traits:traits(),trust:0,socialAt:0}}const emotionKeys=['fear','pleasure','frustration','attachment','loneliness'];function clampEmotion(v){return Math.max(0,Math.min(100,v))}const temperamentKeys=['sensitivity','sociability','risk','resilience'];function initTemperament(a){const old=a.temperament||{};a.temperament=Object.fromEntries(temperamentKeys.map(k=>[k,Number.isFinite(old[k])?Math.max(.5,Math.min(1.5,old[k])):.7+worldRandom()*.6]))}function adapt(a,k,d){a.temperament[k]=Math.max(.5,Math.min(1.5,a.temperament[k]+d))}function initLearning(a){const old=a.learning||{};a.learning={};for(let i=0;i<types.length;i++){const v=old[i];if(v&&Number.isFinite(v.value)&&Number.isSafeInteger(v.count)&&v.count>0)a.learning[i]={value:Math.max(-100,Math.min(100,v.value)),count:Math.min(1000000,v.count)}}}function learn(a,i,reward){const v=a.learning[i]||{value:0,count:0};v.value+=.25*(Math.max(-100,Math.min(100,reward))-v.value);v.count=Math.min(1000000,v.count+1);a.learning[i]=v}function learnedBonus(a,i){const v=a.learning[i];return v?Math.max(-25,Math.min(25,v.value*.35)):0}function initRelationship(a){const old=a.relationship||{};a.relationship={helped:Number.isSafeInteger(old.helped)&&old.helped>=0?old.helped:0,received:Number.isSafeInteger(old.received)&&old.received>=0?old.received:0,conflicts:Number.isSafeInteger(old.conflicts)&&old.conflicts>=0?old.conflicts:0,lastHelp:Number.isSafeInteger(old.lastHelp)?old.lastHelp:-100,history:Array.isArray(old.history)?old.history.filter(e=>e&&Number.isSafeInteger(e.tick)&&['help','received','conflict','contact'].includes(e.kind)).slice(0,30).map(e=>({tick:e.tick,kind:e.kind})):[]}}function relationshipEvent(a,tick,kind){a.relationship.history.unshift({tick,kind});a.relationship.history=a.relationship.history.slice(0,30);recordPermanentEvent(a,tick,'social',socialMemoryLabel(kind));recordWorldview(a,kind,tick);if(kind==='contact'||kind==='help')recordMilestone(a,kind+':'+tick,tick)}
 // Mutual aid is resolved by a transfer of one particular object at a meeting.
 // In memory we hold the real object, not a lookup by category. A save uses its exact coordinates.
@@ -3914,6 +3915,8 @@ function lifeReserved(w){
   for(const uid of globalThis.GenesisWorkshopEvolution?.reserved(v.workshopEvolution)||[])ids.add(uid);
   for(const uid of globalThis.GenesisTerritories?.reserved(v.population)||[])ids.add(uid);
   for(const uid of globalThis.GenesisLogistics?.reserved(v.logistics)||[])ids.add(uid);
+  for(const r of Object.values(v.chainRoutes||{}))for(const uid of r.ids||[])ids.add(uid);
+  for(const uid of globalThis.GenesisChains?.reserved(v.chains)||[])ids.add(uid);
   if(v.active){ids.add(v.active.left);ids.add(v.active.right)}
   for(const id of v.population?.civic?.active?.ids||[])ids.add(id);
   for(const j of Object.values(v.production?.jobs||{}))if(j?.uid)ids.add(j.uid);
@@ -4111,9 +4114,9 @@ function productionAction(w,a,id){
 }
 // 16.0: independent construction projects reserve actual physical parts, not a recipe.
 function techActor(w,id){return validActor(id)?projectAgent(w,id):w.life.population?.members.find(c=>c.id===id);}
-function techReady(w,id){const a=techActor(w,id),v=w.life,p=v.population;return a&&Math.max(a.hunger,a.thirst,a.fatigue)<52&&(validActor(id)?!v.haul[id]&&!v.production.jobs[id]&&!lifeDestination(w,id):w.tick-a.born>=360&&!p.invention?.jobs[id]&&!p.community?.jobs[id]&&!p.territories?.jobs[id])&&!v.foodSystem?.jobs[id]&&!v.materialRoutes?.[id]&&!v.materials?.jobs[id]&&!v.workshopRoutes?.[id]&&!v.workshopEvolution?.jobs[id]&&!v.logistics?.jobs[id];}
+function techReady(w,id){const a=techActor(w,id),v=w.life,p=v.population;return a&&Math.max(a.hunger,a.thirst,a.fatigue)<52&&(validActor(id)?!v.haul[id]&&!v.production.jobs[id]&&!lifeDestination(w,id):w.tick-a.born>=360&&!p.invention?.jobs[id]&&!p.community?.jobs[id]&&!p.territories?.jobs[id])&&!v.foodSystem?.jobs[id]&&!v.materialRoutes?.[id]&&!v.materials?.jobs[id]&&!v.workshopRoutes?.[id]&&!v.workshopEvolution?.jobs[id]&&!v.logistics?.jobs[id]&&!v.chainRoutes?.[id]&&!v.chains?.jobs[id];}
 function techMemory(w,id,label){const a=techActor(w,id);if(validActor(id)&&a)rememberEpisode(a,w.tick,'skill',label);else if(a?.mind){a.mind.memory.unshift({kind:'work',tick:w.tick,key:label.slice(0,32)});a.mind.memory.length=Math.min(48,a.mind.memory.length);}}
-function techMaterial(o){const p=properties[o.i];return {...p,...craftMaterial(o.i),...(globalThis.GenesisMaterials?.properties[o.i]||{}),...(globalThis.GenesisWorkshopEvolution?.properties[o.i]||{})};}
+function techMaterial(o){const p=properties[o.i];return {...p,...craftMaterial(o.i),...(globalThis.GenesisMaterials?.properties[o.i]||{}),...(globalThis.GenesisWorkshopEvolution?.properties[o.i]||{}),...(globalThis.GenesisChains?.properties[o.i]||{})};}
 function techItems(w,id,objects){return objects.map(o=>({id:o.uid,physical:techMaterial(o),estimate:(validActor(id)?experienceCount(techActor(w,id),o.i)>0:w.life.technology?.observed[id]?.includes(o.uid))?techMaterial(o):null}));}
 function techRestore(w,old){
   const api=globalThis.GenesisTechnology;
@@ -4137,7 +4140,7 @@ function techRestore(w,old){
 function techPlan(w,a,id){
   const t=w.life.technology,api=globalThis.GenesisTechnology;if(!t||t.job||w.tick<t.next||t.tools.length>=10||w.tick%12!==0)return null;
   const reserved=lifeReserved(w),seen=validActor(id)?w.life.seen[id]:(t.observed[id]||[]);
-  const items=w.objects.filter(o=>lifeTool(o.i)&&o.i!==40&&o.i!==41&&o.uid&&!reserved.has(o.uid)&&seen.includes(o.uid)&&o.x>=15&&o.x<=345&&o.y>=15&&o.y<=265);
+  const items=w.objects.filter(o=>lifeTool(o.i)&&o.i!==40&&o.i!==41&&o.i!==46&&o.uid&&!reserved.has(o.uid)&&seen.includes(o.uid)&&o.x>=15&&o.x<=345&&o.y>=15&&o.y<=265);
   const acquire=()=>{if(!validActor(id))return;const p=w.life.production;if(p.jobs[id]||w.objects.length>=rawCapacity(w))return;const source=productionTypes.filter(i=>p.stock[i]>0&&!items.some(o=>o.i===i)&&!w.objects.some(o=>o.i===i&&!reserved.has(o.uid))).sort((x,y)=>townRange(a,w.life[productionPlace[x]])-townRange(a,w.life[productionPlace[y]])||x-y)[0];if(source!==undefined){p.jobs[id]={i:source,stage:'get',uid:null,start:w.tick};t.next=w.tick+36;}};
   if(items.length<2){acquire();return null;}
   const data=techItems(w,id,items);
@@ -4193,7 +4196,7 @@ function techUse(w,a,id,tool,load,need,temperature,targets=[]){
 // requires contact and effort; an unused assembly may be dismantled to free the same parts.
 function techMaintain(w,a,id){
  const t=w.life.technology;if(!t||w.tick%24!==0||Math.max(a.hunger,a.thirst,a.fatigue)>45)return false;
- const valid=tool=>!Object.values(w.life.workshopEvolution?.jobs||{}).some(j=>j.tool?.ids.join(',')===tool.ids.join(','))&&!Object.values(w.life.materials?.jobs||{}).some(j=>j.tool?.ids.join(',')===tool.ids.join(','))&&townRange(a,tool)<=11&&tool.ids.every(uid=>{const o=lifeMatch(w,uid);return o&&townRange(o,tool)<=24});
+ const valid=tool=>!Object.values(w.life.chains?.jobs||{}).some(j=>j.tool?.ids.join(',')===tool.ids.join(','))&&!Object.values(w.life.workshopEvolution?.jobs||{}).some(j=>j.tool?.ids.join(',')===tool.ids.join(','))&&!Object.values(w.life.materials?.jobs||{}).some(j=>j.tool?.ids.join(',')===tool.ids.join(','))&&townRange(a,tool)<=11&&tool.ids.every(uid=>{const o=lifeMatch(w,uid);return o&&townRange(o,tool)<=24});
  let tool=t.tools.find(o=>valid(o)&&(o.condition??1)<.6),action='repair';
  if(tool){tool.condition=Math.min(.9,(tool.condition??1)+.25);tool.repairs=planNumber(tool.repairs)+1;t.repaired++;a.fatigue=Math.min(100,a.fatigue+6);globalThis.GenesisVocations?.record(w,w.life.population,id,'crafting');}
  else if(w.objects.length>=36||t.tools.length>=8){tool=t.tools.find(o=>valid(o)&&!o.successes&&w.tick-o.tick>=2400&&w.tick-o.last>=1200);if(!tool)return false;action='dismantle';t.tools=t.tools.filter(x=>x!==tool);t.dismantled++;a.fatigue=Math.min(100,a.fatigue+3);}
@@ -4222,7 +4225,7 @@ function materialActors(w){return ['A','B',...(w.life.population?.members||[]).m
 function materialTool(w,kind,ids=null){return (w.life.technology?.tools||[]).find(t=>kind.includes(t.kind)&&(t.condition??1)>=.2&&(!ids||t.ids.join(',')===ids.join(','))&&(ids||!t.ids.some(uid=>globalThis.GenesisWorkshopEvolution?.equipmentReserved(w.life.workshopEvolution).has(uid)))&&t.ids.every(uid=>!!lifeMatch(w,uid)));}
 function materialEquipment(w,t){return t&&{kind:t.kind,ids:t.ids,x:t.x,y:t.y,items:t.ids.map(uid=>{const o=lifeMatch(w,uid);return {id:uid,physical:techMaterial(o),x:o.x,y:o.y}})};}
 function materialRoutesRestore(w,old){const out={};for(const [id,r] of Object.entries(old||{}).slice(0,3)){if(!techActor(w,id)||!r||scienceTick(r.start,w.tick)===null||w.tick-r.start>480)continue;if(r.kind==='grain')out[id]={kind:'grain',start:r.start};else if(GenesisMaterials.recipes[r.kind]?.inputs.includes(lifeMatch(w,r.uid)?.i))out[id]={kind:r.kind,uid:r.uid,start:r.start};}return out;}
-function materialReady(w,a,id){const v=w.life,p=v.population;return Math.max(a.hunger,a.thirst,a.fatigue)<44&&!v.foodSystem?.jobs[id]&&v.technology?.job?.actor!==id&&!v.workshopRoutes?.[id]&&!v.workshopEvolution?.jobs[id]&&!p.territories?.jobs[id]&&(validActor(id)?!v.haul[id]&&!v.production.jobs[id]&&!lifeDestination(w,id):w.tick-a.born>=360&&!p.invention?.jobs[id]&&!p.community?.jobs[id]&&!p.territories?.jobs[id]);}
+function materialReady(w,a,id){const v=w.life,p=v.population;return Math.max(a.hunger,a.thirst,a.fatigue)<44&&!v.foodSystem?.jobs[id]&&v.technology?.job?.actor!==id&&!v.workshopRoutes?.[id]&&!v.workshopEvolution?.jobs[id]&&!v.chainRoutes?.[id]&&!v.chains?.jobs[id]&&!p.territories?.jobs[id]&&(validActor(id)?!v.haul[id]&&!v.production.jobs[id]&&!lifeDestination(w,id):w.tick-a.born>=360&&!p.invention?.jobs[id]&&!p.community?.jobs[id]&&!p.territories?.jobs[id]);}
 function materialSource(w){return {...w.life.grove,kind:'grove'};}
 function materialAction(w,a,id){
  const v=w.life,m=v.materials,api=globalThis.GenesisMaterials;if(!m||!api||Math.max(a.hunger,a.thirst,a.fatigue)>=58)return false;
@@ -4231,7 +4234,7 @@ function materialAction(w,a,id){
    if(!o||!at){api.cancel(m,id,w.tick);return false;}if(!validActor(id))a.goal='gather';
    if(townRange(o,at)>5){carryPart(a,o,at);return true;}if(townRange(a,at)>5){moveToPlan(a,at.x,at.y,4);return true;}
    const from=o.i;globalThis.GenesisProvenance?.sync(w);const result=api.advance(m,{tick:w.tick,actorId:id,actor:a,input:o,equipment:materialEquipment(w,t),hearth,transform:(item,newType)=>{item.i=newType;return true;}});
-   if(result.status==='complete'){globalThis.GenesisProvenance?.transform(w,o,id,from,j.kind);if(t){t.condition=Math.max(0,(t.condition??1)-.04);t.uses++;}globalThis.GenesisVocations?.record(w,v.population,id,'crafting',2);techMemory(w,id,'Переработал '+types[from][0]+' → '+types[o.i][0]);note(id+' · '+types[from][0]+' → '+types[o.i][0]);}return !['idle','cancelled','blocked'].includes(result.status);
+   if(result.status==='complete'){globalThis.GenesisProvenance?.transform(w,o,id,from,j.kind);if(v.chains)GenesisChains.useFixture(v.chains,{tick:w.tick,actorId:id,actor:a,output:o,event:result.event,events:m.events,objects:w.objects,cost:2});if(t){t.condition=Math.max(0,(t.condition??1)-.04);t.uses++;}globalThis.GenesisVocations?.record(w,v.population,id,'crafting',2);techMemory(w,id,'Переработал '+types[from][0]+' → '+types[o.i][0]);note(id+' · '+types[from][0]+' → '+types[o.i][0]);}return !['idle','cancelled','blocked'].includes(result.status);
  }
  let route=r[id];if(route&&w.tick-route.start>480){delete r[id];route=null;}
  if(!route){if(!materialReady(w,a,id)||w.tick%12!==0||Object.keys(r).length>=2)return false;
@@ -4256,7 +4259,7 @@ function workshopRoutesRestore(w,old){const out={};for(const [id,r] of Object.en
 function workshopAction(w,a,id){const v=w.life,z=v.workshopEvolution,api=globalThis.GenesisWorkshopEvolution;if(!z||!api||Math.max(a.hunger,a.thirst,a.fatigue)>=58)return false;
  const routes=v.workshopRoutes,j=z.jobs[id];
  if(j){const input=lifeMatch(w,j.inputUid),recipe=api.recipes[j.kind],tool=workshopTool(w,recipe,j.tool.ids);if(!input||!tool){api.cancel(z,id,w.tick);return false;}if(!validActor(id))a.goal='gather';if(townRange(input,tool)>5){carryPart(a,input,tool);return true;}if(townRange(a,tool)>5){moveToPlan(a,tool.x,tool.y,4);return true;}
- const from=input.i;globalThis.GenesisProvenance?.sync(w);const result=api.advance(z,{tick:w.tick,actorId:id,actor:a,input,equipment:workshopEquipment(w,tool),transform:(item,type)=>{item.i=type;return true;}});if(result.status==='complete'){GenesisProvenance?.transform(w,input,id,from,j.kind);GenesisVocations?.record(w,v.population,id,'crafting',3);techMemory(w,id,'Усовершенствовал '+types[from][0]+' → '+types[input.i][0]);note(id+' · '+types[input.i][0]+' · качество '+Math.round(result.quality*100)+'%');}else if(result.status==='failed'){techMemory(w,id,'Неудача обработки, материал сохранён');note(id+' · не удалось улучшить '+types[from][0]);}return !['idle','cancelled','blocked','equipment','knowledge'].includes(result.status);}
+ const from=input.i;globalThis.GenesisProvenance?.sync(w);const result=api.advance(z,{tick:w.tick,actorId:id,actor:a,input,equipment:workshopEquipment(w,tool),transform:(item,type)=>{item.i=type;return true;}});if(result.status==='complete'){GenesisProvenance?.transform(w,input,id,from,j.kind);if(v.chains)GenesisChains.useFixture(v.chains,{tick:w.tick,actorId:id,actor:a,output:input,event:z.events[0],events:z.events,objects:w.objects,cost:recipe.fatigue});GenesisVocations?.record(w,v.population,id,'crafting',3);techMemory(w,id,'Усовершенствовал '+types[from][0]+' → '+types[input.i][0]);note(id+' · '+types[input.i][0]+' · качество '+Math.round(result.quality*100)+'%');}else if(result.status==='failed'){techMemory(w,id,'Неудача обработки, материал сохранён');note(id+' · не удалось улучшить '+types[from][0]);}return !['idle','cancelled','blocked','equipment','knowledge'].includes(result.status);}
  let route=routes[id];if(route&&w.tick-route.start>540){delete routes[id];route=null;}
  if(!route){if(!materialReady(w,a,id)||v.materialRoutes?.[id]||v.materials?.jobs[id]||w.tick%12!==0||w.tick<(z.next[id]||0)||Object.keys(routes).length>=2)return false;
  const reserved=lifeReserved(w),known=validActor(id)?v.seen[id]:(v.technology?.observed[id]||[]);
@@ -4272,6 +4275,28 @@ function logisticsAction(w,a,id){const v=w.life,z=v.logistics,api=globalThis.Gen
  const available=stations.filter(s=>s.kind==='outpost'&&s.condition<.85&&!(z.stores[s.id]||[]).some(e=>[3,8,25,33,34,42,43].includes(lifeMatch(w,e.uid)?.i)));
  const choice=api.plan(z,{tick:w.tick,actorId:id,actor:a,objects:w.objects,stations:available.length?available:stations.filter(s=>s.kind!=='outpost'),blocked:reserved,mass,filter:o=>raw.includes(o.i)&&(known.includes(o.uid)||townRange(a,o)<=16),priority:(o,d)=>d.kind==='outpost'?45:d.kind==='store'?15:0});
  if(!choice)return false;return api.begin(z,{tick:w.tick,actorId:id,actor:a,cargo:lifeMatch(w,choice.uid),destinationId:choice.destinationId,objects:w.objects,stations,blocked:reserved,mass}).status==='started';}
+
+function chainTool(w,ids,toolIds=null){return (w.life.technology?.tools||[]).find(t=>['support','fastener'].includes(t.kind)&&!t.ids.some(i=>ids.includes(i))&&(toolIds?t.ids.join(',')===toolIds.join(','):(t.condition??1)>=.65)&&t.ids.every(uid=>!!lifeMatch(w,uid))&&(toolIds||!Object.values(w.life.materials?.jobs||{}).some(j=>j.tool?.ids.join(',')===t.ids.join(','))&&!Object.values(w.life.workshopEvolution?.jobs||{}).some(j=>j.tool?.ids.join(',')===t.ids.join(','))));}
+function chainRoutesRestore(w,old){const out={};for(const [id,r] of Object.entries(old||{}).slice(0,3)){if(!techActor(w,id)||!r||scienceTick(r.start,w.tick)===null||w.tick-r.start>480||!Array.isArray(r.ids)||r.ids.some(uid=>!lifeMatch(w,uid)))continue;const kinds=r.ids.map(uid=>lifeMatch(w,uid).i);if(r.kind==='water'&&kinds.join(',')==='41'||r.kind==='bread'&&kinds.join(',')==='41,46'||r.kind==='fixture'&&kinds.join(',')==='44,45')out[id]={kind:r.kind,ids:r.ids.slice(),start:r.start};}return out;}
+function chainAction(w,a,id){const v=w.life,z=v.chains,api=globalThis.GenesisChains;if(!z||!api||Math.max(a.hunger,a.thirst,a.fatigue)>=58)return false;
+ const r=v.chainRoutes,j=z.jobs[id],products=v.workshopEvolution.products,hearth=w.town.sites.find(s=>s.kind==='hearth');
+ if(j){const inputs=j.ids.map(uid=>lifeMatch(w,uid)),tool=j.tool&&chainTool(w,j.ids,j.tool.ids),at=j.kind==='bread'?hearth:tool;if(inputs.some(o=>!o)||!at){api.cancel(z,id,w.tick);return false;}if(!validActor(id))a.goal='gather';for(const o of inputs)if(townRange(o,at)>4){carryPart(a,o,at);return true;}if(townRange(a,at)>5){moveToPlan(a,at.x,at.y,4);return true;}
+ if(j.kind==='bread'&&inputs[0].workshopRaw&&w.objects.filter(o=>!o.workshopRaw).length>=40)return false;
+ GenesisProvenance?.sync(w);const result=api.advance(z,{tick:w.tick,actorId:id,actor:a,objects:w.objects,hearth,equipment:workshopEquipment(w,tool),products,assignFoodUid:o=>GenesisFood.ensureIds(w)});
+ if(result.status==='complete'){if(j.kind==='bread'){GenesisProvenance?.chainBread?.(w,result.output,result.event);delete result.output.workshopRaw;lifeObjectKeys(w);GenesisVocations?.record(w,v.population,id,'cooking',3);techMemory(w,id,'Испёк хлеб из муки и воды');note(id+' · испёк хлеб из муки и воды');}else{GenesisProvenance?.fixture?.(w,result.fixture);GenesisVocations?.record(w,v.population,id,'crafting',3);techMemory(w,id,'Построил рабочий верстак');note(id+' · построил верстак');}}return !['idle','cancelled','blocked','equipment','knowledge'].includes(result.status);}
+ let route=r[id];if(route&&w.tick-route.start>480){delete r[id];route=null;}
+ if(!route){if(!materialReady(w,a,id)||v.materialRoutes?.[id]||v.materials?.jobs[id]||v.workshopRoutes?.[id]||v.workshopEvolution?.jobs[id]||v.logistics?.jobs[id]||v.population?.exchange?.jobs[id]||w.tick%12!==0||Object.keys(r).length>=2)return false;
+ const reserved=lifeReserved(w),known=validActor(id)?v.seen[id]:(v.technology?.observed[id]||[]),available=i=>w.objects.filter(o=>o.i===i&&o.uid&&!reserved.has(o.uid)&&(known.includes(o.uid)||townRange(a,o)<=14)).sort((x,y)=>townRange(a,x)-townRange(a,y));
+ const board=available(44).find(o=>products[o.uid]?.outputType===44),panel=available(45).find(o=>products[o.uid]?.outputType===45);
+ if(board&&panel&&z.fixtures.length<2&&chainTool(w,[board.uid,panel.uid]))route=r[id]={kind:'fixture',ids:[board.uid,panel.uid],start:w.tick};
+ else if(hearth&&w.objects.filter(o=>o.i===21).length<2){const flour=available(41)[0],water=available(46)[0];if(flour){if(water)route=r[id]={kind:'bread',ids:[flour.uid,water.uid],start:w.tick};else if(!w.objects.some(o=>o.i===46)&&w.objects.length<rawCapacity(w)&&!Object.values(r).some(j=>j.kind==='water'))route=r[id]={kind:'water',ids:[flour.uid],start:w.tick};}}
+ if(!route){const station=z.fixtures.find(f=>townRange(a,f)<=11&&f.condition<.65);if(station&&w.tick%24===0)return api.repairFixture(z,{tick:w.tick,actorId:id,actor:a,fixtureId:station.id,objects:w.objects}).status==='complete';return false;}}
+ if(!validActor(id))a.goal='gather';
+ if(route.kind==='water'){const source=v.spring;if(!lifeReach(a,source)){moveToPlan(a,source.x,source.y,5);return true;}if(globalThis.GenesisGovernance&&!GenesisGovernance.canHarvest(w,v.population,a,id,'water','production')){delete r[id];return false;}const before=source.supply,result=api.drawWater(z,{tick:w.tick,actorId:id,actor:a,source,sourceKind:'spring',objects:w.objects,spawn:(i,x,y)=>{if(w.objects.length>=rawCapacity(w)||!placeObject(w,i,x,y,true))return null;lifeObjectKeys(w);return w.objects.at(-1)}});if(result.status==='complete'){globalThis.GenesisGovernance?.recordAllocation(w,v.population,a,id,'water','production',before,source.supply);GenesisProvenance?.natural(w,result.output,id,'spring','regenerative',{before,after:source.supply});r[id]={kind:'bread',ids:[route.ids[0],result.output.uid],start:w.tick};return true;}delete r[id];return false;}
+ const inputs=route.ids.map(uid=>lifeMatch(w,uid)),tool=route.kind==='fixture'?chainTool(w,route.ids):null,at=route.kind==='bread'?hearth:tool;if(inputs.some(o=>!o)||!at){delete r[id];return false;}
+ for(const o of inputs)if(townRange(o,at)>4){carryPart(a,o,at);return true;}if(townRange(a,at)>5){moveToPlan(a,at.x,at.y,4);return true;}
+ if(route.kind==='bread'&&inputs[0].workshopRaw&&w.objects.filter(o=>!o.workshopRaw).length>=40){delete r[id];return false;}
+ delete r[id];for(const o of inputs)GenesisProvenance?.transfer(w,o,id,hearth?'tool':'workshop');return api.begin(z,{tick:w.tick,actorId:id,actor:a,kind:route.kind,inputs,objects:w.objects,hearth,equipment:workshopEquipment(w,tool),products,blocked:lifeReserved(w)}).status==='started';}
 
 function initLife(w){
   const old=w.life?.version===1?w.life:{},since=scienceTick(old.since,w.tick)??w.tick;
@@ -4336,6 +4361,7 @@ function initLife(w){
   if(globalThis.GenesisWorkshopEvolution){v.workshopEvolution=GenesisWorkshopEvolution.restore(old.workshopEvolution,w.tick,w.objects,materialActors(w));v.workshopRoutes=workshopRoutesRestore(w,old.workshopRoutes);}
   if(globalThis.GenesisEcology){v.ecology=GenesisEcology.restore(old.ecology,w.tick);for(const t of v.foodSystem?.trees||[])if(t.watered!==null)t.ripe=GenesisEcology.growth(w,t,GenesisFood.GROWTH);}
   if(globalThis.GenesisLogistics)v.logistics=GenesisLogistics.restore(old.logistics,w.tick,w.objects,materialActors(w),logisticsStations(w));
+  if(globalThis.GenesisChains){v.chains=GenesisChains.restore(old.chains,w.tick,w.objects,materialActors(w));v.chainRoutes=chainRoutesRestore(w,old.chainRoutes);}
   return v;
 }
 function lifePredict(w,id,act,i,j){
@@ -4700,6 +4726,7 @@ function lifeAction(w,a,urgent){
   if(w.town.active&&w.town.active[id].placed===null)return false;
   if(v.production?.jobs[id]&&productionAction(w,a,id))return true;
   if(v.technology?.job?.actor===id&&techAction(w,a,id))return true;
+  if((v.chains?.jobs[id]||v.chainRoutes?.[id])&&chainAction(w,a,id))return true;
   if(v.logistics?.jobs[id]&&logisticsAction(w,a,id))return true;
   if((v.workshopEvolution?.jobs[id]||v.workshopRoutes?.[id])&&workshopAction(w,a,id))return true;
   if((v.materials?.jobs[id]||v.materialRoutes?.[id])&&materialAction(w,a,id))return true;
@@ -4710,6 +4737,7 @@ function lifeAction(w,a,urgent){
   if(craftRepair(w,a,id))return true;
   if(craftUse(w,a,id))return true;
   if(v.population?.governance&&!v.haul[id]&&!v.production?.jobs[id]&&!lifeDestination(w,id)&&!v.foodSystem?.jobs[id]&&!v.materialRoutes?.[id]&&!v.workshopRoutes?.[id]&&GenesisGovernance.action(w,v.population,a,(actor,p)=>moveToPlan(actor,p.x,p.y,4),id))return true;
+  if(v.chains&&chainAction(w,a,id))return true;
   if(v.logistics&&logisticsAction(w,a,id))return true;
   if(v.workshopEvolution&&workshopAction(w,a,id))return true;
   if(v.materials&&materialAction(w,a,id))return true;
@@ -4744,6 +4772,7 @@ function lifeAfter(w){
   if(globalThis.GenesisFood)GenesisFood.after(w);
   if(globalThis.GenesisEcology)GenesisEcology.after(w);
   if(v.logistics)GenesisLogistics.maintain(v.logistics,w.tick,w.objects,materialActors(w),logisticsStations(w));
+  if(v.chains){GenesisChains.maintain(v.chains,w.tick,materialActors(w),w.objects);for(const [id,r] of Object.entries(v.chainRoutes))if(!techActor(w,id)||w.tick-r.start>480)delete v.chainRoutes[id];}
   if(globalThis.GenesisVocations&&v.population)GenesisVocations.after(w,v.population);
   if(globalThis.GenesisApprentice&&v.population)GenesisApprentice.after(w,v.population);
   if(globalThis.GenesisGovernance&&v.population)GenesisGovernance.after(w,v.population);
@@ -4773,6 +4802,7 @@ function lifeTask(w,id){
   }
   if(w.aid.active||w.norms.active||w.speech.journey?.to===id||(!lifeDestination(w,id)&&townService(w,a,null)))return '';
   if(w.town.active&&w.town.active[id].placed===null)return '';
+  if(v.chains?.jobs[id]||v.chainRoutes?.[id])return GenesisChains.recipes[(v.chains.jobs[id]||v.chainRoutes[id]).kind]?.label||'Набираю воду для выпечки';
   if(v.logistics?.jobs[id])return 'Перевожу груз в '+v.logistics.jobs[id].destinationId;
   if(v.workshopEvolution?.jobs[id]||v.workshopRoutes?.[id])return GenesisWorkshopEvolution.recipes[(v.workshopEvolution.jobs[id]||v.workshopRoutes[id]).kind]?.label||'Улучшаю детали';
   if(v.materials?.jobs[id]||v.materialRoutes?.[id])return GenesisMaterials.recipes[(v.materials.jobs[id]||v.materialRoutes[id]).kind]?.label||'Собираю зерно';
@@ -4822,7 +4852,7 @@ function seedHabitat(w){
   return true;
 }
 function placeObject(w,i,x,y,workshop=false){
-  const raw=workshop&&(productionTypes.includes(i)||(!!globalThis.GenesisMaterials?.properties[i]||!!globalThis.GenesisWorkshopEvolution?.properties[i]));
+  const raw=workshop&&(productionTypes.includes(i)||(!!globalThis.GenesisMaterials?.properties[i]||(!!globalThis.GenesisWorkshopEvolution?.properties[i]||!!globalThis.GenesisChains?.properties[i])));
   if(!validThing(i)||!Number.isFinite(x)||!Number.isFinite(y)||w.objects.length>=workshopCapacity(w)||(!raw&&w.objects.filter(o=>o.workshopRaw!==true).length>=40))return false;
   const item=itemPoint(i,Math.max(17,Math.min(343,x)),Math.max(18,Math.min(261,y)));
   if(raw)item.workshopRaw=true;
@@ -4856,7 +4886,7 @@ function recordDay(w){
 }
 function validateWorld(w){
   if(!w||!validAgent(w)||!validAgent(w.peer)||w.peer.peer!==undefined||!Number.isSafeInteger(w.tick)||w.tick<0||w.tick>Number.MAX_SAFE_INTEGER-10000||!Number.isFinite(w.socialAt))return false;
-  if(!Array.isArray(w.objects)||w.objects.length>46||w.objects.filter(o=>o?.workshopRaw!==true).length>40||!w.objects.every(o=>o&&(!o.workshopRaw||o.workshopRaw===true&&(productionTypes.includes(o.i)||(!!globalThis.GenesisMaterials?.properties[o.i]||!!globalThis.GenesisWorkshopEvolution?.properties[o.i])))&&validThing(o.i)&&Number.isFinite(o.x)&&Number.isFinite(o.y)&&o.x>=0&&o.x<=360&&o.y>=0&&o.y<=280))return false;
+  if(!Array.isArray(w.objects)||w.objects.length>46||w.objects.filter(o=>o?.workshopRaw!==true).length>40||!w.objects.every(o=>o&&(!o.workshopRaw||o.workshopRaw===true&&(productionTypes.includes(o.i)||(!!globalThis.GenesisMaterials?.properties[o.i]||(!!globalThis.GenesisWorkshopEvolution?.properties[o.i]||!!globalThis.GenesisChains?.properties[o.i]))))&&validThing(o.i)&&Number.isFinite(o.x)&&Number.isFinite(o.y)&&o.x>=0&&o.x<=360&&o.y>=0&&o.y<=280))return false;
   if(![w.log,w.audit].every(arr=>Array.isArray(arr)&&arr.length<=40&&arr.every(x=>typeof x==='string')))return false;
   if(!Array.isArray(w.signals)||w.signals.length>30||!w.signals.every(x=>x&&typeof x.text==='string'&&typeof x.from==='string'&&typeof x.to==='string'))return false;
   for(const a of [w,w.peer]){

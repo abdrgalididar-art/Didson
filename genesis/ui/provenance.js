@@ -10,7 +10,7 @@ const destinations={camp:'лагерь',workshop:'мастерская',tool:'и
 const reasonLabels={food:'съеден',water:'выпит',building:'израсходован при строительстве',material:'израсходован как материал',removed:'удалён'};
 const buildingLabels={store:'общественный склад',water:'водосборник',grove:'уход за рощей'};
 const recipes={store:[25,30],water:[3,25],grove:[25,30]};
-const cookLabels={pie:'пирог',stew:'приготовленное яблоко'}, cookTypes={pie:[0,1,21],stew:[0,1]};
+const cookLabels={pie:'пирог',stew:'приготовленное яблоко',bread:'хлеб из муки и воды'}, cookTypes={pie:[0,1,21],stew:[0,1],bread:[41,46]};
 const technologyLabels={support:'Опора',cushion:'Мягкая подкладка',insulate:'Тепловой экран',carrier:'Переноска',fastener:'Крепление'};
 const has=(o,k)=>!!o&&Object.prototype.hasOwnProperty.call(o,k);
 const isId=x=>typeof x==='string'&&ID.test(x);
@@ -53,6 +53,7 @@ function normalizedItem(key,r,tick){
     origin:o.kind!=='unknown'&&o.tick<r.observed?{kind:'unknown'}:o,events,...(typeof r.product==='string'&&r.product.length<=100?{product:r.product}:{})};
 }
 function productKey(x){
+  if(/^W[1-9][0-9]{0,5}$/.test(x?.id)&&integer(x.tick,0,Number.MAX_SAFE_INTEGER))return 'fixture:'+x.id+':'+x.tick;
   if(/^O[1-9][0-9]{0,5}$/.test(x?.id)&&integer(x.built,0,Number.MAX_SAFE_INTEGER))return 'outpost:'+x.id+':'+x.built;
   if(Array.isArray(x?.ids)&&x.ids.length>=2&&x.ids.length<=3&&new Set(x.ids).size===x.ids.length&&x.ids.every(n=>uid(n)!==null)&&actor(x.creator)&&integer(x.tick,0,Number.MAX_SAFE_INTEGER)){
     if(has(technologyLabels,x.kind))return 'tech:'+x.kind+':'+x.creator+':'+x.tick+':'+x.ids.join(',');
@@ -73,6 +74,7 @@ function normalizedProduct(key,r,tick){
   if(parts.some(p=>!p)||new Set(parts.map(x=>x.id)).size!==parts.length||new Set(parts.map(x=>x.uid)).size!==parts.length)return null;
   if(r.kind==='composite'&&parts.length===3&&actor(r.creator)&&key===productKey({ids:parts.map(x=>x.uid),creator:r.creator,tick:r.tick}))return {kind:'composite',tick:r.tick,creator:r.creator,parts};
   if(r.kind==='technology'&&parts.length>=2&&parts.length<=3&&has(technologyLabels,r.toolKind)&&actor(r.creator)&&key===productKey({kind:r.toolKind,ids:parts.map(x=>x.uid),creator:r.creator,tick:r.tick}))return {kind:'technology',toolKind:r.toolKind,tick:r.tick,creator:r.creator,parts};
+  if(r.kind==='fixture'&&parts.length===2&&/^W[1-9][0-9]{0,5}$/.test(r.site)&&actor(r.creator)&&key==='fixture:'+r.site+':'+r.tick&&parts[0].type===44&&parts[1].type===45)return {kind:'fixture',tick:r.tick,creator:r.creator,site:r.site,parts};
   if(r.kind==='outpost'&&parts.length===2&&/^O[1-9][0-9]{0,5}$/.test(r.site)&&actor(r.creator)&&key==='outpost:'+r.site+':'+r.tick&&[3,33,43,45].includes(parts[0].type)&&[8,25,34,42,44].includes(parts[1].type))return {kind:'outpost',tick:r.tick,creator:r.creator,site:r.site,parts};
   if(r.kind==='building'&&parts.length===2&&has(recipes,r.site)&&recipes[r.site].every((n,i)=>n===parts[i].type)&&key===productKey({kind:r.site,tick:r.tick}))return {kind:'building',tick:r.tick,creator:actor(r.creator),site:r.site,parts};
   return null;
@@ -259,6 +261,15 @@ function harvest(w,o,id,tree){
   return true;
 }
 function outpost(w,b,objects,id){const v=ledger(w),key=productKey(b);if(!v||!key?.startsWith('outpost:')||b.built!==w.tick||!w.life.population?.territories?.outposts.includes(b)||!actor(id)||!Array.isArray(objects)||objects.length!==2||objects.some(o=>w.objects.includes(o))||has(v.products,key))return false;const rows=objects.map(o=>v.items[o.provenanceId]);if(rows.some((r,i)=>!r||r.uid!==objects[i].uid||r.state!=='consumed'||!r.events.some(e=>e.tick===w.tick&&e.kind==='consume'&&e.reason==='building')))return false;v.products[key]={kind:'outpost',tick:w.tick,creator:id,site:b.id,parts:rows.map(r=>part(r,w.tick))};prune(v);return true;}
+function chainBread(w,output,e){
+ const v=ledger(w);if(!v||!e||e.event!=='bread'||!w.life.chains?.events.includes(e)||e.tick!==w.tick||!actor(e.actor)||output.i!==21||output.uid!==e.flourUid||output.foodUid!==e.foodUid||!w.objects.includes(output)||w.objects.some(o=>o.uid===e.waterUid))return false;
+ const f=v.items[e.inputRefs?.[0]?.provenanceId],water=v.items[e.inputRefs?.[1]?.provenanceId];if(!f||!water||f===water||f.state!=='present'||water.state!=='present'||f.uid!==e.flourUid||water.uid!==e.waterUid||f.type!==41||water.type!==46||water.product)return false;
+ const parts=[part(f,w.tick),part(water,w.tick)],key='food:'+f.id;
+ if(has(v.products,key))return false;
+ water.state='consumed';water.product=key;record(v,water,{kind:'consume',tick:w.tick,actor:e.actor,reason:'material'});
+ f.type=21;f.uid=null;f.foodUid=e.foodUid;f.origin={kind:'manufactured',tick:w.tick,actor:e.actor,recipe:'bread',inputs:[f.id,water.id]};record(v,f,{kind:'transform',tick:w.tick,actor:e.actor,from:41,to:21,recipe:'bread'});v.products[key]={kind:'food',tick:w.tick,creator:e.actor,recipe:'bread',output:f.id,parts};prune(v);return true;
+}
+function fixture(w,b){const v=ledger(w),key=productKey(b);if(!v||!key?.startsWith('fixture:')||b.tick!==w.tick||!w.life.chains?.fixtures.includes(b)||has(v.products,key))return false;const items=b.ids.map(uid=>w.objects.find(o=>o.uid===uid));if(items.some(o=>!o)||items[0].i!==44||items[1].i!==45)return false;const rows=items.map(o=>present(w,o));if(rows.some(r=>!r))return false;v.products[key]={kind:'fixture',tick:w.tick,creator:b.creator,site:b.id,parts:rows.map(r=>part(r,w.tick))};for(const r of rows)record(v,r,{kind:'assemble',tick:w.tick,actor:b.creator});prune(v);return true;}
 function transform(w,o,id,from,recipe){
  const v=ledger(w),r=v?.items[o?.provenanceId];if(!v||!r||r.state!=='present'||r.uid!==uid(o.uid)||r.type!==from||!w.objects.includes(o)||!actor(id)||typeof recipe!=='string'||type(o.i)===null||from===o.i)return false;
  const prior=[...(w.life.materials?.events||[]),...(w.life.workshopEvolution?.events||[])].find(e=>['transform','complete'].includes(e.event)&&e.actor===id&&e.tick===w.tick&&e.uid===o.uid&&e.inputType===from&&e.outputType===o.i&&e.kind===recipe);if(!prior)return false;
@@ -286,10 +297,10 @@ function lines(w,o){
 function productLines(w,product){
   const v=ledger(w),r=v?.products[productKey(product)||('food:'+product?.provenanceId)];
   if(!r)return ['Происхождение изделия неизвестно (нет подтверждённой записи)'];
-  const result=[(r.kind==='composite'?'Составной инструмент · детали сохранены':r.kind==='technology'?technologyLabels[r.toolKind]+' · детали сохранены':r.kind==='food'?'Приготовленная еда · ингредиенты израсходованы':r.kind==='outpost'?'Аванпост · материалы израсходованы':'Постройка · материалы израсходованы')+' · такт '+r.tick+(r.creator?' · '+r.creator:'')];
+  const result=[(r.kind==='composite'?'Составной инструмент · детали сохранены':r.kind==='technology'?technologyLabels[r.toolKind]+' · детали сохранены':r.kind==='food'?'Приготовленная еда · ингредиенты израсходованы':r.kind==='outpost'?'Аванпост · материалы израсходованы':r.kind==='fixture'?'Рабочий верстак · детали сохранены':'Постройка · материалы израсходованы')+' · такт '+r.tick+(r.creator?' · '+r.creator:'')];
   for(const p of r.parts)result.push('Материал '+(p.uid!==null&&p.uid!==undefined?'UID '+p.uid:p.foodUid!==null&&p.foodUid!==undefined?'пищевой UID '+p.foodUid:p.id)+' · тип '+p.type+' · '+originText(p.origin));
   return result;
 }
-const api={restore,sync,gift,natural,transfer,consume,assemble,build,produce,harvest,outpost,transform,lines,productLines,originText};
+const api={restore,sync,gift,natural,transfer,consume,assemble,build,produce,harvest,outpost,chainBread,fixture,transform,lines,productLines,originText};
 root.GenesisProvenance=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 41.0</title>
+<title>EGO Genesis 42.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
@@ -41,6 +41,7 @@
 <script src="ui/discoveries.js"></script>
 <script src="ui/pacts.js"></script>
 <script src="ui/legacy.js"></script>
+<script src="ui/fieldwork.js"></script>
 <script src="ui/continuity.js"></script>
 <script src="ui/population.js"></script>
 <script src="ui/lifeboard.js"></script>
@@ -55,6 +56,7 @@
 <script defer src="ui/memory.js"></script>
 <script defer src="ui/yearbook.js"></script>
 <script defer src="ui/moments.js"></script>
+<script defer src="ui/experiments.js"></script>
 <script defer src="ui/scene.js"></script>
 <script defer src="ui/dialogue.js"></script>
 <script defer src="ui/mind.js"></script>
@@ -64,7 +66,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">41.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">42.0</small></div>
   <button id="musicSwitch" aria-label="Музыка" aria-pressed="true">
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="mute" d="M16.5 9.5l5 5m0-5-5 5"/></svg>
   </button>
@@ -97,6 +99,9 @@
         <button class="primary" id="addObject"><i data-icon="plus"></i>Дать предмет</button>
       </div>
 
+      <button id="experimentLive" hidden class="full roadEntry">
+        <span><b id="experimentAction"></b><small id="experimentReason"></small></span><i data-icon="chevron"></i>
+      </button>
       <button id="memoryCard" class="full" hidden>
         <canvas id="mapThumb" width="270" height="210" aria-hidden="true"></canvas>
         <span><b>Память сообщества</b><small id="memorySub"></small></span>
@@ -499,6 +504,18 @@
     </svg>
     <span><b>Жизнь мира</b><small id="yearPreview"></small></span><i data-icon="chevron"></i>
   </button>
+  <button id="experimentEntry" class="full roadEntry">
+    <svg viewBox="0 0 52 52" width="49" height="49" aria-hidden="true">
+      <circle cx="26" cy="26" r="25" fill="#55412c"/>
+      <circle cx="38" cy="12" r="4" fill="#ffe081"/>
+      <path d="M4 32 Q13 17 22 23 L34 15 L49 31 Q30 58 4 32" fill="#40605a"/>
+      <path d="M9 35 H35 Q42 35 43 29 M13 30 H37" fill="none" stroke="#f9c682" stroke-width="3" stroke-linecap="round"/>
+      <path d="M13 28 V20 L18 16 H32 L36 20 V28Z" fill="#e6ad66" stroke="#563e26" stroke-width="1.5"/>
+      <path d="M14 20 L18 16 H32 L36 20Z" fill="#ffe4a8"/>
+      <path d="M22 16 L20 20 V28 M30 16 L28 20 V28" stroke="#287c69" stroke-width="3" fill="none"/>
+    </svg>
+    <span><b>Опыты в пути</b><small id="experimentPreview">Как жители облегчают доставку</small></span><i data-icon="chevron"></i>
+  </button>
   <button id="memoryLearn" class="full memoryEntry" hidden>Мастера и ученики <i data-icon="chevron"></i></button>
   <div class="block"><div class="line"><h2 id="journalDay"></h2><small id="journalTime"></small></div><div class="metricstrip" id="journalCounts"></div>
     <div class="line"><label for="plotKind">По дням</label><select id="plotKind"><option value="words">Общие слова</option><option value="goals">Цели</option><option value="studies">Гипотезы</option><option value="projects">Проекты</option><option value="trips">Маршруты</option></select></div>
@@ -539,7 +556,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 41.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 42.0 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -588,6 +605,7 @@
     <div id="supperSheet" hidden></div>
     <div id="conflictSheet" hidden></div>
     <div id="tradeSheet" hidden></div>
+    <div id="experimentSheet" hidden></div>
     <div id="yearSheet" hidden>
       <div id="yearWindows" class="choices wide" role="group" aria-label="Период наблюдения">
         <button data-window="10">10 дней</button><button data-window="30">30 дней</button><button data-window="100">100 дней</button>
@@ -4160,6 +4178,7 @@ function lifeRestoreJob(w,e){
 // Every physical part has one owner, even during a trip or an interrupted experiment.
 function lifeReserved(w,skipKitchen=false,skipConflict=false){
   const v=w.life,ids=new Set((w.craftTools||[]).flatMap(t=>t.ids));
+  globalThis.GenesisFieldwork?.reserve(w,ids);
   for(const t of v.technology?.tools||[])for(const uid of t.ids)ids.add(uid);
   for(const uid of v.technology?.job?.ids||[])ids.add(uid);
   for(const r of Object.values(v.materialRoutes||{}))if(r.uid)ids.add(r.uid);
@@ -4563,12 +4582,24 @@ function workshopAction(w,a,id){const v=w.life,z=v.workshopEvolution,api=globalT
 
 function logisticsStations(w){const v=w.life;return [{id:'camp',kind:'camp',x:v.camp.x,y:v.camp.y,capacity:4,active:true},...(v.population?.civic?.buildings||[]).filter(b=>b.kind==='store').map(b=>({id:'store',kind:'store',x:b.x,y:b.y,capacity:6,condition:b.condition})),...(v.population?.territories?.outposts||[]).map(b=>({id:b.id,kind:'outpost',x:b.x,y:b.y,capacity:b.capacity,condition:b.condition}))];}
 function logisticsAction(w,a,id){const v=w.life,z=v.logistics,api=globalThis.GenesisLogistics;if(!z||!api||Math.max(a.hunger,a.thirst,a.fatigue)>=58)return false;const stations=logisticsStations(w),mass=o=>properties[o.i]?.mass,j=z.jobs[id];
- if(j){const cargo=lifeMatch(w,j.uid);if(!validActor(id))a.goal='gather';const result=api.advance(z,{tick:w.tick,actorId:id,actor:a,cargo,objects:w.objects,stations,mass});if(result.status==='complete'){const ac=z.accounts||(z.accounts={});ac[id]??={delivered:0};ac[id].delivered=planNumber(ac[id].delivered)+1;const dest=result.destination;globalThis.GenesisProvenance?.transfer(w,cargo,id,dest.kind==='camp'?'camp':dest.kind==='outpost'?'outpost':'store');globalThis.GenesisVocations?.record(w,v.population,id,'hauling',2);techMemory(w,id,'Доставил '+types[cargo.i][0]+' на '+dest.id);note(id+' · доставка '+types[cargo.i][0]+' → '+dest.id);return true;}return !['idle','needs','cancelled'].includes(result.status);}
+ const study=globalThis.GenesisFieldwork;
+ if(j){
+   const cargo=lifeMatch(w,j.uid);if(!validActor(id))a.goal='gather';
+   if(cargo&&study?.prepare(w,a,id,j))return true;
+   const before={distance:j.carried,effort:j.effort};
+   const result=api.advance(z,{tick:w.tick,actorId:id,actor:a,cargo,objects:w.objects,stations,mass,loadFactor:study?.factor(w,id,j)});
+   study?.afterMove(w,a,id,j,before,result);
+   if(result.status==='complete'){const ac=z.accounts||(z.accounts={});ac[id]??={delivered:0};ac[id].delivered=planNumber(ac[id].delivered)+1;const dest=result.destination;globalThis.GenesisProvenance?.transfer(w,cargo,id,dest.kind==='camp'?'camp':dest.kind==='outpost'?'outpost':'store');globalThis.GenesisVocations?.record(w,v.population,id,'hauling',2);techMemory(w,id,'Доставил '+types[cargo.i][0]+' на '+dest.id);note(id+' · доставка '+types[cargo.i][0]+' → '+dest.id);return true;}return !['idle','needs','cancelled'].includes(result.status);}
  if(w.tick%24!==0||!materialReady(w,a,id)||v.materialRoutes?.[id]||v.materials?.jobs[id]||v.workshopRoutes?.[id]||v.workshopEvolution?.jobs[id]||v.population?.exchange?.jobs[id]||v.population?.territories?.jobs[id]||Object.keys(z.jobs).length>=2)return false;
  const reserved=optionalParts(w,id),known=validActor(id)?v.seen[id]:(v.technology?.observed[id]||[]),raw=[3,8,25,27,30,33,34,42,43];
  const available=stations.filter(s=>s.kind==='outpost'&&s.condition<.85&&!(z.stores[s.id]||[]).some(e=>[3,8,25,33,34,42,43].includes(lifeMatch(w,e.uid)?.i)));
  const choice=api.plan(z,{tick:w.tick,actorId:id,actor:a,objects:w.objects,stations:available.length?available:stations.filter(s=>s.kind!=='outpost'),blocked:reserved,mass,filter:o=>raw.includes(o.i)&&(known.includes(o.uid)||townRange(a,o)<=16),priority:(o,d)=>d.kind==='outpost'?45:d.kind==='store'?15:0});
- if(!choice)return false;return api.begin(z,{tick:w.tick,actorId:id,actor:a,cargo:lifeMatch(w,choice.uid),destinationId:choice.destinationId,objects:w.objects,stations,blocked:reserved,mass}).status==='started';}
+ if(!choice)return false;
+ const result=api.begin(z,{tick:w.tick,actorId:id,actor:a,cargo:lifeMatch(w,choice.uid),destinationId:choice.destinationId,objects:w.objects,stations,blocked:reserved,mass});
+ if(result.status!=='started')return false;
+ study?.start(w,a,id,result.job,stations.find(x=>x.id===choice.destinationId));
+ return true;
+}
 
 function chainTool(w,ids,toolIds=null){return (w.life.technology?.tools||[]).find(t=>['support','fastener'].includes(t.kind)&&!t.ids.some(i=>ids.includes(i))&&(toolIds?t.ids.join(',')===toolIds.join(','):(t.condition??1)>=.65)&&t.ids.every(uid=>!!lifeMatch(w,uid))&&(toolIds||!Object.values(w.life.materials?.jobs||{}).some(j=>j.tool?.ids.join(',')===t.ids.join(','))&&!Object.values(w.life.workshopEvolution?.jobs||{}).some(j=>j.tool?.ids.join(',')===t.ids.join(','))));}
 function chainRoutesRestore(w,old){const out={};for(const [id,r] of Object.entries(old||{}).slice(0,3)){if(!techActor(w,id)||!r||scienceTick(r.start,w.tick)===null||w.tick-r.start>480||!Array.isArray(r.ids)||r.ids.some(uid=>!lifeMatch(w,uid)))continue;const kinds=r.ids.map(uid=>lifeMatch(w,uid).i);if(r.kind==='water'&&kinds.join(',')==='41'||r.kind==='bread'&&kinds.join(',')==='41,46'||r.kind==='fixture'&&kinds.join(',')==='44,45')out[id]={kind:r.kind,ids:r.ids.slice(),start:r.start};}return out;}
@@ -4665,6 +4696,7 @@ function initLife(w){
   if(globalThis.GenesisKitchen)v.kitchen=GenesisKitchen.restore(w,old.kitchen);
   if(globalThis.GenesisConflict)v.conflict=GenesisConflict.restore(w,old.conflict);
   if(globalThis.GenesisDiscoveries)GenesisDiscoveries.restore(w,old.discoveries);
+  if(globalThis.GenesisFieldwork&&v.logistics&&v.discoveries)GenesisFieldwork.restore(w,old.fieldwork);
   if(globalThis.GenesisLegacy)GenesisLegacy.restore(w,old.legacy);
   globalThis.GenesisEvolution?.resume(w,old.population?.evolution);
   globalThis.GenesisContinuity?.restore(w,old.continuity);
@@ -5111,6 +5143,7 @@ function lifeAfter(w){
   if(globalThis.GenesisFood)GenesisFood.after(w);
   if(globalThis.GenesisEcology)GenesisEcology.after(w);
   if(v.logistics){GenesisLogistics.maintain(v.logistics,w.tick,w.objects,materialActors(w),logisticsStations(w));for(const id of Object.keys(v.logistics.accounts||{}))if(!techActor(w,id))delete v.logistics.accounts[id];}
+  globalThis.GenesisFieldwork?.after(w);
   if(v.chains){GenesisChains.maintain(v.chains,w.tick,materialActors(w),w.objects);for(const [id,r] of Object.entries(v.chainRoutes))if(!techActor(w,id)||w.tick-r.start>480)delete v.chainRoutes[id];}
   if(globalThis.GenesisVocations&&v.population)GenesisVocations.after(w,v.population);
   if(globalThis.GenesisApprentice&&v.population)GenesisApprentice.after(w,v.population);
@@ -5149,6 +5182,10 @@ function lifeTask(w,id){
   if(w.aid.active||w.norms.active||w.speech.journey?.to===id||(!lifeDestination(w,id)&&townService(w,a,null)))return '';
   if(w.town.active&&w.town.active[id].placed===null)return '';
   if(v.chains?.jobs[id]||v.chainRoutes?.[id])return GenesisChains.recipes[(v.chains.jobs[id]||v.chainRoutes[id]).kind]?.label||'Набираю воду для выпечки';
+  if(v.fieldwork?.tasks[id]){
+    const t=v.fieldwork.tasks[id];
+    return t.stage<2?'Собираю детали для доставки':'Проверяю в пути · '+GenesisFieldwork.labels[GenesisFieldwork.evaluate(t.parts).kind];
+  }
   if(v.logistics?.jobs[id])return 'Перевожу груз в '+v.logistics.jobs[id].destinationId;
   if(v.workshopEvolution?.jobs[id]||v.workshopRoutes?.[id])return GenesisWorkshopEvolution.recipes[(v.workshopEvolution.jobs[id]||v.workshopRoutes[id]).kind]?.label||'Улучшаю детали';
   if(v.materials?.jobs[id]||v.materialRoutes?.[id])return GenesisMaterials.recipes[(v.materials.jobs[id]||v.materialRoutes[id]).kind]?.label||'Собираю зерно';
@@ -5306,6 +5343,8 @@ function meadowOwners(w){
     ids([left,right],stage==='check'?otherPerson(lead):lead,stage==='check'?'повторяет опыт':'опыт');
   }
   const tech=v.technology;
+  for(const [id,t] of Object.entries(v.fieldwork?.tasks||{}))ids(t.ids,id,'опыт в пути');
+  for(const r of v.fieldwork?.rigs||[])ids(r.ids,null,'деталь снаряжения',true);
   if(tech?.job)ids(tech.job.ids,tech.job.actor,'изобретение');
   for(const [jobs,reason] of [
     [v.logistics?.jobs,'доставка'],[v.production?.jobs,'производство'],

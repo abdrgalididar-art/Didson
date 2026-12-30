@@ -13,6 +13,7 @@ window.GenesisCollection=(()=>{
  const source=d=>d.parts.map(i=>types[i][0]).join(' + ');
  const chapters={family:'Редкая находка. По книге другие жители могут научиться готовить тушёное яблоко.',spear:'Во время спора житель может взять это копьё.'};
  function paintItem(c,kind,x,y,k){
+  if(window.GenesisFieldwork.isKind(kind)){window.GenesisExperiments.icon(c,kind,x,y,k);return}
   c.save();c.translate(x,y);c.scale(k,k);c.lineJoin='round';c.lineCap='round';
   const shape=(s,color,outline,width=1)=>{
    const path=new Path2D(s);
@@ -95,6 +96,7 @@ window.GenesisCollection=(()=>{
    desc.append(node('b',api.title(d)));
    if(d.parts.length)desc.append(node('small',source(d)));
    if(full&&d.skills)desc.append(node('small',d.by.map((id,i)=>id+' '+d.skills[i]).join(' · ')));
+   if(full&&window.GenesisFieldwork.isKind(d.kind))desc.append(node('small','Проверено на доставке'));
    if(full&&chapters[d.kind])desc.append(node('small',chapters[d.kind]));
    if(full||!d.parts.length)desc.append(node('small',day(d.tick)+'  ·  '+authors(w,d),'signature'));
    b.append(thumb(d),desc,node('span','','plusGift'));b.onclick=()=>choose(d);rows.append(b);

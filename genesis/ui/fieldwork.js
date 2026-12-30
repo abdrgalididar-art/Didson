@@ -1,0 +1,383 @@
+// Genesis 42 · a transport experiment is attached to a real delivery.
+// No timers manufacture goods. A prototype consists of two reserved world UIDs.
+// The control prices the exact same loaded steps at the ordinary unaided rate.
+(function(root){
+'use strict';
+const labels=Object.freeze({runner:'Волокуша',sling:'Грузовая петля',rollers:'Грузовые катки'});
+const isKind=k=>Object.prototype.hasOwnProperty.call(labels,k);
+const person=x=>typeof x==='string'&&/^(A|B|C[1-9]\d{0,5})$/.test(x);
+const ok=(x,hi=1e7)=>Number.isFinite(x)&&x>=0&&x<=hi;
+const integer=(x,hi=1e7)=>Number.isSafeInteger(x)&&ok(x,hi);
+const cap=(n,lo=0,hi=1)=>Math.min(hi,Math.max(n,lo));
+const list=(x,n)=>Array.isArray(x)?x.slice(0,n):[];
+const count=x=>integer(x)?x:0;
+const dist=(a,b)=>a&&b?Math.hypot(a.x-b.x,a.y-b.y):Infinity;
+const item=i=>root.GenesisAtlas.at(i);
+const eligible=i=>integer(i,999)&&item(i)?.group==='explore'&&![40,41,46].includes(i);
+const signature=(k,parts)=>k+'/'+parts.join('.');
+const find=(w,key)=>root.GenesisDiscoveries.find(w,key);
+const at=(w,id)=>root.techActor(w,id);
+const live=(w,id)=>person(id)&&!!at(w,id);
+const activity=(w,id)=>w.life.fieldwork?.tasks[id];
+const slots=6,minRoad=36,limit=48;
+function push(a,e,n){a.unshift(e);if(a.length>n)a.length=n}
+const physical=(w,t)=>t.ids.map(uid=>lifeMatch(w,uid));
+const intact=(w,t)=>physical(w,t).every((p,n)=>p&&p.i===t.parts[n]);
+const codes=['need','build','accepted','rejected','used','lesson','student','lost','released'];
+function record(w,kind,id,extra={}){
+ const v=w.life.fieldwork;
+ push(v.log,{tick:w.tick,kind,id,...extra},limit);
+ v.stats[kind]=Math.min(1e7,v.stats[kind]+1);
+}
+function mind(w,id){
+ const v=w.life.fieldwork;
+ return v.people[id]??={hard:0,strain:0,refused:[],known:[]};
+}
+// Infer how the materials interact. No named pairs, blueprint IDs or tech level.
+// Bending, contact area, rolling profile and added weight all matter under load.
+function evaluate(parts){
+ if(!Array.isArray(parts)||parts.length!==2||!parts.every(eligible))return null;
+ const rows=parts.map(item),mass=rows[0].mass+rows[1].mass;
+ const firm=p=>cap(p.hardness/7)*cap(1.12-p.flexibility*.18);
+ const flex=p=>cap(p.flexibility/2)*cap(.32+p.tensile/17);
+ const roll=p=>{
+   // Round stock can be used as a roller without first inventing a wheel.
+   if(['wheel','ring','reel'].includes(p.profile))return cap(p.mobility*.7+firm(p)*.3);
+   if((p.profile==='twig'&&p.family==='wood'||p.profile==='rod')&&p.length>=1.5)
+     return cap(p.mobility*.43+firm(p)*.65);
+   return 0;
+ };
+ const span=p=>cap(.32+p.length*.18);
+ const grip=p=>cap(.18+p.join*.4+flex(p)*.35+p.elasticity*.15);
+ const grades=rows.map((p,n)=>{
+   const q=rows[1-n];
+   return {runner:firm(p)*(.55+.45*span(p))*(.61+.23*grip(q)+.16*span(q)),
+    sling:flex(p)*(.67+.20*grip(q)+.27*span(q)+.16*firm(q)),rollers:roll(p)*(.44+.34*firm(q)+.22*span(q))};
+ });
+ const weights=Object.keys(labels).map(kind=>({kind,strength:Math.max(...grades.map(g=>g[kind]))})).sort((a,b)=>b.strength-a.strength);
+ const {kind,strength}=weights[0];
+ if(strength<.12)return null;
+ const lift=kind==='sling'?.76:kind==='rollers'?1:.86;
+ const capacity=.7+strength*8+Math.min(6,(rows[0].tensile+rows[1].tensile)*.14);
+ return {kind,mass,strength,capacity,key:signature(kind,parts),
+   factor(load){const gain=lift*strength*cap(load/(load+1.35))*Math.min(1,capacity/load);
+    return cap(1-gain+mass*.051/(1+.09*load),.32,1.65)}};
+}
+function validDesign(d){
+ const f=evaluate(d?.parts);
+ return !!f&&d.parts[0]<=d.parts[1]&&d.kind===f.kind&&d.by.length===1&&[.8,1,2,3,5,20].some(mass=>f.factor(mass)<=.94);
+}
+function reserve(w,set){
+ const v=w.life?.fieldwork;if(!v)return;
+ for(const r of v.rigs)for(const k of r.ids)set.add(k);
+ for(const t of Object.values(v.tasks))for(const k of t.ids)set.add(k);
+}
+function addGift(w,d,items){
+ const v=w.life.fieldwork;
+ v.rigs.push({key:signature(d.kind,d.parts),ids:items.map(p=>p.uid),parts:d.parts.slice(),gift:true,last:w.tick,uses:0});
+}
+function hasSpace(w){const v=w.life.fieldwork;return v&&v.rigs.length+Object.keys(v.tasks).length<slots}
+function remember(w,id,key,from){
+ const m=mind(w,id);
+ if(m.known.some(x=>x.key===key))return;
+ push(m.known,{key,from,tick:w.tick,used:false},10);
+}
+function refused(m,key,mass){
+ const bad=m.refused.find(r=>r.key===key);
+ return bad&&mass<=bad.mass*1.25;
+}
+function evidence(w,id,j){
+ const v=w.life.fieldwork,m=mind(w,id);
+ // Residents can reuse a learned design, or inspect a physical gift on the way.
+ const a=at(w,id),cargo=lifeMatch(w,j.uid);
+ const extra=o=>Math.max(0,dist(a,o)+dist(o,cargo)-dist(a,cargo));
+ const candidates=[];
+ for(const rig of v.rigs){
+   if(!intact(w,rig)||refused(m,rig.key,j.mass))continue;
+   const o=physical(w,rig)[0],knows=m.known.find(k=>k.key===rig.key);
+   if(!knows&&!(rig.gift&&Math.min(dist(o,a),dist(o,cargo))<30))continue;
+   const detour=extra(o);
+   if(detour>132)continue;
+   const f=evaluate(rig.parts);
+   const road=dist(cargo,logisticsStations(w).find(z=>z.id===j.destinationId));
+   if(knows&&(f.factor(j.mass)>=.94||knows.used&&.016*detour>=road*.022*(1+j.mass*.14)*(1-f.factor(j.mass))))continue;
+   candidates.push({rig,score:1-f.factor(j.mass)-detour*.002});
+ }
+ candidates.sort((a,b)=>b.score-a.score);
+ return candidates[0]?.rig;
+}
+function search(w,a,id,j,road){
+ const m=mind(w,id),v=w.life;
+ if(m.hard<2&&!m.known.length)return;
+ const taken=optionalParts(w,id),seen=validActor(id)?v.seen[id]:(v.technology.observed[id]||[]);
+ const cargo=lifeMatch(w,j.uid);
+ const free=w.objects.filter(o=>o.uid&&o.uid!==j.uid&&eligible(o.i)&&!taken.has(o.uid)&&
+   (seen.includes(o.uid)||dist(a,o)<18)&&!o.special);
+ const path=(a,b)=>dist(a,b)+dist(b,cargo);
+ free.sort((x,y)=>path(a,x)-path(a,y)||x.uid-y.uid);
+ const short=free.slice(0,10);
+ let best=null;
+ for(let i=0;i<short.length;i++)for(let n=i+1;n<short.length;n++){
+   const pair=[short[i],short[n]].sort((u,v)=>u.i-v.i||u.uid-v.uid),parts=pair.map(p=>p.i),ids=pair.map(p=>p.uid);
+   const f=evaluate(parts);
+   if(!f||refused(m,f.key,j.mass))continue;
+   const lesson=m.known.find(k=>k.key===f.key);
+   if(!lesson&&m.hard<2)continue;
+   const paths=pair.map((o,k)=>dist(a,o)+path(o,pair[1-k])),first=paths[0]<=paths[1]?0:1;
+   const extra=Math.max(0,paths[first]-dist(a,cargo));
+   if(extra>Math.min(180,road*1.28+32))continue;
+   if(m.refused.length&&extra*.016>=road*.022*(1+j.mass*.14)*.35)continue;
+   // Unknown components receive only a rough prior. The result is not known
+   // until the owner actually finishes the route. A failure changes preference.
+   const measured=pair.every(o=>validActor(id)?experienceCount(a,o.i)>0:seen.includes(o.uid));
+   const guess=lesson ? .8 : measured?f.strength:.36;
+   const score=guess+(lesson ? .52 : 0)-extra/(road+65)*.36-(measured?f.mass*(m.refused.length ? .115 : .037):0);
+   if(!best||score>best.score)best={parts,ids,first,score,key:f.key};
+ }
+ return best;
+}
+function start(w,a,id,j,dest){
+ const v=w.life.fieldwork;
+ if(!v||!dest||!j||v.tasks[id]||j.picked!==null||!v.people[id]&&!v.rigs.some(r=>r.gift))return;
+ const cargo=lifeMatch(w,j.uid),road=dist(cargo,dest);
+ if(!cargo||road<minRoad)return;
+ const rig=evidence(w,id,j);
+ if(!rig&&v.rigs.length+Object.keys(v.tasks).length>=3)return;
+ const choice=rig||search(w,a,id,j,road);
+ if(!choice)return;
+ if(rig)v.rigs.splice(v.rigs.indexOf(rig),1);
+ v.tasks[id]={ids:choice.ids.slice(),parts:choice.parts.slice(),key:choice.key,uid:j.uid,started:j.started,
+   first:choice.first??0,stage:0,reuse:!!rig,gift:!!rig?.gift,uses:rig?.uses||0,
+   before:0,paid:0,walk:0,setup:0,direct:dist(a,cargo),tested:0};
+}
+function putBack(w,t){
+ const v=w.life.fieldwork;
+ if(!intact(w,t)||!find(w,t.key)||dist(...physical(w,t))>8)return;
+ v.rigs.push({ids:t.ids,parts:t.parts,key:t.key,uses:t.uses,gift:t.gift,last:w.tick});
+}
+function stop(w,id){
+ const v=w.life.fieldwork,t=v.tasks[id];if(!t)return;
+ delete v.tasks[id];
+ if(t.reuse)putBack(w,t);
+ record(w,'lost',id,{parts:t.parts});
+}
+function follow(w,a,t){
+ const p=physical(w,t);
+ for(let n=0;n<2;n++)if(t.stage===2||t.stage===1&&n===t.first){
+   p[n].x=cap(a.x+(n?1:-1),15,345);p[n].y=cap(a.y+1,15,265);
+ }
+}
+// Pause a delivery to fetch real parts. Walking for needs can separate the
+// carrier and the device. They must return to it before transport can resume.
+function prepare(w,a,id,j){
+ const v=w.life.fieldwork,t=v?.tasks[id];
+ if(!t)return false;
+ if(!intact(w,t)||t.uid!==j.uid||t.started!==j.started||w.tick-j.started>880){
+   stop(w,id);return false;
+ }
+ const pair=physical(w,t);
+ if(t.stage>0&&dist(a,pair[t.first])>6)t.stage=0;
+ if(t.stage===2&&dist(a,pair[1-t.first])>6)t.stage=1;
+ if(t.stage===2)return false;
+ if(j.last===w.tick)return true;
+ const target=pair[t.stage?1-t.first:t.first],d=dist(a,target);
+ j.last=w.tick;
+ if(d>4){
+   const step=Math.min(3.2,d-3);
+   a.x+=(target.x-a.x)*step/d;a.y+=(target.y-a.y)*step/d;
+   const effort=step*(.016+(t.stage ? .0015*item(t.parts[t.first]).mass:0));
+   a.fatigue=Math.min(100,a.fatigue+effort);
+   j.walked+=step;j.effort+=effort;w.life.logistics.effort+=effort;t.setup+=effort;
+   follow(w,a,t);return true;
+ }
+ const o=target;
+ root.GenesisLogistics.releaseStored(w.life.logistics,o.uid);
+ root.GenesisProvenance?.transfer(w,o,id,'experiment');
+ t.stage++;follow(w,a,t);
+ if(t.stage===2&&!t.ready){
+   t.ready=true;
+   const cost=t.reuse ? .045 : .22;
+   t.setup+=cost;j.effort+=cost;w.life.logistics.effort+=cost;a.fatigue=Math.min(100,a.fatigue+cost);
+   if(!t.reuse)record(w,'build',id,{parts:t.parts,cargo:j.type});
+ }
+ return true;
+}
+// The first steps of each new trial are a real unaided reference. After that
+// only loaded travel is modified. No walking, hunger or rest can earn a saving.
+function factor(w,id,j){
+ const t=activity(w,id);
+ if(!t||t.stage!==2||!t.reuse&&j.carried<9.5)return 1;
+ return evaluate(t.parts).factor(j.mass);
+}
+function finish(w,id,j,t){
+ const m=mind(w,id);
+ if(!t){
+   const effort=j.carried*.022*(1+j.mass*.14);
+   if(j.carried>=minRoad&&effort>=1.4){
+     m.hard=Math.min(9999,m.hard+1);m.strain+=effort;
+     if(m.hard===2)record(w,'need',id,{cargo:j.type,distance:j.carried,plain:effort});
+   }
+   return;
+ }
+ const v=w.life.fieldwork;
+ delete v.tasks[id];
+ if(t.tested<18||!intact(w,t)||t.before<=0||Math.abs(t.walk-j.carried)>.00001){
+   if(t.reuse)putBack(w,t);record(w,'lost',id,{parts:t.parts});return;
+ }
+ const f=evaluate(t.parts);
+ const report={parts:t.parts,cargo:j.type,distance:t.walk,plain:t.before,cost:t.paid,
+   extra:t.setup,station:j.destinationId,uid:j.uid,mass:j.mass,tested:t.tested};
+ const success=t.paid+t.setup<=t.before*.94;
+ if(!success){
+   const prior=m.refused.find(r=>r.key===f.key);
+   if(prior)prior.mass=Math.max(prior.mass,j.mass);
+   else push(m.refused,{key:f.key,mass:j.mass},16);
+   record(w,'rejected',id,report);
+   techMemory(w,id,(t.paid>t.before?'Тяжело нести · ':'Не окупилась подготовка · ')+labels[f.kind]);
+   if(t.reuse)putBack(w,t);
+   return;
+ }
+ const original=find(w,f.key);
+ if(!original&&!root.GenesisDiscoveries.prove(w,f.kind,id,t.parts)){
+   record(w,'lost',id,{parts:t.parts});return;
+ }
+ const learned=m.known.find(x=>x.key===f.key);
+ const student=learned&&!learned.used&&learned.from!==id;
+ if(learned)learned.used=true;
+ else {remember(w,id,f.key,id);m.known[0].used=true}
+ const category=!original?'accepted':student?'student':'used';
+ if(student)report.from=learned.from;
+ record(w,category,id,report);
+ if(!t.reuse)root.GenesisVocations?.record(w,w.life.population,id,'crafting',2);
+ techMemory(w,id,(original?'Довёз груз · ':'Изобрёл · ')+labels[f.kind]);
+ t.uses++;putBack(w,t);
+ // A successful carrier can demonstrate what worked at a subsequent meeting.
+ m.demo={key:f.key,at:w.tick};
+}
+function afterMove(w,a,id,j,before,result){
+ const v=w.life.fieldwork;if(!v)return;
+ const t=v.tasks[id];
+ if(result.status==='cancelled'){stop(w,id);return}
+ if(t){
+   if(t.stage!==2||!intact(w,t)){stop(w,id);return}
+   follow(w,a,t);
+   const delta=j.carried-before.distance;
+   if(delta>0){
+     const plain=root.GenesisLogistics.loadCost(delta,j.mass);
+     t.before+=plain;t.paid+=j.effort-before.effort;t.walk+=delta;
+     if(t.reuse||before.distance>=9.5)t.tested+=delta;
+   }else if(result.status==='pickup')t.setup+=j.effort-before.effort;
+   if(result.status==='picked'&&t.direct!=null){
+     t.setup=Math.max(0,t.setup-.016*Math.max(0,t.direct-5));delete t.direct;
+   }
+ }
+ if(result.status==='complete')finish(w,id,j,t);
+}
+function teach(w,id,m){
+ const {key,at:tick}=m.demo;
+ if(w.tick-tick>900||!find(w,key)){delete m.demo;return}
+ const master=at(w,id),v=w.life.fieldwork;
+ if(root.GenesisConflict?.held(w,id)||root.GenesisConflict?.active(w,id))return;
+ const candidates=materialActors(w).filter(p=>p!==id&&dist(master,at(w,p))<=16&&
+    (validActor(p)||w.tick-at(w,p).born>=120)&&!v.people[p]?.known.some(x=>x.key===key)&&
+    !root.GenesisConflict?.held(w,p)&&!root.GenesisConflict?.active(w,p));
+ const pupil=candidates.sort((a,b)=>(v.people[b]?.hard||0)-(v.people[a]?.hard||0)||dist(master,at(w,a))-dist(master,at(w,b)))[0];
+ if(!pupil)return;
+ const d=find(w,key);
+ remember(w,pupil,key,id);
+ record(w,'lesson',id,{to:pupil,parts:d.parts});
+ techMemory(w,pupil,id+' показал · '+labels[d.kind]);
+ delete m.demo;
+}
+function after(w){
+ const v=w.life.fieldwork;if(!v)return;
+ for(const [id,t] of Object.entries(v.tasks)){
+   const j=w.life.logistics.jobs[id];
+   if(!live(w,id)||!j||j.uid!==t.uid||j.started!==t.started||!intact(w,t))stop(w,id);
+ }
+ for(const id of Object.keys(v.people))if(!live(w,id))delete v.people[id];
+ if(w.tick%6)return;
+ for(let i=v.rigs.length-1;i>=0;i--){
+   const r=v.rigs[i];
+   if(!intact(w,r)||dist(...physical(w,r))>8||(w.tick-r.last>(r.gift?10800:5400)||r.uses>=12)){
+     v.rigs.splice(i,1);
+     const d=find(w,r.key);if(d)record(w,'released',d.by[0],{parts:r.parts});
+   }
+ }
+ for(const [id,m] of Object.entries(v.people)){
+   if(m.demo)teach(w,id,m);
+ }
+}
+// Reload against current objects and deliveries. Never grant skill or unlock a
+// gift from a log row. Interrupted routes retain the unaided comparison.
+function restore(w,raw){
+ const v=w.life.fieldwork={people:{},tasks:{},rigs:[],log:[],stats:{}};
+ for(const k of codes)v.stats[k]=count(raw?.stats?.[k]);
+ if(!raw)return;
+ const validKey=k=>typeof k==='string'&&k.length<=24&&isKind(find(w,k)?.kind);
+ const taken=lifeReserved(w);
+ function tool(x){
+   const f=evaluate(x?.parts);
+   if(!f||f.key!==x.key||x.parts[0]>x.parts[1]||!Array.isArray(x.ids)||x.ids.length!==2||
+     x.ids.some(uid=>!integer(uid,1e12)||!uid||taken.has(uid))||x.ids[0]===x.ids[1]||!intact(w,x))return;
+   return {key:x.key,parts:x.parts.slice(),ids:x.ids.slice(),gift:x.gift===true,uses:count(x.uses)};
+ }
+ for(const id of materialActors(w)){
+   const old=raw.people?.[id];
+   if(old){
+     const m=mind(w,id);m.hard=Math.min(9999,count(old.hard));m.strain=ok(old.strain)?old.strain:0;
+     for(const r of list(old.refused,16)){
+       if(typeof r?.key!=='string'||!/^(?:runner|sling|rollers)\/\d{1,3}\.\d{1,3}$/.test(r.key)||!ok(r.mass,1000))continue;
+       if(evaluate(r.key.split('/')[1].split('.').map(Number))?.key===r.key)m.refused.push({key:r.key,mass:r.mass});
+     }
+     for(const k of list(old.known,10))if(validKey(k?.key)&&person(k.from)&&integer(k.tick,w.tick)&&find(w,k.key).tick<=k.tick)
+       m.known.push({key:k.key,from:k.from,tick:k.tick,used:k.used===true});
+     if(integer(old.demo?.at,w.tick)&&m.known.some(k=>k.used&&k.key===old.demo.key))m.demo={key:old.demo.key,at:old.demo.at};
+   }
+   const j=w.life.logistics.jobs[id],t=raw.tasks?.[id];if(!j||!t||!hasSpace(w))continue;
+   const data=tool(t);
+   if(!data||t.uid!==j.uid||t.started!==j.started||!integer(t.first,1)||!integer(t.stage,2)||
+       (t.reuse&&!validKey(t.key))||!t.reuse&&data.gift||![t.before,t.paid,t.walk,t.setup,t.tested].every(n=>ok(n,5000))||
+       Math.abs(t.walk-j.carried)>.00001||t.tested>t.walk+.00001||t.walk&&!t.ready)continue;
+   const base=t.walk*.022*(1+j.mass*.14),aid=t.tested*.022*(1+j.mass*.14);
+   if(Math.abs(t.before-base)>.00001||Math.abs(t.paid-(base+aid*(evaluate(t.parts).factor(j.mass)-1)))>.00001)continue;
+   Object.assign(data,{uid:j.uid,started:j.started,first:t.first,stage:t.stage,reuse:t.reuse===true,
+      before:t.before,paid:t.paid,walk:t.walk,setup:t.setup,tested:t.tested});
+   if(t.ready===true)data.ready=true;
+   if(ok(t.direct,500)&&!t.walk)data.direct=t.direct;
+   v.tasks[id]=data;data.ids.forEach(i=>taken.add(i));
+ }
+ for(const r of list(raw.rigs,slots)){
+   if(!hasSpace(w))break;
+   const data=tool(r);
+   if(!data||!validKey(r.key)||!integer(r.last,w.tick)||dist(...physical(w,r))>8)continue;
+   data.last=r.last;v.rigs.push(data);data.ids.forEach(i=>taken.add(i));
+ }
+ for(const e of list(raw.log,limit)){
+   if(!codes.includes(e?.kind)||!integer(e.tick,w.tick)||!person(e.id))continue;
+   const row={tick:e.tick,kind:e.kind,id:e.id};
+   if(e.kind!=='need'){
+     const f=evaluate(e.parts);if(!f)continue;
+     row.parts=e.parts.slice();
+     if(['accepted','student','used','lesson','released'].includes(e.kind)&&!find(w,f.key))continue;
+   }
+   if(e.kind==='lesson'){if(!person(e.to)||e.to===e.id)continue;row.to=e.to}
+   if(e.kind==='student'){if(!person(e.from)||e.from===e.id)continue;row.from=e.from}
+   if(!['lost','lesson','released'].includes(e.kind)){
+     if(!eligible(e.cargo))continue;
+     row.cargo=e.cargo;
+     if(e.kind!=='build'){
+       if(!ok(e.distance,4000)||!ok(e.plain,2000)||e.plain<=0)continue;
+       row.distance=e.distance;row.plain=e.plain;
+       if(e.kind!=='need'){
+         if(![e.cost,e.mass,e.extra,e.tested].every(x=>ok(x,5000))||e.tested>e.distance+.00001||
+           !integer(e.uid,1e12)||typeof e.station!=='string'||!/^(camp|store|O[1-9]\d{0,7})$/.test(e.station))continue;
+         Object.assign(row,{cost:e.cost,mass:e.mass,extra:e.extra,tested:e.tested,uid:e.uid,station:e.station});
+       }
+     }
+   }
+   v.log.push(row);
+ }
+}
+root.GenesisFieldwork={labels,isKind,validDesign,evaluate,reserve,addGift,hasSpace,start,prepare,factor,afterMove,after,restore,activity};
+})(globalThis);

@@ -6,8 +6,8 @@ const time=(n,t)=>Number.isSafeInteger(n)&&n>=0&&n<=t;
 const simple={bread:21,stew:0,pie:21,mill:41,shape:42,fire:43,wood:44,panel:45,spear:25,family:5};
 const names={bread:'Хлеб из печи',stew:'Тушёное яблоко',pie:'Яблочный пирог',mill:'Мука',shape:'Деревянная деталь',fire:'Обожжённая глина',wood:'Калиброванная деталь',panel:'Керамическая панель',spear:'Копьё',family:'Семейная книга рецептов',fixture:'Рабочий верстак',composite:'Составной инструмент'};
 const icons={bread:'🍞',stew:'🍲',pie:'🥧',mill:'🌾',shape:'🪵',fire:'🏺',wood:'🪵',panel:'▧',spear:'➶',family:'✦',fixture:'⚒',composite:'⚒',support:'△',cushion:'▰',insulate:'◈',carrier:'🧺',fastener:'⌘'};
-const title=d=>names[d.kind]||root.GenesisTechnology.labels[d.kind];
-const icon=d=>icons[d.kind];
+const title=d=>names[d.kind]||root.GenesisFieldwork?.labels[d.kind]||root.GenesisTechnology.labels[d.kind];
+const icon=d=>icons[d.kind]||(root.GenesisFieldwork?.isKind(d.kind)?'⚒':'');
 const key=d=>d.kind+(d.parts.length?'/'+d.parts.join('.'):'');
 const stock=w=>w.life?.discoveries;
 const own=(v,k)=>Object.prototype.hasOwnProperty.call(v,k);
@@ -19,6 +19,7 @@ function check(w,d){
    d.by.some(id=>!person(id))||new Set(d.by).size!==d.by.length||!Array.isArray(d.parts)||d.parts.length>3||
    d.parts.some(i=>!Number.isInteger(i)||types[i]?.[2]!=='explore'))return false;
  const {kind,parts}=d;
+ if(root.GenesisFieldwork?.isKind(kind))return root.GenesisFieldwork.validDesign(d);
  if(own(simple,kind))return !parts.length&&(kind!=='family'||d.by.length===2);
  if(kind==='fixture')return parts.join(',')==='44,45';
  if(kind==='composite'){
@@ -137,6 +138,7 @@ function place(w,code,x,y){
  if(root.ordinaryCount(w)+ii.length>40||root.baseObjects(w).length+ii.length>root.workshopCapacity(w))return capacity;
  if(kind==='fixture'&&(v.chains.fixtures.length+Object.values(v.chains.jobs).filter(x=>x.kind==='fixture').length>=2||v.chains.serial>=999999))return 'Оба места для верстаков заняты';
  if(kind==='composite'&&w.craftTools.length>=40||root.GenesisTechnology.classes.includes(kind)&&v.technology.tools.length>=10)return 'Нет места для нового инструмента';
+ if(root.GenesisFieldwork?.isKind(kind)&&!root.GenesisFieldwork.hasSpace(w))return 'На поляне нет места для дорожного приспособления';
  const start=w.objects.length;
  for(const i of ii)if(!root.placeObject(w,i,x,y)){w.objects.splice(start);return capacity}
  const items=w.objects.slice(start),o=items[0];
@@ -145,6 +147,7 @@ function place(w,code,x,y){
  root.lifeObjectKeys(w);root.GenesisFood.ensureIds(w);
  for(const part of items)root.GenesisProvenance.gift(w,part);
  if(!parts.length){root.GenesisBehavior.offer(w,o);return ''}
+ if(root.GenesisFieldwork?.isKind(kind)){root.GenesisFieldwork.addGift(w,d,items);return ''}
  const ids=items.map(m=>m.uid),t={creator,tick:w.tick,x:o.x,y:o.y,ids,condition:1,repairs:0,uses:0,last:w.tick};
  if(kind==='fixture'){
   t.id='W'+(++v.chains.serial);v.chains.fixtures.push(t);root.GenesisProvenance.fixture(w,t);
@@ -160,5 +163,6 @@ function place(w,code,x,y){
  }
  return '';
 }
-root.GenesisDiscoveries={restore,after,recipe,place,title,icon,type,key,find};
+const prove=(w,kind,actor,parts)=>root.GenesisFieldwork?.isKind(kind)&&unlock(w,kind,[actor],parts);
+root.GenesisDiscoveries={restore,after,recipe,place,title,icon,type,key,find,prove};
 })(globalThis);

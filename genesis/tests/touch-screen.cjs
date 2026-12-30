@@ -440,6 +440,51 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     assert.equal(kept?.i,999);
     console.log('GENESIS_ATLAS_OK 320 360 384 · search, pagination, orchard, selection, gift 999, restart');
   }
+  {
+    const sample=require('./delivery42.cjs')();
+    const w=JSON.parse(sample).world,study=w.life.fieldwork;
+    await evaluate("if(document.querySelector('#single').hidden)document.querySelector('#pause').click()");
+    await until("!document.querySelector('#single').hidden");
+    assert.ok(await evaluate("window.importWorld("+JSON.stringify(sample)+")"));
+    await tap(center('[data-tab=history]'));await until("!document.querySelector('#history').hidden");
+    await evaluate("document.querySelector('#experimentEntry').scrollIntoView({block:'center'})");await sleep(245);
+    await tap(center('#experimentEntry'));
+    await until("!document.querySelector('#experimentSheet').hidden && !!document.querySelector('#roadGive')");
+    const fit=()=>evaluate(`(()=>{
+      const box=document.querySelector('#experimentSheet');
+      return box.scrollWidth<=box.clientWidth+1&&[...box.querySelectorAll('button')].every(n=>n.scrollWidth<=n.clientWidth+1)
+    })()`);
+    assert.equal(await evaluate("document.querySelectorAll('.roadBar').length"),2);
+    assert.ok(await evaluate("document.querySelector('.roadNote').textContent.includes('показал')"));
+    for(const [width,height] of [[320,640],[360,740],[384,840]]){
+      await metrics(width,height);await sleep(150);
+      assert.ok(await fit(),'delivery report overflow '+width);
+      await screenshot('journey-'+width);
+    }
+    await evaluate("document.querySelector('.roadLine.rejected').scrollIntoView({block:'center'})");await sleep(245);
+    await tap(center('.roadLine.rejected'));
+    await until("!!document.querySelector('.roadStory.bad')&&!document.querySelector('#roadGive')");
+    assert.ok(await fit());await screenshot('declined-384');
+    await evaluate("document.querySelector('.roadLine.student').scrollIntoView({block:'center'})");await sleep(245);
+    await tap(center('.roadLine.student'));await until("!!document.querySelector('#roadGive')");
+    assert.deepEqual(await evaluate('JSON.parse(window.exportWorld()).world.life.fieldwork'),study);
+    await evaluate("document.querySelector('#roadGive').scrollIntoView({block:'center'})");await sleep(180);
+    await tap(center('#roadGive'));
+    await until("document.querySelector('#veil').hidden&&!document.querySelector('#giftCancel').hidden&&!document.querySelector('#home').hidden");
+    await evaluate("document.querySelector('#world').scrollIntoView({block:'center'})");await sleep(260);
+    await tap(tile(42,82));
+    await until("document.querySelector('#giftCancel').hidden");
+    let copy=await evaluate('JSON.parse(window.exportWorld()).world');
+    assert.equal(copy.tick,w.tick);assert.equal(copy.objects.length,w.objects.length+2);
+    assert.equal(copy.life.fieldwork.rigs.length,study.rigs.length+1);
+    assert.deepEqual(copy.life.fieldwork.stats,study.stats);
+    assert.deepEqual(copy.life.discoveries,w.life.discoveries);
+    await screenshot('equipment-384');
+    await send('Page.reload',{ignoreCache:true});await sleep(520);
+    await until("document.readyState==='complete'&&!!window.onWorldFrame");
+    assert.deepEqual(await evaluate('JSON.parse(window.exportWorld()).world.life.fieldwork'),copy.life.fieldwork);
+    console.log('GENESIS_FIELDWORK_OK 320 360 384 · trial, refusal, lesson, delivery, gift, restore');
+  }
   assert.deepEqual(errors,[]);
   console.log('GENESIS_TOUCH_OK 320 360 384 · audio, cancel, drag, tap, identity, restart');
 }

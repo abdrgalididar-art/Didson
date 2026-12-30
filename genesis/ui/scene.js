@@ -174,6 +174,7 @@
     for(const t of [...w.craftTools,...(w.life.technology?.tools||[]),...(w.life.chains?.fixtures||[])])for(const uid of t.ids){
       const item=lifeMatch(w,uid);if(item&&townRange(item,t)<=24)assembled.add(uid);
     }
+    for(const t of window.GenesisExperiments.rigs(w))for(const uid of t.ids)assembled.add(uid);
     for(const o of w.objects){
       if(assembled.has(o.uid))continue;
       if(w.life?.active?.stage==='carry'&&w.life.active.left===o.uid)continue;
@@ -238,11 +239,17 @@
       ctx.save();ctx.fillStyle='#fff';ctx.font='14px "Noto Color Emoji",sans-serif';if(!window.glade.item(ctx,stock.i,x,y,.63))ctx.fillText(types[stock.i][1],x,y);ctx.restore();
     }
     window.GenesisMoments.paint(w,hit);
+    window.GenesisExperiments.paint(ctx,w);
     window.GenesisCollection.paintScene(ctx,w);
   };
   window.activateGladePoint=(x,y)=>{
     if(window.placeGenesisGift?.(x,y))return;
     if(window.GenesisGreeting.hit(s,x,y)){$('focusMoment').click();return}
+    const rig=window.GenesisExperiments.rigs(s).find(r=>{
+      const o=lifeMatch(s,r.ids[0]);
+      return o&&Math.hypot(x-o.x-(r.stage===2?(o.x>321?-20:20):0),y-o.y-(r.stage===2?8:0))<11;
+    });
+    if(rig){window.openGenesisExperiment(rig.key);return}
     const tagged=window.glade.ownerAt(x,y);
     if(tagged&&s.objects.includes(tagged)){window.inspectGenesis(tagged);return}
     const dist=o=>Math.hypot(o.x-x,o.y-y);

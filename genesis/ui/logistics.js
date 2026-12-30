@@ -142,9 +142,10 @@ function cancel(state,id,tick,reason='cancelled'){
  log(state,{event:'cancel',actor:id,tick,uid:j.uid,station:j.destinationId,distance:j.carried,effort:j.effort,duration:Math.min(TTL,tick-j.started),reason:String(reason).slice(0,32)});
  return true;
 }
-function spend(state,j,actor,d,carrying){
+const loadCost=(d,mass)=>Math.min(.9,d*.022*(1+mass*.14));
+function spend(state,j,actor,d,carrying,factor=1){
  if(d<=0)return;
- const effort=Math.min(.9,d*(carrying?.022*(1+j.mass*.14):.016));
+ const effort=carrying?Math.min(.9,loadCost(d,j.mass)*(finite(factor,.32,1.65)?factor:1)):Math.min(.9,d*.016);
  actor.fatigue=Math.min(100,actor.fatigue+effort);
  j.walked=total(j.walked+d);j.effort=total(j.effort+effort);
  state.effort=total(state.effort+effort);
@@ -206,7 +207,7 @@ function advance(state,ctx){
  const goal=j.waypoints[j.at]||dest;
  // Translate the actor by the cargo-to-waypoint vector, preserving the actual gap.
  const actorGoal={x:clamp(actor.x+goal.x-cargo.x,0,360),y:clamp(actor.y+goal.y-cargo.y,0,280)};
- const d=move(actor,actorGoal,cargo);spend(state,j,actor,d,true);
+ const d=move(actor,actorGoal,cargo);spend(state,j,actor,d,true,ctx.loadFactor);
  // A boundary collision cannot teleport cargo. Release it if no physical step possible.
  if(d<1e-6&&dist(cargo,dest)>STORE_REACH){cancel(state,actorId,tick,'route-blocked');return {status:'cancelled'}}
  return {status:'carry',job:j};
@@ -228,6 +229,6 @@ function maintain(state,tick,objects,actorIds,stations){
  }
  return true;
 }
-const api=Object.freeze({restore,plan,begin,advance,cancel,maintain,reserved,storedIds,releaseStored,route,MAX_JOBS,MAX_CAP,MAX_LOG,MAX_STATIONS,MAX_WAYPOINTS,SPEED,TTL,STORE_REACH});
+const api=Object.freeze({loadCost,restore,plan,begin,advance,cancel,maintain,reserved,storedIds,releaseStored,route,MAX_JOBS,MAX_CAP,MAX_LOG,MAX_STATIONS,MAX_WAYPOINTS,SPEED,TTL,STORE_REACH});
 root.GenesisLogistics=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis==='object'?globalThis:this);

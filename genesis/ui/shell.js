@@ -298,7 +298,7 @@
   };
   function home(){
     window.GenesisMoments.caption(s);
-    window.GenesisCollection.caption(s);
+    window.GenesisCollection.caption(s);experiments(s);
     if(!$('veil').hidden){
       if(!$('objectSheet').hidden&&$('designList').dataset.count!==String(s.life.discoveries.entries.length))inventory(kind);
       if(!$('tradeSheet').hidden){
@@ -318,7 +318,7 @@
     text('populationBrief',count+' '+ending(count,['житель','жителя','жителей'])+(groups?' · '+groups+' '+ending(groups,['группа','группы','групп']):''));
 
     text('residentCount',founders().length+pop.members.length);
-    text('toolCount',s.craftTools.length+(s.life.technology?.tools.length||0));
+    text('toolCount',(s.life.fieldwork?.rigs.length||0)+s.craftTools.length+(s.life.technology?.tools.length||0));
     text('buildingCount',pop.civic.buildings.length+(pop.territories?.outposts.length||0));
     const live=GenesisLifeBoard.snapshot(s,GenesisPopulation.birthStatus(s,pop),founders().map(id=>({id,task:lifeTask(s,id)||townJobText(s,id)||planLabel(agent(id).planning.active)})));
     text('lifeClock','День '+day(s.tick)+' · '+s.tick+' тактов');
@@ -380,6 +380,10 @@
   }
   const meadow=window.makeMeadow({notify,text,closeSheet});
   window.placeGenesisGift=meadow.place;
+  const experiments=window.GenesisExperiments.attach(sheet,d=>{
+    if(tab!=='home')go('home');else closeSheet();
+    meadow.choose(GenesisDiscoveries.type(d),d);
+  });
   const guide=window.GenesisGuide.attach(sheet,i=>{closeSheet();meadow.choose(i)});
   const memoryView=window.GenesisMemory.attach(sheet,d=>{
     if(!d)return;
@@ -433,6 +437,7 @@
           ...(p.lifeplans?(()=>{const z=GenesisLifePlans.summary(p,x.id)?.plan;return [z?'Долгий план: '+z.label+' · '+z.stageLabel+' '+z.progress+'/'+z.target+' · шаг '+(z.stage+1)+' из '+z.stages.length+' · '+planStatus(p,x,z):'Долгий план пока не выбран'];})():[]),
           ...(p.history22?['История: с такта '+(GenesisHistory.resident(p,x.id)?.firstSeen??s.tick)+' · род '+x.parent]:[]),
           ...(p.exchange?['Личный резерв: '+GenesisExchange.summary(p,x).food+' еды, '+GenesisExchange.summary(p,x).water+' воды · отдавал '+GenesisExchange.summary(p,x).gave+' · получал '+GenesisExchange.summary(p,x).received]:[]),
+          ...(s.life.fieldwork?.tasks[x.id]?['Опыт с грузом · '+GenesisFieldwork.labels[GenesisFieldwork.evaluate(s.life.fieldwork.tasks[x.id].parts).kind]]:[]),
           'Родитель '+x.parent+' · '+GenesisLifeBoard.age(s.tick-x.born)+' · возраст в тактах '+(s.tick-x.born),
           'Здоровье '+Math.round(x.health)+' · Голод '+Math.round(x.hunger)+' · Жажда '+Math.round(x.thirst)+' · Усталость '+Math.round(x.fatigue),
           'Вклад в фонд — еды '+(a.food||0)+', воды '+(a.water||0)+'. Получено помощи — '+(a.received||0)+'.',
@@ -589,7 +594,7 @@
   };
   const worldJournal=window.GenesisYearbook.attach(sheet);
   function journal(){
-    worldJournal();
+    worldJournal();experiments(s);
     text('journalDay','День '+day(s.tick));text('journalTime','Всего тактов '+s.tick);
     metrics('journalCounts',[[s.completedGoals+s.peer.completedGoals,'Цели'],[s.projects.stats.completed,'Проекты'],[s.speech.stats.arrivals,'Маршруты']]);
     const days=s.habitat.days.slice().reverse(),k=$('plotKind').value;

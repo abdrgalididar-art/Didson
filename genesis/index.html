@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 45.0</title>
+<title>EGO Genesis 46.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
@@ -70,7 +70,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">45.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">46.0</small></div>
   <button id="musicSwitch" aria-label="Музыка" aria-pressed="true">
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="mute" d="M16.5 9.5l5 5m0-5-5 5"/></svg>
   </button>
@@ -589,7 +589,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 45.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 46.0 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -5240,6 +5240,7 @@ function lifeTask(w,id){
   if(w.aid.active||w.norms.active||w.speech.journey?.to===id||(!lifeDestination(w,id)&&townService(w,a,null)))return '';
   if(w.town.active&&w.town.active[id].placed===null)return '';
   if(v.chains?.jobs[id]||v.chainRoutes?.[id])return GenesisChains.recipes[(v.chains.jobs[id]||v.chainRoutes[id]).kind]?.label||'Набираю воду для выпечки';
+  if(v.fieldwork?.seeking?.[id])return "Ищу наставника · "+v.fieldwork.seeking[id].teacher;
   if(v.fieldwork?.tasks[id]){
     const t=v.fieldwork.tasks[id];
     return t.stage<2?'Собираю детали для доставки':'Проверяю в пути · '+GenesisFieldwork.labels[GenesisFieldwork.evaluate(t.parts).kind];

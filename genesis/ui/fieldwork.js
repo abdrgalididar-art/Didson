@@ -194,15 +194,89 @@ function coach(w,a,id,j,cargo,road){
  }
  if(best)demonstrate(w,best.teacher,id,best.key);
 }
-function start(w,a,id,j,dest){
+// A carrier with a difficult job may ask a skilled neighbour before pickup.
+// Only the cargo is reserved while walking. An unavailable rig ends the search.
+const blocked=(w,id)=>root.GenesisConflict?.held(w,id)||root.GenesisConflict?.active(w,id);
+function motive(m,road,mass){
+ if(m?.refused.length)return 'retry';
+ if(m?.hard)return 'strain';
+ if(road*.022*(1+mass*.14)>=2.5)return 'load';
+}
+function availableTeacher(w,id,key){
+ const v=w.life.fieldwork;
+ return live(w,id)&&!blocked(w,id)&&!v.tasks[id]&&!v.seeking[id]&&
+    v.people[id]?.known.some(k=>k.key===key&&k.used);
+}
+function request(w,a,id,j,cargo,road){
+ const v=w.life.fieldwork,m=v.people[id],why=motive(m,road,j.mass);
+ if(!root.GenesisCharacter||!why||!v.rigs.length||road<minRoad||j.started!==w.tick||
+    blocked(w,id)||(!validActor(id)&&w.tick-a.born<360)||Math.max(a.hunger,a.thirst,a.fatigue)>=34||
+    m?.known.some(k=>v.rigs.some(r=>r.key===k.key)))return false;
+ let pick=null,score=0;
+ for(const r of v.rigs){
+  if(!intact(w,r)||!find(w,r.key))continue;
+  const o=physical(w,r)[0],direct=dist(a,cargo);
+  for(const teacher of Object.keys(v.people)){
+   if(id===teacher||!availableTeacher(w,teacher,r.key))continue;
+   const b=at(w,teacher),gap=dist(a,b);
+   if(gap<=16||gap>112)continue;
+   const travel=gap-13,contact={x:a.x+(b.x-a.x)*travel/gap,y:a.y+(b.y-a.y)*travel/gap};
+   const detour=Math.max(0,travel+dist(contact,o)+dist(o,cargo)-direct);
+   const fee=.045+.016*detour;
+   if(detour>126||m&&refused(m,r.key,j.mass,road,fee))continue;
+   const benefit=road*.022*(1+j.mass*.14)*(.94-evaluate(r.parts).factor(j.mass))-fee;
+   if(benefit<=score)continue;
+   score=benefit;pick={teacher,key:r.key,why,uid:j.uid,started:j.started,direct,walked:0};
+  }
+ }
+ if(!pick)return false;
+ v.seeking[id]=pick;
+ v.stats.asked=Math.min(1e7,v.stats.asked+1);
+ techMemory(w,id,'Ищу наставника · '+pick.teacher);
+ return true;
+}
+function pursue(w,a,id,j,q){
+ const v=w.life.fieldwork,b=at(w,q.teacher),cargo=lifeMatch(w,j.uid);
+ const r=v.rigs.find(x=>x.key===q.key&&intact(w,x));
+ const end=()=>{delete v.seeking[id];v.stats.missed=Math.min(1e7,v.stats.missed+1);return false};
+ if(!r||!cargo||j.uid!==q.uid||j.started!==q.started||j.picked!==null||
+    w.tick-q.started>60||Math.max(a.hunger,a.thirst,a.fatigue)>=38||
+    blocked(w,id)||!availableTeacher(w,q.teacher,q.key)||v.people[id]?.known.some(k=>k.key===q.key))return end();
+ if(j.last===w.tick)return true;
+ const gap=dist(a,b);
+ if(gap>16){
+  if(q.walked>=112||gap>112)return end();
+  const step=Math.min(3.2,gap-13,112-q.walked),fee=step*.016;
+  a.x+=(b.x-a.x)*step/gap;a.y+=(b.y-a.y)*step/gap;
+  q.walked+=step;j.walked+=step;j.effort+=fee;w.life.logistics.effort+=fee;
+  j.last=w.tick;a.fatigue=Math.min(100,a.fatigue+fee);
+  return true;
+ }
+ const dest=logisticsStations(w).find(s=>s.id===j.destinationId);
+ if(!dest)return end();
+ const o=physical(w,r)[0],road=dist(cargo,dest);
+ const extra=Math.max(0,q.walked+dist(a,o)+dist(o,cargo)-q.direct);
+ if(road<minRoad||road*.022*(1+j.mass*.14)*(.94-evaluate(r.parts).factor(j.mass))<=.045+extra*.016)return end();
+ delete v.seeking[id];
+ demonstrate(w,q.teacher,id,q.key);
+ const lesson=w.life.learning.lessons[0];
+ lesson.request={why:q.why,since:q.started,walked:q.walked};
+ v.stats.answered=Math.min(1e7,v.stats.answered+1);
+ start(w,a,id,j,dest,r);
+ const t=v.tasks[id];t.met=w.tick;t.direct=q.direct;t.setup=q.walked*.016;
+}
+function start(w,a,id,j,dest,shown=null){
  const v=w.life.fieldwork;
  if(!v||!dest||!j||v.tasks[id]||j.picked!==null)return;
  const cargo=lifeMatch(w,j.uid),road=dist(cargo,dest);
  if(!cargo)return;
- coach(w,a,id,j,cargo,road);
+ if(!shown){
+  coach(w,a,id,j,cargo,road);
+  if(request(w,a,id,j,cargo,road))return;
+ }
  if(!v.people[id]&&!v.rigs.some(r=>r.gift))return;
  const seen=new Set(v.rigs.map(r=>r.key)),h=study().habit(w,id);
- const rig=road>=minRoad&&evidence(w,id,j);
+ const rig=shown||(road>=minRoad&&evidence(w,id,j));
  const choice=rig||(road>=minRoad&&v.rigs.length+Object.keys(v.tasks).length<3&&search(w,a,id,j,road,seen,h));
  if(!choice){study().opportunity(w,id,road,null,seen);return}
  const knownRig=rig&&mind(w,id).known.some(k=>k.key===rig.key);
@@ -235,7 +309,9 @@ function follow(w,a,t){
 // Pause a delivery to fetch real parts. Walking for needs can separate the
 // carrier and the device. They must return to it before transport can resume.
 function prepare(w,a,id,j){
- const v=w.life.fieldwork,t=v?.tasks[id];
+ const v=w.life.fieldwork;
+ if(v?.seeking[id]&&pursue(w,a,id,j,v.seeking[id]))return true;
+ const t=v?.tasks[id];
  if(!t)return false;
  if(!intact(w,t)||t.uid!==j.uid||t.started!==j.started||w.tick-j.started>880){
    stop(w,id);return false;
@@ -312,7 +388,7 @@ function finish(w,id,j,t){
  study().outcome(w,id,t,report);
  m.refused=m.refused.filter(x=>x.key!==f.key||j.mass>x.mass*1.25);
  const learned=m.known.find(x=>x.key===f.key);
- const student=learned&&!learned.used&&learned.from!==id&&learned.tick<=t.started;
+ const student=learned&&!learned.used&&learned.from!==id&&learned.tick<=(t.met??t.started);
  if(learned)learned.used=true;
  else {remember(w,id,f.key,id);m.known[0].used=true}
  const category=!original?'accepted':student?'student':'used';
@@ -366,6 +442,12 @@ function demonstrate(w,id,pupil,key){
 }
 function after(w){
  const v=w.life.fieldwork;if(!v)return;
+ for(const [id,q] of Object.entries(v.seeking)){
+   const j=w.life.logistics.jobs[id];
+   if(!live(w,id)||!j||j.started!==q.started||j.uid!==q.uid||j.picked!==null||w.tick-q.started>60){
+     delete v.seeking[id];v.stats.missed=Math.min(1e7,v.stats.missed+1);
+   }
+ }
  for(const [id,t] of Object.entries(v.tasks)){
    const j=w.life.logistics.jobs[id];
    if(!live(w,id)||!j||j.uid!==t.uid||j.started!==t.started||!intact(w,t))stop(w,id);
@@ -386,8 +468,8 @@ function after(w){
 // Reload against current objects and deliveries. Never grant skill or unlock a
 // gift from a log row. Interrupted routes retain the unaided comparison.
 function restore(w,raw){
- const v=w.life.fieldwork={people:{},tasks:{},rigs:[],log:[],stats:{}};
- for(const k of codes)v.stats[k]=count(raw?.stats?.[k]);
+ const v=w.life.fieldwork={people:{},seeking:{},tasks:{},rigs:[],log:[],stats:{}};
+ for(const k of [...codes,"asked","answered","missed"])v.stats[k]=count(raw?.stats?.[k]);
  if(!raw)return;
  const validKey=k=>typeof k==='string'&&k.length<=24&&isKind(find(w,k)?.kind);
  const taken=lifeReserved(w);
@@ -418,7 +500,12 @@ function restore(w,raw){
    if(Math.abs(t.before-base)>.00001||Math.abs(t.paid-(base+aid*(evaluate(t.parts).factor(j.mass)-1)))>.00001)continue;
    Object.assign(data,{uid:j.uid,started:j.started,first:t.first,stage:t.stage,reuse:t.reuse===true,
       before:t.before,paid:t.paid,walk:t.walk,setup:t.setup,tested:t.tested});
-   const idea=study().validIdea(w,id,t.idea,data.parts,t.started);
+   if(integer(t.met,w.tick)&&t.met>j.started&&t.met-j.started<=60&&t.reuse&&
+      v.people[id]?.known.some(k=>k.key===t.key&&k.tick===t.met&&k.from!==id))data.met=t.met;
+   // Resume an already paid pickup only with verified physical contact.
+   if(data.met&&j.picked!==null&&j.carried>0&&data.stage===2&&t.ready===true&&
+      dist(at(w,id),lifeMatch(w,j.uid))<=5&&!Object.values(w.life.logistics.stores).some(xs=>xs.some(e=>e.uid===j.uid)))j.phase='carry';
+   const idea=study().validIdea(w,id,t.idea,data.parts,data.met??t.started);
    if(idea)data.idea=idea;
    if(t.ready===true)data.ready=true;
    if(ok(t.direct,500)&&!t.walk)data.direct=t.direct;
@@ -429,6 +516,14 @@ function restore(w,raw){
    const data=tool(r);
    if(!data||!validKey(r.key)||!integer(r.last,w.tick)||dist(...physical(w,r))>8)continue;
    data.last=r.last;v.rigs.push(data);data.ids.forEach(i=>taken.add(i));
+ }
+ for(const id of materialActors(w)){
+   const j=w.life.logistics.jobs[id],q=raw.seeking?.[id];
+   if(!j||!q||j.picked!==null||q.uid!==j.uid||q.started!==j.started||w.tick-q.started>60||
+      !person(q.teacher)||q.teacher===id||!validKey(q.key)||v.tasks[id]||
+      !['retry','strain','load'].includes(q.why)||!ok(q.direct,500)||!ok(q.walked,112)||
+      Math.abs(q.walked-j.walked)>1e-5||!v.people[q.teacher]?.known.some(k=>k.used&&k.key===q.key))continue;
+   v.seeking[id]={teacher:q.teacher,key:q.key,why:q.why,uid:q.uid,started:q.started,direct:q.direct,walked:q.walked};
  }
  for(const e of list(raw.log,limit)){
    if(!codes.includes(e?.kind)||!integer(e.tick,w.tick)||!person(e.id))continue;

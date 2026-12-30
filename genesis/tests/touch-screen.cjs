@@ -589,6 +589,27 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     assert.deepEqual(await evaluate('JSON.parse(window.exportWorld()).world.life.characters'),v);
     console.log('GENESIS_CHARACTERS_OK 320 360 384 · comparison, swap, choice, teacher, restart');
   }
+  {
+    const r=require('./mentor46.cjs')();
+    r('advance46(140)');
+    const sample=r('exportWorld()');
+    if(await evaluate("document.querySelector('#single').hidden"))await tap(center('#pause'));
+    await until("!document.querySelector('#single').hidden");
+    assert.ok(await evaluate("window.importWorld("+JSON.stringify(sample)+")"));
+    await tap(center('[data-tab=history]'));await until("!document.querySelector('#history').hidden");
+    for(const q of ['#thoughtEntry','#thoughtMentors']){
+     await evaluate("document.querySelector('"+q+"').scrollIntoView({block:'center'})");
+     await sleep(220);await tap(center(q));
+    }
+    await until("!!document.querySelector('.mentorCard .practiceTrip')");
+    for(const [w,h] of [[320,640],[360,740],[384,840]]){
+      await metrics(w,h);await sleep(200);
+      assert.ok(await evaluate("['#thoughtSheet','.mentorCard','.mentorPair','.mentorTab'].every(q=>[...document.querySelectorAll(q)].every(e=>e.scrollWidth<=e.clientWidth+1))"));
+      await screenshot('mentors-'+w);
+    }
+    assert.deepEqual(await evaluate('JSON.parse(window.exportWorld()).world.life.learning'),JSON.parse(sample).world.life.learning);
+    console.log('GENESIS_MENTORS_OK');
+  }
   assert.deepEqual(errors,[]);
   console.log('GENESIS_TOUCH_OK 320 360 384 · audio, cancel, drag, tap, identity, restart');
 }

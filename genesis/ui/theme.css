@@ -1023,3 +1023,18 @@ html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#canc
 .practiceToggle[aria-pressed=true]{color:#10342e;background:#98e1cd}
 .practiceTrip{background:#11272e;border-radius:12px;display:grid;gap:5px;margin-top:10px;padding:10px;color:#c9e1e1;font-size:13px;overflow-wrap:anywhere}
 .practiceTrip b{color:#f9d299;font-size:15px}
+
+/* Genesis 46 · voluntary mentoring */
+.mentorTab{width:100%;background:#172e38;color:#b1eddb;border:1px solid #35545a;border-radius:13px;min-height:42px;margin:-3px 0 12px;font-weight:600}
+.mentorTab[aria-pressed=true]{color:#133333;background:#93e4ca}
+.mentorHead{padding:12px 6px;color:#b4d9d8}
+.mentorHead small{letter-spacing:1.7px;color:#93e4ca;font-size:10px}
+.mentorHead h3,.mentorCard h3{font:600 22px Georgia,serif;color:#fff;margin:5px 0}
+.mentorHead p,.mentorCard p{font-size:14px;line-height:1.4;margin:6px 0}
+.mentorCard{background:linear-gradient(145deg,#31304d,#18393f);border:1px solid #435569;border-radius:20px;padding:16px;margin-bottom:12px;color:#d9e7ef;overflow-wrap:anywhere}
+.mentorCard small{color:#bfcedd;font-size:12px}
+.mentorPair{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;text-align:center;padding:7px 0 15px;border-bottom:1px solid #ffffff24;margin-bottom:14px}
+.mentorPair>div{display:grid;justify-items:center;gap:4px;min-width:0}
+.mentorPair b{margin-top:4px}
+.mentorPath span{color:#f7c985;letter-spacing:2px;font-size:14px}
+.mentorCard .mentorFoot{color:#ffda98;margin-top:12px}

@@ -108,13 +108,13 @@ function opportunity(w,id,road,task,available){
 }
 function cancel(w,id,t){
  const r=pending(w,id,t.idea?.source||t.key);
- if(r&&r.tick<=t.started)status(r,'cancelled',w.tick);
+ if(r&&r.tick<=(t.met??t.started))status(r,'cancelled',w.tick);
 }
 function outcome(w,id,t,e){
  const v=w.life.learning,mem=book(w,id);
  const ok=passed(e),reason=t.idea||{basis:'test'},key=reason.source||t.key;
  const r=pending(w,id,key);
- if(r&&r.tick<=t.started)status(r,ok?(key===t.key?'used':'adapted'):'failed',w.tick);
+ if(r&&r.tick<=(t.met??t.started))status(r,ok?(key===t.key?'used':'adapted'):'failed',w.tick);
  const trial={tick:w.tick,parts:e.parts.slice(),plain:e.plain,extra:e.extra,cost:e.cost,
   mass:e.mass,distance:e.distance,tested:e.tested};
  const old=reason.retry!==undefined?mem.road.find(x=>x.tick===reason.retry):null;
@@ -236,7 +236,11 @@ function restore(w,raw){
     const job=w.life.fieldwork.tasks[r.id];
     if(!job||job.key!==r.key&&job.idea?.source!==r.key)state='cancelled';
   }
-  v.lessons.push({tick:r.tick,id:r.id,from:r.from,key:r.key,state,last:r.last});
+  const lesson={tick:r.tick,id:r.id,from:r.from,key:r.key,state,last:r.last};
+  const q=r.request;
+  if(q&&['retry','strain','load'].includes(q.why)&&valid(q.since,r.tick)&&r.tick>q.since&&r.tick-q.since<=60&&quantity(q.walked,112))
+    lesson.request={why:q.why,since:q.since,walked:q.walked};
+  v.lessons.push(lesson);
  }
  for(const x of take(raw.history,48)){
   if(!resident(x?.id))continue;

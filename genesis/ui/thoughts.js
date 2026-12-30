@@ -89,7 +89,9 @@ function attach(open,choose){
  function show(who){
    const v=s.life.learning;if(!v)return;
    const history=v.history.slice(),lessons=v.lessons.map(r=>({...r}));
-   const ids=[...new Set([...history.map(e=>e.id),...lessons.map(e=>e.id)])];
+   const counts={...s.life.fieldwork.stats};
+   const searches=Object.entries(s.life.fieldwork.seeking||{}).map(([id,q])=>({id,...q}));
+   const ids=[...new Set([...searches.map(e=>e.id),...history.map(e=>e.id),...lessons.map(e=>e.id)])];
    const bar=el('div','learnTabs');
    const decisions=el('button','','Решения'),advice=el('button','','Уроки');
    decisions.id='thoughtDecisions';advice.id='thoughtLessons';bar.append(decisions,advice);
@@ -99,7 +101,9 @@ function attach(open,choose){
    }
    select.value=ids.includes(who)?who:'';
    const content=el('div','learnBody'),filters=el('div','learnFilters');filters.append(bar,select);
-   sheet.replaceChildren(filters,content);
+   const mentors=el('button','mentorTab','Поиск наставника');
+   mentors.id='thoughtMentors';mentors.onclick=()=>{mode='mentors';draw()};
+   sheet.replaceChildren(filters,mentors,content);
    let successFirst=false;
    let mode=who&&!history.some(e=>e.id===who)?'lessons':'decisions';
    function draw(){
@@ -108,6 +112,38 @@ function attach(open,choose){
     decisions.setAttribute('aria-pressed',String(mode==='decisions'));
     advice.setAttribute('aria-pressed',String(mode==='lessons'));
     content.replaceChildren();$('sheet').scrollTop=0;
+    mentors.setAttribute('aria-pressed',String(mode==='mentors'));
+    if(mode==='mentors'){
+     const found=events.filter(r=>r.request);
+     const pending=searches.filter(selected);
+     const summary=el('section','mentorHead');
+     summary.append(el('small','','ПОИСК НАСТАВНИКА'),el('h3','','Кто попросил помощи'));
+     if(!select.value)summary.append(el('p','','Начали поиск · '+counts.asked+'   /   Встретились · '+counts.answered+'   /   Прервали · '+counts.missed));
+     content.append(summary);
+     if(!found.length&&!pending.length)content.append(el('p','learnEmpty','Здесь появятся поиски и недавние встречи. Перед трудным рейсом перевозчик может сам пойти за советом, если поблизости есть опытный сосед и свободное устройство.'));
+     for(const r of [...pending,...found]){
+      const q=r.request||r,teacher=r.from||r.teacher,d=D.find(s,r.key);
+      const panel=el('article','mentorCard'),pair=el('div','mentorPair');
+      function badge(id,role){
+       const group=el('div');group.append(person(id),el('b','',id),el('small','',role));return group;
+      }
+      const track=el('div','mentorPath');
+      track.append(el('small','',r.request?'Встреча':'В пути'),el('span','','•••••• ›'));
+      pair.append(badge(r.id,'Ученик'),track,badge(teacher,'Наставник'));
+      panel.append(pair,el('h3','',d?F.labels[d.kind]:'Перевозка'));
+      const reason={retry:'Прошлая попытка не окупилась',strain:'Уже приходилось возить тяжёлые грузы',load:'Впереди трудная перевозка'};
+      panel.append(el('p','',reason[q.why]),el('small','',day(q.since??q.started)+' · Пройдено до встречи: '+number(q.walked)));
+      if(r.request){
+       const trip=history.find(e=>e.domain==='road'&&e.id===r.id&&e.tick===r.last&&e.idea.source===r.key&&e.idea.at===r.tick&&e.idea.from===teacher);
+       const outcome=el('div','practiceTrip');
+       outcome.append(el('b','',tags[r.state]),el('span','',statuses[r.state]));
+       if(trip)outcome.append(el('b','',resultLabel(trip)),el('small','','Без устройства '+number(trip.plain)+' · с учётом поиска и сборки '+number(trip.cost+trip.extra)));
+       panel.append(outcome);
+      }else panel.append(el('p','mentorFoot','Знание появится только при встрече. Устройство пока доступно всем.'));
+      content.append(panel);
+     }
+     return;
+    }
     if(mode==='decisions'){
      if(!rows.length){
       content.append(el('p','learnEmpty','Когда житель испытает устройство в пути или изменит замысел в мастерской, здесь появятся его выбор и результат.'));return;

@@ -518,6 +518,15 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     assert.ok(await fits());
     assert.ok((await evaluate("document.querySelector('#thoughtSheet').textContent")).includes('нашёл полезную замену'));
     await screenshot('lessons-384');
+    await focus('.practiceToggle');
+    await until("document.querySelector('.practiceToggle').getAttribute('aria-pressed')==='true'");
+    assert.ok(await evaluate("!!document.querySelector('.learnLesson .practiceTrip')"));
+    for(const width of [320,360,384]){
+      await metrics(width,width===384?840:740);await sleep(200);
+      assert.ok(await fits(),'practice layout '+width);
+      await evaluate("document.querySelector('#sheet').scrollTop=0");await sleep(175);
+      await screenshot('practice-'+width);
+    }
     await focus('#thoughtDecisions');await until("!!document.querySelector('.learnRow')");
     await focus('.learnRow[data-basis=test]');
     assert.ok(await fits());
@@ -594,3 +603,4 @@ main().catch(async e=>{
   chrome.kill('SIGTERM');
   chrome.once('close',()=>fs.rmSync(profile,{recursive:true,force:true,maxRetries:4}));
 });
+

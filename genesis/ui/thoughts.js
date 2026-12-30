@@ -100,6 +100,7 @@ function attach(open,choose){
    select.value=ids.includes(who)?who:'';
    const content=el('div','learnBody'),filters=el('div','learnFilters');filters.append(bar,select);
    sheet.replaceChildren(filters,content);
+   let successFirst=false;
    let mode=who&&!history.some(e=>e.id===who)?'lessons':'decisions';
    function draw(){
     const selected=e=>!select.value||e.id===select.value;
@@ -127,6 +128,23 @@ function attach(open,choose){
      chooseRow(rows[0]);
     }else{
      if(!events.length)content.append(el('p','learnEmpty','При встрече житель может показать соседу, как он доставил груз. Сюда попадут и те советы, которые пока не удалось проверить.'));
+     if(events.length){
+       const summary=el('section','practiceSummary');
+       const counts=events.reduce((n,r)=>{n[r.state]=(n[r.state]||0)+1;return n},{});
+       summary.append(el('small','','ПОСЛЕДНИЕ УРОКИ · '+events.length),
+         el('h3','','От показа до рейса'));
+       const numbers=el('div','practiceNumbers');
+       for(const [label,value] of [['Применили',counts.used||0],['С заменой',counts.adapted||0],['В пути',counts.trying||0]]){
+         const cell=el('div');cell.append(el('b','',String(value)),el('span','',label));numbers.append(cell);
+       }
+       summary.append(numbers);
+       const toggle=el('button','practiceToggle','Сначала успешные');
+       toggle.type='button';toggle.setAttribute('aria-pressed',String(successFirst));
+       toggle.onclick=()=>{successFirst=!successFirst;draw()};
+       summary.append(toggle);content.append(summary);
+       const success=r=>Number(['used','adapted'].includes(r.state));
+       if(successFirst)events.sort((a,b)=>success(b)-success(a));
+     }
      for(const r of events){
        const line=el('article','learnLesson'),d=D.find(s,r.key);
        if(!d)continue;
@@ -134,6 +152,16 @@ function attach(open,choose){
        title.append(el('b','',r.from+' → '+r.id),el('span','learnTag '+r.state,r.state==='waiting'&&!techActor(s,r.id)?'Без рейса':tags[r.state]));
        const message=r.state==='waiting'&&!techActor(s,r.id)?'Ученик ушёл, так и не взяв груз после встречи.':statuses[r.state];
        line.append(title,el('small','',day(r.tick)+' · '+F.labels[d.kind]),el('div','',parts(d.parts)),el('p','',message));
+       const trip=history.find(e=>e.domain==='road'&&e.id===r.id&&e.tick===r.last&&
+         e.idea.source===r.key&&e.idea.from===r.from&&e.idea.at===r.tick);
+       if(trip&&['used','adapted','failed'].includes(r.state)){
+         const box=el('div','practiceTrip');
+         box.append(el('small','',day(trip.tick)+' · '+(types[trip.cargo]?.[0]||'Груз')),
+          el('b','',won(trip)?'Экономия усилий '+pct(trip)+'%':'Выигрыш меньше 6%'),
+          el('span','','Без устройства '+number(trip.plain)+' · с подготовкой '+number(trip.cost+trip.extra)));
+         if(r.state==='adapted')box.append(el('span','','Замена · '+parts(trip.parts)));
+         line.append(box);
+       }
        content.append(line);
      }
     }

@@ -1009,3 +1009,17 @@ html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#canc
  .soulMood,.soulWish b{font-size:13px}
  .soulNote{padding:11px 12px;font-size:13px}
 }
+
+/* Genesis 45 · lessons */
+.practiceSummary{padding:15px;border-radius:18px;margin-bottom:12px;background:linear-gradient(130deg,#203f41,#182b38);border:1px solid #35575d}
+.practiceSummary small{font-size:10px;color:#9bd8cd;letter-spacing:1.2px}
+.practiceSummary h3{font:600 21px Georgia,serif;margin:6px 0 12px;color:#fff}
+.practiceNumbers{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.practiceNumbers div{display:grid;gap:3px;font-size:clamp(10px,3vw,13px);color:#cae1e4}
+.practiceNumbers b{color:#92f0d3;font-size:25px}
+.practiceNumbers div+div b{color:#ffce8c}
+.practiceNumbers div:last-child b{color:#d6ccff}
+.practiceToggle{width:100%;margin-top:14px;background:#162931;color:#c6e9e8;font-size:13px;border-radius:12px;min-height:42px}
+.practiceToggle[aria-pressed=true]{color:#10342e;background:#98e1cd}
+.practiceTrip{background:#11272e;border-radius:12px;display:grid;gap:5px;margin-top:10px;padding:10px;color:#c9e1e1;font-size:13px;overflow-wrap:anywhere}
+.practiceTrip b{color:#f9d299;font-size:15px}

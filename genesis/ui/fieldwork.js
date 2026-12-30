@@ -90,6 +90,23 @@ function refused(m,key,mass,road,setup){
  if(!bad||mass>bad.mass*1.25)return false;
  return !bad.margin||setup>=Math.max(0,road-7)*bad.margin*Math.min(1,mass/bad.mass);
 }
+// Compare only already permitted deliveries. No reservations, marks or RNG.
+function practice(w,a,id,cargo,dest,mass){
+ if(!root.GenesisCharacter||!w.life.learning||Math.max(a.hunger,a.thirst,a.fatigue)>=34)return 0;
+ const v=w.life.fieldwork,m=v?.people[id],road=dist(cargo,dest);
+ if(!m||road<minRoad||!m.known.some(k=>!k.used&&k.from!==id))return 0;
+ let best=0;
+ for(const r of v.rigs){
+  const k=m.known.find(x=>x.key===r.key&&!x.used&&x.from!==id);
+  if(!k||!intact(w,r))continue;
+  const o=physical(w,r)[0],extra=Math.max(0,dist(a,o)+dist(o,cargo)-dist(a,cargo));
+  const setup=.045+extra*.016;
+  if(extra>132||refused(m,r.key,mass,road,setup))continue;
+  const margin=road*.022*(1+mass*.14)*(.94-evaluate(r.parts).factor(mass))-setup;
+  if(margin>0)best=Math.max(best,Math.min(72,24+margin*36));
+ }
+ return best;
+}
 function evidence(w,id,j){
  const v=w.life.fieldwork,m=mind(w,id);
  // Residents can reuse a learned design, or inspect a physical gift on the way.
@@ -408,5 +425,5 @@ function restore(w,raw){
    v.log.push(row);
  }
 }
-root.GenesisFieldwork={labels,isKind,validDesign,evaluate,reserve,addGift,hasSpace,start,prepare,factor,afterMove,after,restore,activity};
+root.GenesisFieldwork={practice,labels,isKind,validDesign,evaluate,reserve,addGift,hasSpace,start,prepare,factor,afterMove,after,restore,activity};
 })(globalThis);

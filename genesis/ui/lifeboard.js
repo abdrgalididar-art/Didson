@@ -22,6 +22,7 @@ function snapshot(w,status,founders=[]){
   for(const x of life.foodSystem?.log||[]){const labels={plant:'посадил яблоню',water:'полил яблоню',harvest:'собрал яблоко с дерева',cook:'приготовил '+(x.recipe==='pie'?'яблочный пирог':'тушёное яблоко'),'source-fruit':'собрал плод в роще','source-water':'набрал воду в роднике'};if(labels[x.kind])add(x.tick,x.actor+' '+labels[x.kind]);}
   for(const x of p.exchange?.log||[])if(x.kind==='trade')add(x.tick,x.actor+' ↔ '+x.peer+' · обменяли физические припасы');
   for(const x of p.apprentice?.log||[])add(x.tick,x.learner+' · наблюдал работу '+x.teacher);
+  for(const x of p.regional?.log||[])if(x.kind==='exchange')add(x.tick,x.actor+' передал местные наблюдения '+x.receiver);
   for(const x of p.lifeplans?.log||[])if(x.kind==='complete'||x.kind==='retry')add(x.tick,x.actor+' · '+(x.kind==='complete'?'достиг долгой цели':'пересмотрел долгую цель'));
   for(const x of p.governance?.log||[])if(['agree','reject','expire'].includes(x.kind))add(x.tick,'Совет · '+x.resource+' · '+({agree:'принято',reject:'отклонено',expire:'срок истёк'})[x.kind]);
   for(const x of p.history22?.events||[])if(x.kind==='master')add(x.tick,x.actor+' · стал мастером по реальному опыту');

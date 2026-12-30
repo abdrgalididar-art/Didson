@@ -32,7 +32,7 @@ function restore(w,old){
   let right=point(w);
   for(const d of old.days.slice(-HISTORY).reverse()){
    if(!valid(d?.tick,t)||d.tick<h.since||d.tick!==h.since&&d.tick%DAY||d.tick<=t-HISTORY*DAY||
-     (h.days.length&&d.tick>=right.tick)||!valid(d.people,8)||!d.people||!valid(d.food,32)||!valid(d.water,32)||
+     (h.days.length&&d.tick>=right.tick)||!valid(d.people,12)||!d.people||!valid(d.food,32)||!valid(d.water,32)||
      measures.some(k=>!valid(d[k],right[k])))continue;
    const item={tick:d.tick,people:d.people,food:d.food,water:d.water};
    for(const k of measures)item[k]=d[k];

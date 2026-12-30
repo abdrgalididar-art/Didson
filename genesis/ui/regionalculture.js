@@ -38,7 +38,7 @@ function person(old,tick,id=null){
 function restore(old,tick,members=[]){
  const p={version:1,people:{},routes:{},stats:{distance:num(old?.stats?.distance,0,1000000000)},log:[]};
  for(const k of statsKeys)p.stats[k]=count(old?.stats?.[k]);
- for(const c of members.slice(0,6))if(validId(c.id))p.people[c.id]=person(old?.people?.[c.id],tick,c.id);
+ for(const c of members.slice(0,10))if(validId(c.id))p.people[c.id]=person(old?.people?.[c.id],tick,c.id);
  for(const id of Object.keys(p.people)){
   const x=old?.routes?.[id],r=report(x?.report,tick);
   if(!r||r.actor!==id||!validStation(x.origin)||x.origin!==r.station||!validStation(x.destination)||x.origin===x.destination||!tickOk(x.start,tick)||x.start<r.tick||tick-x.start>MAX_ROUTE)continue;

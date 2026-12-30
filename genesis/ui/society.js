@@ -30,7 +30,7 @@ function restore(old,tick,members){
     if(!e||!saneTick(e.tick,tick)||!['contest','transfer','lesson','agreement'].includes(e.kind))continue;
     if(e.kind==='agreement'){
       if(!rules.includes(e.rule)||!Array.isArray(e.voters))continue;
-      const voters=[...new Set(e.voters.filter(valid))].slice(0,6);
+      const voters=[...new Set(e.voters.filter(valid))].slice(0,10);
       if(voters.length<2)continue;
       out.log.push({tick:e.tick,kind:e.kind,rule:e.rule,voters});
     }else{

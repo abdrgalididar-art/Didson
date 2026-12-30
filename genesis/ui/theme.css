@@ -1038,3 +1038,25 @@ html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#canc
 .mentorPair b{margin-top:4px}
 .mentorPath span{color:#f7c985;letter-spacing:2px;font-size:14px}
 .mentorCard .mentorFoot{color:#ffda98;margin-top:12px}
+
+/* Two Valleys */
+.vlEntry{display:grid;grid-template-columns:42px minmax(0,1fr) 16px;text-align:left;align-items:center;gap:11px;margin:3px 0 11px;border:1px solid #45655e;background:linear-gradient(120deg,#223d40,#18302e);padding:11px 13px}
+.vlEntry small{display:block;color:#c3ded5;font-weight:400;line-height:1.35;margin-top:4px}
+.vlIcon{display:grid;place-items:center;width:41px;height:41px;background:#315751;color:#ffda99;font-size:24px;border-radius:50%}
+#valleySheet{overflow-wrap:anywhere;text-align:left}
+.vlHero{padding:15px 15px 0;background:linear-gradient(128deg,#244453,#163d36);border-radius:20px;overflow:hidden}
+.vlKicker{font-size:10px;color:#b4e6d8;letter-spacing:1.6px}
+.vlHero h2{font:600 27px Georgia,serif;margin:6px 0 12px;color:#fff5df}
+.vlMap{display:block;margin:0 -15px;width:calc(100% + 30px);height:auto}
+.vlTabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.vlAction{display:block;width:100%;font-size:14px;background:#284447;color:#cefff0;border:1px solid #396260;padding:10px;border-radius:13px;min-height:42px;margin:8px 0}
+.vlTabs button{font-size:13px;margin:0;padding:8px 6px;flex:1 0 27%;width:auto}
+.vlTabs button[aria-pressed=true],#valleyEnable,#portOpen{background:#a0e4c9;color:#12332e}
+.vlCard{padding:14px;border-radius:17px;background:#1c333e;margin:10px 0;border:1px solid #324e5b}
+.vlGold{border-left:4px solid #edb66e}
+.vlBlue{border-left:4px solid #79d3c2}
+.vlCard h3{margin:0 0 9px;font:600 20px Georgia,serif;color:#ffdfa3}
+.vlLine{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-top:1px solid #ffffff16;padding:8px 0;color:#ccdedf;font-size:13px;line-height:1.36}
+.vlLine span{flex-shrink:0;max-width:58%}
+.vlLine b{text-align:right;color:#fcf6e9;font-weight:600}
+.vlCopy,.vlCard p,.vlHero p{color:#c2dadd;font-size:14px;line-height:1.44;margin:10px 0}

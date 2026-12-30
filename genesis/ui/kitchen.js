@@ -63,7 +63,7 @@ function restore(w,old){
  const first=clean(old.first);
  if(first?.kind==='share'){
    k.first=first;k.meals=uid(old.meals)?Math.min(1000000,old.meals):1;
-   for(const [id,t] of Object.entries(old.known||{}).slice(0,8))
+   for(const [id,t] of Object.entries(old.known||{}).slice(0,12))
     if(idOK(id)&&actor(w,id)&&okTime(t)&&t>=first.tick)k.known[id]=t;
  }
  k.history=(Array.isArray(old.history)?old.history:[]).slice(0,24).map(clean).filter(Boolean);

@@ -385,6 +385,7 @@
     meadow.choose(GenesisDiscoveries.type(d),d);
   };
   const experiments=window.GenesisExperiments.attach(sheet,giveDesign);
+  const valley=window.GenesisValley.attach(sheet,notify);
   const learning=window.GenesisThoughts.attach(sheet,giveDesign);
   const portraits=window.GenesisPortraits.attach(sheet);
   const guide=window.GenesisGuide.attach(sheet,i=>{closeSheet();meadow.choose(i)});
@@ -678,7 +679,7 @@
     if(!quiet)notify(msg);
   };
   function render(){
-    syncFounders();memoryView.render(s);
+    syncFounders();memoryView.render(s);valley();
     $('warning').hidden=!saveProblem;text('warning',saveProblem);
     ({home,lab:observer.render,town:town.render,span:chronicle.render,talk,mind,history:journal,data})[tab]();
   }

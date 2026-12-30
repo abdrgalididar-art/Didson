@@ -37,7 +37,7 @@ function saneToken(old,tick,ids){
   return t;
 }
 function restore(old,tick,members){
-  const ids=new Set((members||[]).filter(c=>validId(c.id)).slice(0,6).map(c=>c.id));
+  const ids=new Set((members||[]).filter(c=>validId(c.id)).slice(0,10).map(c=>c.id));
   const e={version:1,serial:Number.isSafeInteger(old?.serial)&&old.serial>=0&&old.serial<=999999999999?old.serial:0,tokens:[],jobs:{},accounts:{},next:{},tradeNext:{},offer:null,log:[],
     gathered:count(old?.gathered),trades:count(old?.trades),consumed:count(old?.consumed),relief:amount(old?.relief),tradeRelief:amount(old?.tradeRelief),recovered:count(old?.recovered)};
   const seen=new Set(),ownerCount=new Map();

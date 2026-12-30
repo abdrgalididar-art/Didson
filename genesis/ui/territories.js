@@ -29,7 +29,7 @@ function surveyRecord(x,tick){
 function restore(old,tick,members=[]){
  const p={version:1,serial:count(old?.serial),people:{},surveys:[],outposts:[],jobs:{},stats:{distance:num(old?.stats?.distance,0,1000000000)},log:[]};
  for(const k of statKeys)p.stats[k]=count(old?.stats?.[k]);
- const live=new Set(members.slice(0,6).map(c=>c.id).filter(valid));
+ const live=new Set(members.slice(0,10).map(c=>c.id).filter(valid));
  for(const id of live){
   const m=old?.people?.[id];
   p.people[id]={visited:[...new Set((Array.isArray(m?.visited)?m.visited.slice(0,CELLS):[]).filter(cellOk))],next:Math.round(num(m?.next,0,tick+TIMEOUT,tick+60)),distance:num(m?.distance,0,1000000000),travelTicks:count(m?.travelTicks)};

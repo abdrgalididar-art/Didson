@@ -610,6 +610,35 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     assert.deepEqual(await evaluate('JSON.parse(window.exportWorld()).world.life.learning'),JSON.parse(sample).world.life.learning);
     console.log('GENESIS_MENTORS_OK');
   }
+  {
+    await tap(center('#close'));await until("document.querySelector('#veil').hidden");
+    const sample=require('./valley50.cjs')();
+    const before=JSON.parse(sample).world.life.realms;
+    assert.ok(await evaluate("window.importWorld("+JSON.stringify(sample)+")"));
+    await tap(center('[data-tab=history]'));await until("!document.querySelector('#history').hidden");
+    const visit=async q=>{
+      await evaluate("document.querySelector("+JSON.stringify(q)+").scrollIntoView({block:'center'})");
+      await sleep(245);await tap(center(q));await sleep(160);
+    };
+    await visit('#valleyEntry');await until("!!document.querySelector('.vlMap')");
+    for(const [w,h] of [[320,640],[360,740],[384,840]]){
+      await metrics(w,h);await sleep(240);
+      for(const n of [0,1,2,3,4]){
+        await visit('[data-valley="'+n+'"]');
+        assert.ok(await evaluate("document.querySelector('[data-valley=\\\""+n+"\\\"]').getAttribute('aria-pressed')==='true'"));
+        assert.ok(await evaluate("['#valleySheet','.vlHero','.vlLine','.vlTabs','.vlAction'].every(q=>[...document.querySelectorAll(q)].every(e=>e.scrollWidth<=e.clientWidth+1))"),'valley overflow '+w+' tab '+n);
+        if(w===384||!n)await screenshot('valley-'+w+'-'+n);
+      }
+    }
+    assert.deepEqual(await evaluate('JSON.parse(window.exportWorld()).world.life.realms'),before);
+    await tap(center('#close'));await until("document.querySelector('#veil').hidden");
+    await tap(center('[data-tab=home]'));await sleep(350);
+    await screenshot('valley-map');
+    await send('Page.reload',{ignoreCache:true});await sleep(600);
+    await until("document.readyState==='complete'&&!!window.onWorldFrame");
+    assert.deepEqual(await evaluate('JSON.parse(window.exportWorld()).world.life.realms'),before);
+    console.log('GENESIS_VALLEY_OK');
+  }
   assert.deepEqual(errors,[]);
   console.log('GENESIS_TOUCH_OK 320 360 384 · audio, cancel, drag, tap, identity, restart');
 }

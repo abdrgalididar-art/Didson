@@ -36,7 +36,7 @@ function validEvidence(a,tick){
 }
 const isPractice=a=>a.length>=3&&new Set(a.map(e=>e.actor)).size>=2;
 function restore(old,tick,members){
-  const ids=new Set((members||[]).slice(0,6).map(c=>c.id));
+  const ids=new Set((members||[]).slice(0,10).map(c=>c.id));
   const v={books:{},routes:{},archive:[],traditions:{},log:[],coined:count(old?.coined),taught:count(old?.taught),confirmed:count(old?.confirmed),inherited:count(old?.inherited),initiatives:count(old?.initiatives)};
   for(const id of ids){
     if(!validId(id))continue;

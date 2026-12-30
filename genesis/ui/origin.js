@@ -1,7 +1,7 @@
 /* Genesis 32.1: persistent group identities and bounded social groups from observed encounters. */
 (function(root){
 'use strict';
-const MAX=1000000,EVENTS=64,PAIRS=28,GROUPS=4;
+const MAX=1000000,EVENTS=64,PAIRS=66,GROUPS=6;
 const kinds=['encounter','help','lesson','exchange','conflict','formed','dissolved','join','leave','split','merge'];
 const validGroup=id=>typeof id==='string'&&/^G[1-9][0-9]{0,6}$/.test(id)&&+id.slice(1)<=MAX;
 const reasons=['near','trust','cooperation','away','conflict','missing','links','supply','practice','trade','resource','membership'];
@@ -21,7 +21,7 @@ const statKeys=['encounters','contacts','help','lessons','exchange','conflicts',
 const dist=(a,b)=>a&&b&&[a.x,a.y,b.x,b.y].every(Number.isFinite)?Math.hypot(a.x-b.x,a.y-b.y):Infinity;
 const key=(a,b)=>a<b?a+'.'+b:b+'.'+a;
 const actors=(w)=>[['A',w],...((state(w)?.joined!==null&&w.peer)?[['B',w.peer]]:[]),
- ...(state(w)?.joined!==null?(w.life?.population?.members||[]).filter(c=>valid(c.id)&&c.health>0).slice(0,6).map(c=>[c.id,c]):[])];
+ ...(state(w)?.joined!==null?(w.life?.population?.members||[]).filter(c=>valid(c.id)&&c.health>0).slice(0,10).map(c=>[c.id,c]):[])];
 function start(tick=0){return {active:true,started:tick,joined:null,lastTick:null,serial:0,
  solo:{contacts:0,distinct:[],last:null},stats:Object.fromEntries(statKeys.map(k=>[k,0])),pairs:{},groups:[],events:[]}}
 function emptyPair(){return {contacts:0,encounters:0,dwell:0,nearSince:null,lastNear:null,lastEvidence:null,lastConflict:null,help:0,lessons:0,exchange:0,conflicts:0,trust:0,met:false}}
@@ -49,13 +49,13 @@ function restore(old,tick){
  for(const g of (Array.isArray(old.groups)?old.groups:[]).slice(0,GROUPS)){
   if(!g||!validGroup(g.id)||s.groups.some(x=>x.id===g.id)||!time(g.formed,tick)||g.formed<s.joined||!time(g.last,tick)||g.last<g.formed||!Array.isArray(g.members))continue;
   const members=[...new Set(g.members.filter(valid))].sort();
-  if(members.length<2||members.length>8||members.some(id=>occupied.has(id)))continue;
+  if(members.length<2||members.length>12||members.some(id=>occupied.has(id)))continue;
   members.forEach(id=>occupied.add(id));s.serial=Math.max(s.serial,cnt(Number(g.id.slice(1))));
   s.groups.push({id:g.id,members,formed:g.formed,last:g.last});
  }
  for(const e of (Array.isArray(old.events)?old.events:[]).slice(0,EVENTS)){
   if(!e||!kinds.includes(e.kind)||!time(e.tick,tick)||e.tick<s.joined||!Array.isArray(e.actors))continue;
-  const ids=[...new Set(e.actors.filter(valid))].sort();if(ids.length<2||ids.length>8)continue;
+  const ids=[...new Set(e.actors.filter(valid))].sort();if(ids.length<2||ids.length>12)continue;
   const event={kind:e.kind,tick:e.tick,actors:ids};
   if(validGroup(e.group))event.group=e.group;
   if(validGroup(e.other)&&e.other!==e.group)event.other=e.other;

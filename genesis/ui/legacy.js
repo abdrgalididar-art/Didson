@@ -25,8 +25,8 @@ const lookup=(v,id,skill)=>v.links.find(x=>x.to===id&&x.skill===skill);
 const idToken=x=>typeof x==='string'&&/^E[1-9]\d{0,11}$/.test(x);
 const names=['missing','away','conflict','links','cooperation','trust','membership','quiet','apart'];
 function entry(w,e){
- if(!e||!valid(e.tick,w.tick)||!kinds.includes(e.kind)||!unique(e.people,person,8)||!e.people.length||
-    !unique(e.groups,group,4))return null;
+ if(!e||!valid(e.tick,w.tick)||!kinds.includes(e.kind)||!unique(e.people,person,12)||!e.people.length||
+    !unique(e.groups,group,6))return null;
  const row={kind:e.kind,tick:e.tick,people:e.people.slice(),groups:e.groups.slice()};
  if(names.includes(e.reason))row.reason=e.reason;
  if(membership.includes(e.kind)||e.kind==='observed'){
@@ -178,7 +178,7 @@ function restore(w,old){
   }
   for(const g of list(old.groups,24)){
    if(!g||!group(g.id)||!valid(g.formed,t)||!valid(g.first,t)||g.first<g.formed||
-      !unique(g.original,person,8)||g.original.length<2||!unique(g.members,person,8)||g.members.length<2||
+      !unique(g.original,person,12)||g.original.length<2||!unique(g.members,person,12)||g.members.length<2||
       v.groups.some(x=>x.id===g.id))continue;
    const active=society(w).groups.find(x=>x.id===g.id);
    if(!active&&(!valid(g.ended,t)||g.ended<g.first))continue;

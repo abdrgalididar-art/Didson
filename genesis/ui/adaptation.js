@@ -26,7 +26,7 @@ function person(old,tick){
 }
 function restore(old,tick,members=[]){
  const p={people:{},covered:[],stats:{surveys:n(old?.stats?.surveys),switches:n(old?.stats?.switches),failed:n(old?.stats?.failed),redirects:n(old?.stats?.redirects),alternates:n(old?.stats?.alternates)},log:[]};
- for(const c of members.slice(0,6))if(valid(c.id))p.people[c.id]=person(old?.people?.[c.id],tick);
+ for(const c of members.slice(0,10))if(valid(c.id))p.people[c.id]=person(old?.people?.[c.id],tick);
  const seen=new Set();
  for(const v of (Array.isArray(old?.covered)?old.covered.slice(0,cells):[])){
   if(v&&cellOK(v.cell)&&!seen.has(v.cell)&&valid(v.id)&&tickOK(v.tick,tick)){seen.add(v.cell);p.covered.push({cell:v.cell,id:v.id,tick:v.tick})}

@@ -34,7 +34,7 @@ function restore(old,tick){
   if(t.fruit!=null&&!crop(t.fruit))continue;
   f.trees.push({...(crop(t.fruit)?{fruit:t.fruit}:{}),id:t.id,x:t.x,y:t.y,planter:t.planter,seed:t.seed,planted:t.planted,watered,mature,ripe:watered!==null&&tick-watered>=grow(t),harvests});
  }
- for(const [id,j] of Object.entries(old?.jobs||{}).slice(0,8)){
+ for(const [id,j] of Object.entries(old?.jobs||{}).slice(0,12)){
   if(!validId(id)||!j||!tickOK(j.start,tick)||tick-j.start>TIMEOUT||!['plant','water','cook','harvest','source'].includes(j.kind))continue;
   const x={kind:j.kind,start:j.start};
   if(j.kind==='plant'||j.kind==='cook'){
@@ -64,9 +64,9 @@ function restore(old,tick){
   const refs=Array.isArray(p.refs)&&p.refs.length===types.length?p.refs.map((r,i)=>({i:types[i],foodUid:p.ingredients[i],...(refId(r?.provenanceId)?{provenanceId:r.provenanceId}:{})})):p.ingredients.map((foodUid,i)=>({i:types[i],foodUid}));
   f.pots.push({actor:p.actor,x:p.x,y:p.y,start:p.start,recipe:p.recipe,ingredients:p.ingredients.slice(),refs});
  }
- for(const [id,s] of Object.entries(old?.skills||{}).slice(0,8))if(validId(id))f.skills[id]=Object.fromEntries(Object.keys(blank()).map(k=>[k,count(s?.[k])]));
- for(const [id,next] of Object.entries(old?.next||{}).slice(0,8))if(validId(id)&&Number.isSafeInteger(next)&&next>=0&&next<=tick+TIMEOUT)f.next[id]=next;
- for(const [id,next] of Object.entries(old?.nextCook||{}).slice(0,8))if(validId(id)&&Number.isSafeInteger(next)&&next>=0&&next<=tick+TIMEOUT)f.nextCook[id]=next;
+ for(const [id,s] of Object.entries(old?.skills||{}).slice(0,12))if(validId(id))f.skills[id]=Object.fromEntries(Object.keys(blank()).map(k=>[k,count(s?.[k])]));
+ for(const [id,next] of Object.entries(old?.next||{}).slice(0,12))if(validId(id)&&Number.isSafeInteger(next)&&next>=0&&next<=tick+TIMEOUT)f.next[id]=next;
+ for(const [id,next] of Object.entries(old?.nextCook||{}).slice(0,12))if(validId(id)&&Number.isSafeInteger(next)&&next>=0&&next<=tick+TIMEOUT)f.nextCook[id]=next;
  for(const e of (Array.isArray(old?.log)?old.log:[]).slice(0,64)){
   if(!e||!validId(e.actor)||!tickOK(e.tick,tick)||!['eat','drink','plant','water','harvest','cook-start','cook','lost','source-fruit','source-water'].includes(e.kind))continue;
   const x={kind:e.kind,actor:e.actor,tick:e.tick};

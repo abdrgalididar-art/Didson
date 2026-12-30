@@ -18,7 +18,7 @@ function meal(kind,i,recipe){
 const blank=()=>Object.fromEntries(fields.map(k=>[k,0]));
 function restore(old,tick){
   const out={practice:{},recent:[],offers:[]};
-  for(const [id,row] of Object.entries(old?.practice||{}).slice(0,8)){
+  for(const [id,row] of Object.entries(old?.practice||{}).slice(0,12)){
     if(valid(id))out.practice[id]=Object.fromEntries(fields.map(k=>[k,count(row?.[k])]));
   }
   for(const e of (Array.isArray(old?.recent)?old.recent:[]).slice(0,limit)){

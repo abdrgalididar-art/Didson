@@ -102,7 +102,7 @@ function planShape(x,tick){
 }
 function restore(old,tick,members=[]){
  const v={version:1,people:{},stats:stats(old?.stats),log:[],archive:[]};
- for(const c of members.slice(0,6)){
+ for(const c of members.slice(0,10)){
   if(!valid(c.id))continue;const raw=old?.people?.[c.id],p=fresh(tick);
   p.next=Number.isSafeInteger(raw?.next)?Math.min(tick+MAX_TOTAL,Math.max(0,raw.next)):tick;
   p.plan=planShape(raw?.plan,tick);

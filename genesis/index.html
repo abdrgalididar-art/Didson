@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 46.0</title>
+<title>EGO Genesis 50.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
@@ -45,6 +45,7 @@
 <script src="ui/learning.js"></script>
 <script src="ui/character.js"></script>
 <script src="ui/continuity.js"></script>
+<script src="ui/realms.js"></script>
 <script src="ui/population.js"></script>
 <script src="ui/lifeboard.js"></script>
 <script defer src="ui/settlement.js"></script>
@@ -66,11 +67,12 @@
 <script defer src="ui/mind.js"></script>
 <script defer src="ui/chronicle.js"></script>
 <script defer src="ui/fieldguide.js"></script>
+<script defer src="ui/valley.js"></script>
 <script defer src="ui/shell.js"></script>
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">46.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">50.0</small></div>
   <button id="musicSwitch" aria-label="Музыка" aria-pressed="true">
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="mute" d="M16.5 9.5l5 5m0-5-5 5"/></svg>
   </button>
@@ -103,6 +105,7 @@
         <button class="primary" id="addObject"><i data-icon="plus"></i>Дать предмет</button>
       </div>
 
+      <button id="valleyLive" hidden class="full vlEntry"><span class="vlIcon">⚑</span><span><b>Две долины</b><small id="valleyStatus"></small></span><i data-icon="chevron"></i></button>
       <button id="experimentLive" hidden class="full roadEntry">
         <span><b id="experimentAction"></b><small id="experimentReason"></small></span><i data-icon="chevron"></i>
       </button>
@@ -514,6 +517,7 @@
     </svg>
     <span><b>Жизнь мира</b><small id="yearPreview"></small></span><i data-icon="chevron"></i>
   </button>
+  <button id="valleyEntry" class="full vlEntry"><span class="vlIcon">⚑</span><span><b>Поселения · 50.0</b><small>Лидеры, торговля, обычаи и Остров</small></span><i data-icon="chevron"></i></button>
   <button id="characterEntry" class="full roadEntry">
     <svg viewBox="0 0 50 50" width="49" height="49" aria-hidden="true">
       <circle cx="25" cy="25" r="24" fill="#225656"/>
@@ -589,7 +593,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 46.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 50.0 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -633,8 +637,10 @@
     </form>
     <div id="resetSheet" hidden>
       <p>Начать заново? Нынешний мир займёт место предыдущей локальной копии. Для отдельного файла сначала нажмите «Экспорт мира».</p>
+      <button class="full vlAction" data-new="realms">Две долины · один житель</button>
       <button class="primary full" data-new="origin">Начало жизни · один житель</button><p class="muted">Первый NPC появляется после личного опыта; старый мир сохраняется в предыдущей копии. Это локальная симуляция.</p><div class="row"><button data-new="empty">Пустая карта</button><button data-new="garden">С предметами · два жителя</button></div>
     </div>
+    <div id="valleySheet" hidden></div>
     <div id="supperSheet" hidden></div>
     <div id="conflictSheet" hidden></div>
     <div id="tradeSheet" hidden></div>
@@ -4731,7 +4737,7 @@ function initLife(w){
   v.known=Array.from(known);
   v.active=lifeRestoreJob(w,old.active);
   v.production=productionRestore(w,old.production);
-  if(globalThis.GenesisPopulation)v.population=GenesisPopulation.restore(old.population,w.tick);
+  if(globalThis.GenesisPopulation)v.population=GenesisPopulation.restore(old.population,w.tick,old.realms?.version===1);
   restoreCraft(w);
   if(globalThis.GenesisTechnology)v.technology=techRestore(w,old.technology);
   if(globalThis.GenesisFood){v.foodSystem=GenesisFood.restore(old.foodSystem,w.tick);GenesisFood.ensureIds(w);}
@@ -4753,6 +4759,7 @@ function initLife(w){
   if(globalThis.GenesisFieldwork&&v.logistics&&v.discoveries)GenesisFieldwork.restore(w,old.fieldwork);
   if(globalThis.GenesisLearning&&v.fieldwork)GenesisLearning.restore(w,old.learning);
   if(globalThis.GenesisCharacter&&v.learning)GenesisCharacter.restore(w,old.characters);
+  globalThis.GenesisRealms?.restore(w,old.realms);
   if(globalThis.GenesisLegacy)GenesisLegacy.restore(w,old.legacy);
   globalThis.GenesisEvolution?.resume(w,old.population?.evolution);
   globalThis.GenesisContinuity?.restore(w,old.continuity);
@@ -5192,6 +5199,7 @@ function lifeAfter(w){
   craftExchange(w);
   if(globalThis.GenesisPopulation)GenesisPopulation.tick(w);
   if(v.characters)GenesisCharacter.sync(w);
+  if(v.realms)GenesisRealms.after(w);
   if(v.technology){const t=v.technology;const living=new Set((v.population?.members||[]).map(c=>c.id));for(const id of Object.keys(t.observed))if(!living.has(id))delete t.observed[id];if(t.job&&(!techActor(w,t.job.actor)||w.tick-t.job.start>650))t.job=null;
     if(w.tick%12===0)for(const c of v.population?.members||[]){const seen=t.observed[c.id]||(t.observed[c.id]=[]);for(const o of w.objects)if(o.uid&&townRange(o,c)<=11&&!seen.includes(o.uid))seen.push(o.uid);t.observed[c.id]=seen.filter(uid=>!!lifeMatch(w,uid)).slice(-46);}
     if(w.tick%30===0)for(const tool of t.tools){const teacher=techActor(w,tool.lastUser);if(!teacher||townRange(teacher,tool)>19||!tool.successes||w.tick-tool.last>30)continue;for(const id of ['A','B',...(v.population?.members||[]).map(c=>c.id)]){const a=techActor(w,id);if(id===tool.lastUser||!a||townRange(a,tool)>14||t.lessons.some(e=>e.id===id&&e.kind===tool.kind))continue;t.lessons.unshift({id,kind:tool.kind,tick:w.tick});t.lessons.length=Math.min(48,t.lessons.length);techMemory(w,id,'Наблюдал '+GenesisTechnology.labels[tool.kind]);}}}
@@ -5213,7 +5221,7 @@ function lifeAfter(w){
   if(globalThis.GenesisProvenance&&w.tick%6===0)GenesisProvenance.sync(w);
   // Only live physical parts can be used again. Bound stale UIDs during long runs.
   for(const id of projectPeople)if(v.seen[id].length>104)v.seen[id]=v.seen[id].filter(x=>!!lifeMatch(w,x));
-  if(v.healthcheck&&v.population)GenesisHealthcheck.after(w,v.population,{objectCap:52,memberCap:GenesisPopulation.maxPopulation,stations:logisticsStations(w),recover:true});
+  if(v.healthcheck&&v.population)GenesisHealthcheck.after(w,v.population,{objectCap:52,memberCap:v.realms?10:GenesisPopulation.maxPopulation,stations:logisticsStations(w),recover:true});
   const t=v.active;
   if(t?.stage==='carry'&&!lifeReach(projectAgent(w,t.lead),lifeMatch(w,t.left)))t.stage='seek';
 }
@@ -5553,9 +5561,10 @@ function openPrevious(){
   try{return installWorld(normalizeWorld(JSON.parse(localStorage.getItem(previousSlot))))}catch(_){return false}
 }
 function makeNewWorld(kind){
+  const regions=kind==="realms";if(regions)kind="origin";
   const before=s;
   let replacement;
-  try{s=fresh();migrate();society();if(kind==='garden')seedHabitat(s);if(kind==='origin')seedOrigin(s);if(observerBuild)initLife(s);if(kind==='origin'&&s.life&&globalThis.GenesisOrigin)startOrigin(s);replacement=s}finally{s=before}
+  try{s=fresh();migrate();society();if(kind==='garden')seedHabitat(s);if(kind==='origin')seedOrigin(s);if(observerBuild)initLife(s);if(kind==='origin'&&s.life&&globalThis.GenesisOrigin)startOrigin(s);if(regions)GenesisRealms.enable(s);replacement=s}finally{s=before}
   return installWorld(replacement);
 }
 function bootWorld(){

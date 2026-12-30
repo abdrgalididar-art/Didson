@@ -27,7 +27,7 @@ function restore(old,tick,members){
  for(const k of kinds){
   const r=old?.rules?.[k];s.rules[k]=fresh(r?.floor===1&&safe(r.since,tick)?r.since:tick);
   if(r&&r.floor===2&&safe(r.since,tick)&&Number.isSafeInteger(r.expires)&&r.expires>tick&&r.expires<=r.since+TERM&&valid(r.proposer)){
-   const yes=[...new Set((Array.isArray(r.yes)?r.yes:[]).filter(valid))].slice(0,8),no=[...new Set((Array.isArray(r.no)?r.no:[]).filter(x=>valid(x)&&!yes.includes(x)))].slice(0,8);
+   const yes=[...new Set((Array.isArray(r.yes)?r.yes:[]).filter(valid))].slice(0,12),no=[...new Set((Array.isArray(r.no)?r.no:[]).filter(x=>valid(x)&&!yes.includes(x)))].slice(0,12);
    if(yes.length>=2&&yes.length>no.length)s.rules[k]={floor:2,since:r.since,expires:r.expires,proposer:r.proposer,yes,no};
   }
   const q=old?.proposals?.[k];
@@ -44,8 +44,8 @@ function restore(old,tick,members){
   if(valid(e.actor))out.actor=e.actor;
   if(['propose','agree','reject'].includes(e.kind)&&[1,2].includes(e.floor))out.floor=e.floor;
   if(['agree','reject'].includes(e.kind)){
-   out.yes=[...new Set((Array.isArray(e.yes)?e.yes:[]).filter(valid))].slice(0,8);
-   out.no=[...new Set((Array.isArray(e.no)?e.no:[]).filter(x=>valid(x)&&!out.yes.includes(x)))].slice(0,8);
+   out.yes=[...new Set((Array.isArray(e.yes)?e.yes:[]).filter(valid))].slice(0,12);
+   out.no=[...new Set((Array.isArray(e.no)?e.no:[]).filter(x=>valid(x)&&!out.yes.includes(x)))].slice(0,12);
   }
   if(['shortage','deferred','allocation','bypass'].includes(e.kind)&&Number.isSafeInteger(e.stock)&&e.stock>=0&&e.stock<=12)out.stock=e.stock;
   if(purposes.includes(e.purpose))out.purpose=e.purpose;

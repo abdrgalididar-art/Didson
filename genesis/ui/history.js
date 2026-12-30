@@ -94,7 +94,7 @@ function restore(old,tick,members=[]){
     lineage:{},active:{},dead:[],generations:{},older:{from:null,to:null,...genShape()},masters:[],knowledge:[],events:[],first:{},samples:[],eras:[],past:null,era:null};
   if(validOld){
     for(const [id,x] of Object.entries(old.lineage||{}).slice(0,LIMIT.lineage)){const a=lineShape(x,tick);if(a&&a.id===id)h.lineage[id]=a}
-    for(const [id,x] of Object.entries(old.active||{}).slice(0,6)){const a=profileShape(x,tick);if(a&&a.id===id&&!a.died)h.active[id]=a}
+    for(const [id,x] of Object.entries(old.active||{}).slice(0,10)){const a=profileShape(x,tick);if(a&&a.id===id&&!a.died)h.active[id]=a}
     for(const raw of (Array.isArray(old.dead)?old.dead:[]).slice(0,LIMIT.dead)){const a=profileShape(raw,tick);if(a&&a.died!==null&&!h.dead.some(x=>x.id===a.id))h.dead.push(a)}
     for(const [k,x] of Object.entries(old.generations||{}).slice(0,LIMIT.generations))if(/^[1-9][0-9]{0,8}$/.test(k))h.generations[k]=genShape(x);
     const g=old.older;if(g&&Number.isSafeInteger(g.from)&&Number.isSafeInteger(g.to)&&g.from>0&&g.to>=g.from)h.older={from:g.from,to:g.to,...genShape(g)};
@@ -111,7 +111,7 @@ function restore(old,tick,members=[]){
     h.eras=(Array.isArray(old.eras)?old.eras:[]).slice(0,LIMIT.eras).map(x=>eraShape(x,tick)).filter(Boolean);
     h.era=eraShape(old.era,tick);h.past=eraShape(old.past,tick);
   }
-  for(const c of members.slice(0,6)){
+  for(const c of members.slice(0,10)){
     if(!descendant(c.id))continue;const a=h.lineage[c.id];
     if(!a||a.died!==null){const n=personShape(c,tick);if(n){h.lineage[c.id]=n;generation(h,n.generation).observed++;delete h.active[c.id]}}
   }

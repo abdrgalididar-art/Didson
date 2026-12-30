@@ -53,7 +53,7 @@ function fresh(){return {all:{},contexts:{},last:null,pending:{},born:null,paren
 function row(v,k,t){const r=v[k]||(v[k]=blank());r.last=t;return r}
 function restore(old,tick,members=[]){
  const v={version:1,people:{},archive:[],log:[],stats:{success:count(old?.stats?.success),failed:count(old?.stats?.failed)}};
- for(const c of members.slice(0,6)){
+ for(const c of members.slice(0,10)){
   if(!ID.test(c.id))continue;const raw=old?.people?.[c.id],m=fresh();m.born=c.born;m.parent=typeof c.parent==='string'?c.parent.slice(0,24):null;
   for(const a of ACTIVITIES)if(raw?.all?.[a])m.all[a]=clean(raw.all[a],tick);
   for(const [k,b] of Object.entries(raw?.contexts||{}).filter(([k])=>goodContext(k)).slice(0,MAX_CONTEXTS)){m.contexts[k]={};for(const a of ACTIVITIES)if(b?.[a])m.contexts[k][a]=clean(b[a],tick)}

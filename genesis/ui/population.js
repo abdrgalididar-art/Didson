@@ -8,10 +8,10 @@ const lineage=id=>id==='A'||id==='B'||typeof id==='string'&&/^C[1-9][0-9]{0,5}$/
 const traits=['curiosity','caution'];
 const maxPopulation=6;
 const safeTraits=t=>Object.fromEntries(traits.map(k=>[k,num(t?.[k],.5,1.5,1)]));
-function restore(old,tick){
+function restore(old,tick,expanded=false){
   const p={serial:count(old?.serial),births:count(old?.births),deaths:count(old?.deaths),next:Math.round(num(old?.next,0,tick+1200,tick+600)),members:[],history:[],founderBirths:{A:Math.round(num(old?.founderBirths?.A,0,tick)),B:Math.round(num(old?.founderBirths?.B,0,tick))}};
   const seen=new Set();
-  for(const c of (Array.isArray(old?.members)?old.members.slice(0,maxPopulation):[])){
+  for(const c of (Array.isArray(old?.members)?old.members.slice(0,expanded?10:maxPopulation):[])){
     if(!c||typeof c.id!=='string'||!/^C[1-9][0-9]{0,5}$/.test(c.id)||seen.has(c.id)||!lineage(c.parent)||c.id===c.parent||!Number.isSafeInteger(c.born)||c.born<0||c.born>tick)continue;
     seen.add(c.id);p.serial=Math.max(p.serial,Number(c.id.slice(1)));
     p.members.push({id:c.id,parent:c.parent,generation:Math.max(1,count(c.generation)),born:c.born,x:num(c.x,15,345,180),y:num(c.y,15,265,140),
@@ -54,7 +54,7 @@ function parentCandidates(w,p){
     {id:'B',lastBirth:p.founderBirths.B,x:w.peer.x,y:w.peer.y,hunger:w.peer.hunger,thirst:w.peer.thirst,fatigue:w.peer.fatigue,traits:w.peer.traits},...p.members];
 }
 function birthStatus(w,p){
-  if(p.members.length>=maxPopulation)return {state:'full'};
+  if(p.members.length>=(w.life.realms?10:maxPopulation))return {state:'full'};
   if(p.serial>=999999)return {state:'limit'};
   if(w.tick<p.next)return {state:'wait',ticks:p.next-w.tick};
   const stock=w.life.stock;
@@ -90,6 +90,7 @@ function plannedTurn(w,p,c,walk){const v=w.life,id=c.id,max=Math.max(c.hunger,c.
    if(pl)plans.pause(w,p,c,plans.goals[pl.kind].stages[pl.stage].activity===key?null:'work');
    if(attempt(key))return;
  }
+ if(v.realms&&root.GenesisRealms.act(w,c,walk))return;
  if(root.GenesisKitchen?.action(w,c,id)){plans.pause(w,p,c,'work');return}
  if(max>=38)plans.pause(w,p,c,'needs');
  if(max>=38&&(attempt('food')||attempt('adaptation')||attempt('economy')))return;
@@ -158,6 +159,7 @@ function tick(w){
       if(p.lifeplans)root.GenesisLifePlans.pause(w,p,c,'work');
       continue;
     }
+    if(v.realms&&root.GenesisRealms.feed(w,c))continue;
     if(p.lifeplans){plannedTurn(w,p,c,walk);continue;}
     const territory=()=>p.territories&&root.GenesisTerritories.action(w,p,c,walk,{reserved:o=>root.lifeReserved(w).has(o.uid)});
     if(c.fatigue>=48&&c.fatigue>=c.hunger&&c.fatigue>=c.thirst&&territory())continue;

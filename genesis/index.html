@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 28.0</title>
+<title>EGO Genesis 29.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
@@ -30,6 +30,7 @@
 <script src="ui/chains.js"></script>
 <script src="ui/lifeplans.js"></script>
 <script src="ui/regionalculture.js"></script>
+<script src="ui/healthcheck.js"></script>
 <script src="ui/population.js"></script>
 <script src="ui/lifeboard.js"></script>
 <script defer src="ui/settlement.js"></script>
@@ -42,7 +43,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">28.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">29.0</small></div>
   <button class="status subtle" id="openData" aria-label="Модель и сохранения"><i class="dot"></i><span id="modelFlag">Локально</span><i data-icon="tune"></i></button>
 </div></header>
 <main>
@@ -447,7 +448,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 28.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 29.0 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -4364,6 +4365,7 @@ function initLife(w){
   if(globalThis.GenesisEcology){v.ecology=GenesisEcology.restore(old.ecology,w.tick);for(const t of v.foodSystem?.trees||[])if(t.watered!==null)t.ripe=GenesisEcology.growth(w,t,GenesisFood.GROWTH);}
   if(globalThis.GenesisLogistics){v.logistics=GenesisLogistics.restore(old.logistics,w.tick,w.objects,materialActors(w),logisticsStations(w));v.logistics.accounts=Object.fromEntries(materialActors(w).map(id=>[id,{delivered:planNumber(old.logistics?.accounts?.[id]?.delivered)}]));}
   if(globalThis.GenesisChains){v.chains=GenesisChains.restore(old.chains,w.tick,w.objects,materialActors(w));v.chainRoutes=chainRoutesRestore(w,old.chainRoutes);}
+  if(globalThis.GenesisHealthcheck)v.healthcheck=GenesisHealthcheck.restore(old.healthcheck,w.tick);
   return v;
 }
 function lifePredict(w,id,act,i,j){
@@ -4780,14 +4782,15 @@ function lifeAfter(w){
   if(globalThis.GenesisGovernance&&v.population)GenesisGovernance.after(w,v.population);
   if(globalThis.GenesisRegionalCulture&&v.population)GenesisRegionalCulture.after(w,v.population);
   if(globalThis.GenesisLifePlans&&v.population)GenesisLifePlans.after(w,v.population);
-  if(globalThis.GenesisHistory&&v.population)GenesisHistory.after(w,v.population);
+  if(globalThis.GenesisHistory&&v.population&&(!v.healthcheck||w.tick%3===0))GenesisHistory.after(w,v.population);
   if(globalThis.GenesisProvenance&&w.tick%6===0)GenesisProvenance.sync(w);
+  if(v.healthcheck&&v.population)GenesisHealthcheck.after(w,v.population,{objectCap:Math.max(workshopCapacity(w),w.objects.length>40?46:40),memberCap:GenesisPopulation.maxPopulation,stations:logisticsStations(w),recover:true});
   const t=v.active;
   if(t?.stage==='carry'&&!lifeReach(projectAgent(w,t.lead),lifeMatch(w,t.left)))t.stage='seek';
 }
 function workshopStatus(w){
   const v=w.life,p=v?.production;if(!p)return {headline:'Мастерская не открыта',detail:'Модель ещё не загружена.'};
-  if(v.technology){const t=v.technology;const free=w.objects.filter(o=>o.uid&&!lifeReserved(w).has(o.uid)).length,ready=['A','B',...(v.population?.members||[]).map(c=>c.id)].filter(id=>techReady(w,id));const blocker=t.tools.length>=10?'Достигнут предел активных изделий':free<2?'Нет двух свободных компонентов':!ready.length?'Никто сейчас не свободен: потребности, работа или возраст':w.tick<t.next?'Перерыв между испытаниями':w.objects.length>=rawCapacity(w)?'Места для новой добычи ограничены, ищут среди существующих предметов':'Ищут ещё не проверенную комбинацию';const jobs=t.job?t.job.actor+' · '+GenesisTechnology.labels[t.job.kind]:blocker;return {headline:jobs,detail:'Материалы берутся с карты и физически переносятся к мастерской. '+(t.job?t.job.ids.map(uid=>types[lifeMatch(w,uid)?.i]?.[0]||'утрачено').join(' + '):'Свободного проекта пока нет: '+blocker+'.')+'\nСвободных деталей '+free+' · свободных жителей '+ready.length+' · карта '+w.objects.length+'/46.\nСобрано: '+t.made+' · измеренно полезных применений: '+t.used+' · неудачных испытаний: '+t.failed+' · реальных доставок: '+t.delivered+' · ремонтов: '+t.repaired+' · разобрано: '+t.dismantled+'\nСрочные потребности важнее работы. Свободные материалы и знание свойств ограничивают выбор.'};}
+  if(v.technology){const t=v.technology,reserved=lifeReserved(w);const free=w.objects.filter(o=>o.uid&&!reserved.has(o.uid)).length,ready=['A','B',...(v.population?.members||[]).map(c=>c.id)].filter(id=>techReady(w,id));const blocker=t.tools.length>=10?'Достигнут предел активных изделий':free<2?'Нет двух свободных компонентов':!ready.length?'Никто сейчас не свободен: потребности, работа или возраст':w.tick<t.next?'Перерыв между испытаниями':w.objects.length>=rawCapacity(w)?'Места для новой добычи ограничены, ищут среди существующих предметов':'Ищут ещё не проверенную комбинацию';const jobs=t.job?t.job.actor+' · '+GenesisTechnology.labels[t.job.kind]:blocker;return {headline:jobs,detail:'Материалы берутся с карты и физически переносятся к мастерской. '+(t.job?t.job.ids.map(uid=>types[lifeMatch(w,uid)?.i]?.[0]||'утрачено').join(' + '):'Свободного проекта пока нет: '+blocker+'.')+'\nСвободных деталей '+free+' · свободных жителей '+ready.length+' · карта '+w.objects.length+'/46.\nСобрано: '+t.made+' · измеренно полезных применений: '+t.used+' · неудачных испытаний: '+t.failed+' · реальных доставок: '+t.delivered+' · ремонтов: '+t.repaired+' · разобрано: '+t.dismantled+'\nСрочные потребности важнее работы. Свободные материалы и знание свойств ограничивают выбор.'};}
   const reserved=lifeReserved(w),free=o=>!reserved.has(o.uid),ready=productionTypes.filter(i=>w.objects.some(o=>o.i===i&&free(o)&&townRange(o,v.camp)<11));
   const jobs=projectPeople.flatMap(id=>{const j=p.jobs[id];if(!j)return [];return [id+' · '+(j.stage==='assemble'?'сборка и испытание':j.stage==='practice'?'проверка инструмента':j.stage==='get'?'добыча '+types[j.i][0]:'перенос '+types[j.i][0])];});
   const blockers=projectPeople.map(id=>{const a=projectAgent(w,id);if(Math.max(a.hunger,a.thirst,a.fatigue)>=62)return id+' · потребности';if(v.haul[id])return id+' · несёт припасы';if(v.active&&lifeDestination(w,id))return id+' · завершает опыт';if(w.town.active)return id+' · строит';if(w.aid.active||w.norms.active||w.speech.journey?.to===id)return id+' · взаимодействует';return id+' · свободен для мастерской';});

@@ -486,7 +486,7 @@ html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#canc
 .plans>summary{padding:10px 9px;color:var(--mint);font-weight:650}
 .plans[open]>summary{margin:0}
 #planTally{float:right;color:#c1ded6;font-weight:450;font-size:11px;line-height:18px}
-#planList>p,#planHistory{padding:0 10px 10px}
+#planList>p,#residentPlanEvents{padding:0 10px 10px}
 .planRow{display:grid;gap:3px;padding:10px;border-top:1px solid #325150;line-height:1.35}
 .planLine{display:flex;justify-content:space-between;align-items:center;gap:6px}
 .planLine b{color:var(--mint)}
@@ -498,11 +498,11 @@ html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#canc
 .planStep{color:#d7e8e5}
 .planWait{color:var(--gold)}
 .planWork{color:#a9c4c3}
-#planHistory:empty{display:none}
-#planHistory{border-top:1px solid #335151;padding-top:10px}
-#planHistory p{margin:6px 0;line-height:1.4}
-#planHistory strong,#planHistory span{display:block}
-#planHistory strong{color:#d1e5df;font-weight:500}
+#residentPlanEvents:empty{display:none}
+#residentPlanEvents{border-top:1px solid #335151;padding-top:10px}
+#residentPlanEvents p{margin:6px 0;line-height:1.4}
+#residentPlanEvents strong,#residentPlanEvents span{display:block}
+#residentPlanEvents strong{color:#d1e5df;font-weight:500}
 .workshopStatus{margin-top:7px;padding:7px;border:1px solid #35504f;border-radius:9px;background:#192d30;font-size:12px}
 .workshopStatus summary{font-weight:600;color:var(--mint);overflow-wrap:anywhere}
 .workshopStatus summary span{color:var(--soft);font-weight:400}

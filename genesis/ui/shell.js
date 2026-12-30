@@ -195,7 +195,7 @@
       }
     }
     const recent=v.log.filter(e=>['complete','abandon','retry','death'].includes(e.kind)).slice(0,4);
-    const history=$('planHistory'),h=JSON.stringify([recent,p.territories?.stats.salvaged]);
+    const history=$('residentPlanEvents'),h=JSON.stringify([recent,p.territories?.stats.salvaged]);
     if(history.dataset.key===h)return;
     history.dataset.key=h;history.replaceChildren();
     if(p.territories?.stats.salvaged)history.append(el('p','Разобрано запасных инструментов для стройки · '+p.territories.stats.salvaged));

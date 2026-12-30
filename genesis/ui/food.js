@@ -108,10 +108,12 @@ function reserved(w,o,except=null){
 }
 function available(w,id,o,options){return eligible(o)&&!reserved(w,o,id)&&!options?.reserved?.(o)}
 function remove(w,o,id,reason){const i=w.objects.indexOf(o);if(i<0)return false;root.GenesisProvenance?.consume?.(w,o,id,reason);w.objects.splice(i,1);return true}
-function room(w){return w.objects.length<46&&w.objects.filter(o=>o.workshopRaw!==true).length<40}
+function normalRoom(w){const base=w.objects.filter(o=>o.supplyReserve!==true);return base.length<46&&base.filter(o=>o.workshopRaw!==true).length<40}
+function reserveRoom(w){return w.objects.length<52&&w.objects.filter(o=>o.supplyReserve===true).length<6}
+function room(w){return normalRoom(w)||reserveRoom(w)}
 function spawn(w,i,x,y,metadata){
  if(!room(w)||!point({x,y}))return null;
- const o={i,x,y,...metadata};w.objects.push(o);ids(w);return o;
+ const o={i,x,y,...metadata,...(!normalRoom(w)?{supplyReserve:true}:{})};w.objects.push(o);ids(w);return o;
 }
 function groveSoil(w,p){return point(p)&&dist(p,w.life?.grove)<=30}
 function plot(w,f){

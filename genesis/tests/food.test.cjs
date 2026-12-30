@@ -57,12 +57,12 @@ test('no hearth means no cooking; missing bread yields cooked apple rather than 
   assert.equal(q.w.objects.length,1);assert.equal(q.w.objects[0].i,0);assert.equal(food.label(q.w.objects[0]),'Тушёное яблоко');
  }finally{delete globalThis.GenesisVocations}
 });
-test('full map preserves unrelated gifts and ripe fruit until physical output has room',()=>{
+test('full gift map uses bounded food reserve, preserving all gifts and consuming only actual resources',()=>{
  const {w,a,f}=setup([{i:0,x:100,y:100},{i:1,x:100,y:100}]);
  advance(w,a,()=>f.stats.plant===1);advance(w,a,()=>f.stats.water===1);w.tick+=food.GROWTH;food.after(w);
  const t=f.trees[0];assert.equal(t.ripe,true);w.objects=Array.from({length:40},()=>({i:3,x:170,y:100}));
  for(let i=0;i<40;i++){w.tick++;food.action(w,a,a.id,walk);food.after(w)}
- assert.equal(w.objects.length,40);assert.equal(t.ripe,true);assert.equal(f.stats.harvest,0);assert.ok(w.objects.every(o=>o.i===3));
+ assert.equal(f.stats.harvest,1);assert.equal(t.ripe,false);assert.equal(w.objects.filter(o=>o.i===3).length,40);assert.ok(w.objects.some(o=>o.i===0&&o.supplyReserve===true)||f.stats.eat>0||f.stats.plant>1);
 });
 test('duplicate UID repaired and conflicting restored pot rejected without deleting physical gift',()=>{
  const {w,a,f}=setup([{i:0,x:100,y:100,foodUid:10},{i:1,x:100,y:100,foodUid:10}]);
@@ -96,8 +96,8 @@ test('without gifted water, cooking vocation physically collects finite spring w
 test('depleted source and full physical map never create extra food; one collection job per resource',()=>{
  const {w,a,f}=setup([]);w.life.grove.supply=1;
  assert.equal(food.action(w,a,a.id,walk),false);assert.equal(w.objects.length,0);assert.equal(w.life.grove.supply,1);
- w.tick+=60;w.life.grove.supply=3;w.objects=Array.from({length:40},()=>({i:3,x:150,y:100}));
- assert.equal(food.action(w,a,a.id,walk),false);assert.equal(w.objects.length,40);assert.equal(w.life.grove.supply,3);
+ w.tick+=60;w.life.grove.supply=3;w.objects=Array.from({length:40},()=>({i:3,x:150,y:100})).concat(Array.from({length:6},()=>({i:40,x:150,y:100,supplyReserve:true,workshopRaw:true})));
+ assert.equal(food.action(w,a,a.id,walk),false);assert.equal(w.objects.length,46);assert.equal(w.life.grove.supply,3);
  w.tick+=60;w.objects=[];food.action(w,a,a.id,walk);assert.equal(f.jobs.C1.kind,'source');
  const b={...a,id:'C2',x:130,y:100};w.life.population.members.push(b);
  assert.equal(food.action(w,b,b.id,walk),false);assert.equal(f.jobs.C2,undefined);

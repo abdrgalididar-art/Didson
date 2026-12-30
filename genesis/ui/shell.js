@@ -207,7 +207,7 @@
     select('kind',kind);
     const box=$('controls');
     $('removal').hidden=true;box.replaceChildren();
-    text('pickerHint','Подарки и обычные предметы: '+s.objects.filter(o=>o.workshopRaw!==true).length+'/40. Всего '+s.objects.length+'/46, включая добытое сырьё. Предмет появится в свободном месте.');
+    text('pickerHint','Подарки и обычные предметы: '+s.objects.filter(o=>o.workshopRaw!==true&&!o.supplyReserve).length+'/40. Всего '+s.objects.length+'/52, резерв еды и зерна '+s.objects.filter(o=>o.supplyReserve).length+'/6. Предмет появится в свободном месте.');
     types.forEach(([label,symbol,group],i)=>{
       if(kind==='life'&&group==='explore'||kind==='explore'&&group!=='explore')return;
       const b=el('button');b.append(el('span',symbol),label);

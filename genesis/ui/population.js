@@ -35,6 +35,7 @@ function restore(old,tick){
   if(root.GenesisHistory)p.history22=root.GenesisHistory.restore(old?.history22,tick,p.members);
   if(root.GenesisTerritories)p.territories=root.GenesisTerritories.restore(old?.territories,tick,p.members);
   if(root.GenesisGovernance)p.governance=root.GenesisGovernance.restore(old?.governance,tick,p.members);
+  if(root.GenesisLifePlans)p.lifeplans=root.GenesisLifePlans.restore(old?.lifeplans,tick,p.members);
   return p;
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -72,6 +73,23 @@ function birth(w,p){
   if(root.GenesisPersonality)c.mind=root.GenesisPersonality.restore(null,c,w.tick);
   p.members.push(c);p.births++;p.next=w.tick+600;event(p,'birth',c,w.tick);root.GenesisHistory?.birth(w,p,c);
 }
+// Plans rank only optional, uncommitted activities. Actual jobs and survival stay first.
+function plannedTurn(w,p,c,walk){const v=w.life,id=c.id,max=Math.max(c.hunger,c.thirst,c.fatigue),tried=new Set();
+ const territory=()=>p.territories&&root.GenesisTerritories.action(w,p,c,walk,{reserved:o=>root.lifeReserved(w).has(o.uid)});
+ const activities={territories:territory,exchange:()=>p.exchange&&root.GenesisExchange.action(w,p,c,walk),food:()=>root.GenesisFood?.action(w,c,id,walk),technology:()=>root.techAction?.(w,c,id)||root.techMaintain?.(w,c,id),chains:()=>root.chainAction?.(w,c,id),logistics:()=>root.logisticsAction?.(w,c,id),workshop:()=>root.workshopAction?.(w,c,id),materials:()=>root.materialAction?.(w,c,id),governance:()=>p.governance&&root.GenesisGovernance.action(w,p,c,walk),adaptation:()=>p.adaptation&&root.GenesisAdaptation.action(w,p,c,walk),culture:()=>p.culture&&!p.invention?.jobs[id]&&root.GenesisCulture.action(w,p,c,walk),invention:()=>p.invention&&root.GenesisInvention.action(w,p,c,walk),apprentice:()=>p.apprentice&&root.GenesisApprentice.action(w,p,c,walk),economy:()=>p.community&&root.GenesisEconomy.action(w,p,c,walk),personality:()=>c.mind&&root.GenesisPersonality.action(w,p,c,walk),rest:()=>root.techRest?.(w,c,id)};
+ const attempt=(key,fn=activities[key])=>{if(tried.has(key)||!fn)return false;tried.add(key);const pl=p.lifeplans?.people[id]?.plan,stage=pl&&root.GenesisLifePlans.goals[pl.kind]?.stages[pl.stage];const b=stage?.activity===key?root.GenesisLifePlans.before(w,p,c):null;const handled=!!fn();if(b)root.GenesisLifePlans.record(w,p,c,key,handled,b);return handled;};
+ const fallback=()=>{const [kind,level,source]=[['food',c.hunger,v.grove],['water',c.thirst,v.spring],['rest',c.fatigue,v.camp]].sort((a,b)=>b[1]-a[1])[0];if(level>=48){c.goal=kind;if(walk(c,source)){if(kind==='rest')c.fatigue=Math.max(0,c.fatigue-55);else if(source.supply>1){const before=source.supply;source.supply--;root.GenesisGovernance?.recordAllocation(w,p,c,id,kind,'direct',before,source.supply);if(kind==='food'){c.hunger=Math.max(0,c.hunger-55);c.food++}else{c.thirst=Math.max(0,c.thirst-55);c.water++}}}return;}
+ if(attempt('personality'))return;c.goal='explore';const i=Math.floor((w.tick+c.born)/75)%3,point=[v.camp,v.grove,v.spring][i];if(walk(c,point)&&w.tick%75===0)c.observations++;};
+ if(max>=48){if(c.fatigue>=c.hunger&&c.fatigue>=c.thirst&&attempt('territories'))return;if(attempt('exchange')||attempt('food')||attempt('rest')||attempt('adaptation')||attempt('economy'))return;fallback();return;}
+ const active=[['chains',v.chains?.jobs[id]||v.chainRoutes?.[id]],['logistics',v.logistics?.jobs[id]],['territories',p.territories?.jobs[id]],['technology',v.technology?.job?.actor===id],['exchange',p.exchange?.jobs[id]||[p.exchange?.offer?.a,p.exchange?.offer?.b].includes(id)],['food',v.foodSystem?.jobs[id]],['workshop',v.workshopEvolution?.jobs[id]||v.workshopRoutes?.[id]],['materials',v.materials?.jobs[id]||v.materialRoutes?.[id]],['invention',p.invention?.jobs[id]],['culture',p.culture?.routes?.[id]],['apprentice',p.apprentice?.profiles[id]?.plan],['economy',p.community?.jobs[id]]];
+ for(const [key,job] of active)if(job&&attempt(key))return;
+ if(max>=38&&(attempt('food')||attempt('adaptation')||attempt('economy')))return;
+ const available=['territories','exchange','food','governance','chains','logistics','workshop','materials','technology','culture','invention','apprentice','economy','adaptation','personality'];
+ const preferred=root.GenesisLifePlans.choose(w,p,c,available);const order=available.map((key,i)=>({key,rank:(key===preferred?20:0)+root.GenesisLifePlans.score(w,p,c,key)-i*.25})).sort((a,b)=>b.rank-a.rank);
+ for(const {key} of order){if(key==='territories'&&key!==preferred&&(max>=32||w.tick%12!==c.born%12))continue;if(attempt(key))return;}
+ fallback();
+}
+
 function tick(w){
   if(!w.life?.population)return;
   const p=w.life.population, v=w.life;
@@ -83,6 +101,7 @@ function tick(w){
     c.hunger=clamp(c.hunger+.12,0,100);c.thirst=clamp(c.thirst+.18,0,100);c.fatigue=clamp(c.fatigue+.10,0,100);
     if(Math.max(c.hunger,c.thirst,c.fatigue)>=93)c.health=Math.max(0,c.health-.22);
     else if(Math.max(c.hunger,c.thirst,c.fatigue)<45)c.health=Math.min(100,c.health+.1);
+    if(p.lifeplans){plannedTurn(w,p,c,walk);continue;}
     const territory=()=>p.territories&&root.GenesisTerritories.action(w,p,c,walk,{reserved:o=>root.lifeReserved(w).has(o.uid)});
     if(c.fatigue>=48&&c.fatigue>=c.hunger&&c.fatigue>=c.thirst&&territory())continue;
     if((v.chains?.jobs[c.id]||v.chainRoutes?.[c.id])&&root.chainAction(w,c,c.id))continue;

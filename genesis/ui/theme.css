@@ -722,3 +722,59 @@ html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#canc
  .designRow{padding:9px;gap:7px}
  .designRow b{font-size:14px}
 }
+
+/* 39.0 · living map, teaching lineages, community journal */
+#memoryCard,.memoryEntry{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:12px;text-align:left;align-items:center;background:linear-gradient(112deg,#163934,#192c33);border:1px solid #30544e;border-radius:17px;padding:8px 13px 8px 8px;margin:11px 0 0;color:#d3f5e6}
+#mapThumb{width:76px;height:auto;border-radius:11px;border:1px solid #3c685e}
+#memoryCard>span{display:grid;gap:4px}
+#memoryCard b,.memoryEntry{font-size:15px}
+#memoryCard small{font-size:12px;color:#b1d1c5;line-height:1.35}
+.memoryEntry{grid-template-columns:1fr auto;padding:14px 16px;margin:0 0 14px}
+#memoryTabs{background:#0b1c23;padding:4px;margin:0 0 13px}
+#memoryTabs button{min-height:41px;line-height:1.15}
+#memoryTabs [aria-pressed=true]{background:#2b524d;color:#b4f3d8}
+#memoryBody{min-width:0;overflow-wrap:anywhere}
+#memoryBody select{font-size:14px;background:#122128;color:#def2ed;border-color:#385158;margin:0;cursor:pointer}
+#socialMap{display:block;width:100%;height:auto;max-width:455px;margin:auto;border:1px solid #325653;border-radius:16px}
+.mapGuide{display:flex;justify-content:space-evenly;align-items:center;gap:4px;font-size:12px;color:#c6dadf;margin:12px 0 16px}
+.mapGuide span:nth-child(2){color:#91e6bd}
+.mapGuide span:last-child{color:#ffda95}
+.atlasAlliance,.atlasResidents{color:#ffda95;background:#39372c;border:1px solid #5f5335;border-radius:12px;padding:10px 12px;margin:9px 0;font-size:13px;font-weight:600}
+.atlasResidents{background:transparent;border:none;color:#c2d6cf;padding:4px 1px}
+.atlasGroup{display:grid;grid-template-columns:38px minmax(0,1fr) 13px;gap:10px;padding:11px;width:100%;background:#1d353b;text-align:left;border-color:#314f51;margin-top:7px}
+.atlasGroup>b{font-size:17px;text-align:center}
+.atlasGroup>span:nth-child(2){display:grid;gap:4px;line-height:1.35}
+.atlasGroup>span:last-child{font-size:21px;color:var(--soft)}
+.atlasGroup small{color:#b3c9c9;font-size:12px}
+.storyHero{padding:17px 16px;position:relative;isolation:isolate;overflow:hidden;border-radius:17px;margin:12px 0 19px;background:linear-gradient(117deg,#19423e,#193238);border:1px solid #386055}
+.storyHero:after{content:"";position:absolute;right:-30px;top:-73px;width:125px;height:125px;z-index:-1;border-radius:50%;border:1px solid #86e4b93b;box-shadow:0 0 0 13px #86e4b90b,0 0 0 30px #86e4b90a,0 0 0 49px #86e4b909}
+.storyCaption{display:block;font-size:10px;font-weight:700;letter-spacing:1.4px;color:#94e1c2}
+.storyHero h3{font-size:23px;letter-spacing:-.4px;margin:8px 0 3px;color:#effff7}
+.storyHero p{font-size:14px;margin:1px 0;color:#c1dfd5}
+.mentors{margin:0 4px}
+.mentorRow{display:grid;position:relative;grid-template-columns:43px minmax(0,1fr);gap:12px;font-size:14px;line-height:1.4;padding:0 0 20px}
+.mentorRow:not(:last-child):before{content:"";position:absolute;top:43px;bottom:0;width:1px;background:#468e7c;left:21px}
+.mentorAvatar{display:grid;place-items:center;border-radius:50%;width:43px;height:43px;background:#203e3d;color:#9de5c8;border:1px solid #428174;font-size:14px;font-weight:700}
+.mentorRow:first-child .mentorAvatar{color:#ffda91;background:#39372c;border-color:#856837}
+.mentorRow small,.mentorRow p{display:block;margin:5px 0 0;font-size:13px;color:#b7cbd1}
+.mentorRow .usedSkill{color:#a2eacb}
+.mentorRow .nextMaster{color:#ffda95}
+.memoryFilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:14px}
+#memoryBody .memoryFilters select{padding-left:9px;font-size:13px}
+.groupRecord{background:#183832;color:#a7e5c6;font-size:14px;padding:13px;border-radius:15px;margin:13px 0}
+.groupRecord p{font-size:13px;color:#d2eae0;margin:5px 0 0}
+.historyLine{position:relative;display:grid;gap:4px;border-left:1px solid #355255;padding:0 0 19px 16px;margin-left:5px}
+.historyLine:before{content:"";position:absolute;left:-4px;top:5px;width:7px;height:7px;border-radius:50%;background:#76d4b5}
+.historyLine[data-event=discovery]:before,.historyLine[data-event=pact]:before{background:#ffd493}
+.historyLine:last-child{border-color:transparent}
+.historyLine b{font-size:15px}
+.historyLine small{font-size:12px;color:#86d9ba}
+.historyLine span{font-size:13px;color:#bdd0d3}
+.historyGift{justify-self:start;margin-top:4px;padding:8px 14px;min-height:40px;background:#274a43;color:#a1e8c9;font-size:13px}
+@media(max-width:350px){
+ #memoryCard{grid-template-columns:60px minmax(0,1fr) 18px;gap:8px}
+ #mapThumb{width:60px}
+ #memoryCard b{font-size:14px}
+ #memoryTabs button{font-size:12px}
+ #memoryBody .memoryFilters select{font-size:12px}
+}

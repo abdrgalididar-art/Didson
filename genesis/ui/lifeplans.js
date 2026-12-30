@@ -184,7 +184,7 @@ function chooseGoal(w,p,c,pr,set){
   // Physical evidence from the inhabitant's own past, not another person's totals.
   const skill=count(skills[g.role]?.experience),o=pr.outcomes[k]||{},lessons=g.stages.reduce((n,s)=>n+(pr.lessons[s.activity]?.success||0)-(pr.lessons[s.activity]?.failure||0),0);
   const actual=g.stages.reduce((n,s)=>n+Math.min(10,measure(w,p,c,s.metric)||0),0);
-  const affinity=(role===g.role?8:0)+Math.min(10,skill*.45)+Math.min(6,actual*.18);
+  const affinity=(root.GenesisLegacy?.preference(w,c.id,g.role)||0)+(role===g.role?8:0)+Math.min(10,skill*.45)+Math.min(6,actual*.18);
   const curiosityBias=['researcher','keeper','explorer'].includes(k)?curiosity*1.3:1;
   const history=Math.min(8,count(o.completed)*2)-Math.min(12,count(o.abandoned)*4)+Math.max(-4,Math.min(4,lessons*.3));
   const diversity=((Number(c.id.slice(1))*17+Math.floor(w.tick/120)+k.length*13)%11)*.16;

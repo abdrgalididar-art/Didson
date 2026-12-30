@@ -380,6 +380,11 @@
   }
   const meadow=window.makeMeadow({notify,text,closeSheet});
   window.placeGenesisGift=meadow.place;
+  const memoryView=window.GenesisMemory.attach(sheet,d=>{
+    if(!d)return;
+    if(tab!=='home')go('home');else closeSheet();
+    meadow.choose(GenesisDiscoveries.type(d),d);
+  });
   function inventory(kind){
     if(kind==='remove')return;
     select('kind',kind);
@@ -661,7 +666,7 @@
     if(!quiet)notify(msg);
   };
   function render(){
-    syncFounders();
+    syncFounders();memoryView.render(s);
     $('warning').hidden=!saveProblem;text('warning',saveProblem);
     ({home,lab:observer.render,town:town.render,span:chronicle.render,talk,mind,history:journal,data})[tab]();
   }

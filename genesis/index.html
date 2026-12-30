@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 38.0</title>
+<title>EGO Genesis 39.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
@@ -39,6 +39,7 @@
 <script src="ui/conflict.js"></script>
 <script src="ui/discoveries.js"></script>
 <script src="ui/pacts.js"></script>
+<script src="ui/legacy.js"></script>
 <script src="ui/population.js"></script>
 <script src="ui/lifeboard.js"></script>
 <script defer src="ui/settlement.js"></script>
@@ -49,6 +50,7 @@
 <script defer src="ui/supper.js"></script>
 <script defer src="ui/parley.js"></script>
 <script defer src="ui/collection.js"></script>
+<script defer src="ui/memory.js"></script>
 <script defer src="ui/moments.js"></script>
 <script defer src="ui/scene.js"></script>
 <script defer src="ui/dialogue.js"></script>
@@ -58,7 +60,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">38.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">39.0</small></div>
   <button id="musicSwitch" aria-label="Музыка" aria-pressed="true">
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="mute" d="M16.5 9.5l5 5m0-5-5 5"/></svg>
   </button>
@@ -91,6 +93,11 @@
         <button class="primary" id="addObject"><i data-icon="plus"></i>Дать предмет</button>
       </div>
 
+      <button id="memoryCard" class="full" hidden>
+        <canvas id="mapThumb" width="270" height="210" aria-hidden="true"></canvas>
+        <span><b>Память сообщества</b><small id="memorySub"></small></span>
+        <i data-icon="chevron"></i>
+      </button>
       <button id="giftNotice" class="full" hidden></button>
       <button id="sharedMeal" class="full" hidden>
         <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">
@@ -222,6 +229,7 @@
     <h1>Хроника</h1>
     <button id="spanClock" class="round" aria-label="Пауза мира"></button>
   </div>
+  <button id="memoryLog" class="full memoryEntry" hidden>Хроника сообщества <i data-icon="chevron"></i></button>
   <div id="spanIntro">
     <div class="skyWrap"><canvas id="spanView" width="1080" height="450" aria-hidden="true"></canvas></div>
     <h2>Мир ведёт хронику</h2>
@@ -477,6 +485,7 @@
 </section>
 <section id="history" data-view="history" class="view" hidden>
   <div class="line"><h1>Журнал</h1><button class="minor" id="journalChronicle">Хроника ›</button></div>
+  <button id="memoryLearn" class="full memoryEntry" hidden>Мастера и ученики <i data-icon="chevron"></i></button>
   <div class="block"><div class="line"><h2 id="journalDay"></h2><small id="journalTime"></small></div><div class="metricstrip" id="journalCounts"></div>
     <div class="line"><label for="plotKind">По дням</label><select id="plotKind"><option value="words">Общие слова</option><option value="goals">Цели</option><option value="studies">Гипотезы</option><option value="projects">Проекты</option><option value="trips">Маршруты</option></select></div>
     <div id="chart" class="bars" role="img"></div><div id="chartText" class="muted"></div>
@@ -516,7 +525,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 38.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 39.0 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -546,6 +555,10 @@
     <div id="supperSheet" hidden></div>
     <div id="conflictSheet" hidden></div>
     <div id="tradeSheet" hidden></div>
+    <div id="memorySheet" hidden>
+      <div id="memoryTabs" class="choices wide" role="group" aria-label="Память сообщества"></div>
+      <div id="memoryBody"></div>
+    </div>
     <div id="observedSheet" hidden></div>
     <div id="inspectSheet" hidden></div>
     <div id="infoSheet" hidden>
@@ -3309,7 +3322,7 @@ function lifeEndDay(w){
   const old=w.chronicle;
   try{spanFinish(w,r)}catch(_){w.chronicle=old;note('Не удалось записать этот день в хронику')}
 }
-function step(force=false){if(paused&&!force)return;const world=s;if(originSolo(world)){originStep(world);draw(true);return;}lifeStartDay(world);world.tick++;
+function step(force=false){if(paused&&!force)return;const world=s;if(originSolo(world)){originStep(world);if(world.life.legacy)world.life.legacy.cursor=world.tick;draw(true);return;}lifeStartDay(world);world.tick++;
   for(const a of [world,world.peer]){
     if(a.intent?.next&&world.tick-a.intent.next.issued>intentLimits.validFor)settleIntention(a,'expired');
   }
@@ -3340,7 +3353,7 @@ function step(force=false){if(paused&&!force)return;const world=s;if(originSolo(
     globalThis.GenesisConflict?.after(world);
     globalThis.GenesisKitchen?.after(world);
     GenesisOrigin.after(world);globalThis.GenesisMeeting?.after(world);
-    globalThis.GenesisPacts?.after(world);globalThis.GenesisDiscoveries?.after(world);
+    globalThis.GenesisPacts?.after(world);globalThis.GenesisDiscoveries?.after(world);globalThis.GenesisLegacy?.after(world);
   }
   if(!greeting)requestAI();
   draw(true);
@@ -4584,6 +4597,7 @@ function initLife(w){
   if(globalThis.GenesisKitchen)v.kitchen=GenesisKitchen.restore(w,old.kitchen);
   if(globalThis.GenesisConflict)v.conflict=GenesisConflict.restore(w,old.conflict);
   if(globalThis.GenesisDiscoveries)GenesisDiscoveries.restore(w,old.discoveries);
+  if(globalThis.GenesisLegacy)GenesisLegacy.restore(w,old.legacy);
   return v;
 }
 function lifePredict(w,id,act,i,j){

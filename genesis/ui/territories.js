@@ -247,7 +247,9 @@ function action(w,p,c,walk,options={}){
  const t=p.territories,m=state(w,p,c);if(!t||!m||typeof walk!=='function')return false;
  const max=Math.max(c.hunger,c.thirst,c.fatigue);
  if(c.fatigue>=48&&c.fatigue>=c.hunger&&c.fatigue>=c.thirst){
-  const b=t.outposts.filter(b=>b.condition>=.4&&dist(c,b)+10<dist(c,w.life.camp)).sort((a,b)=>dist(c,a)-dist(c,b))[0];
+  const home=root.GenesisLegacy?.home(w,c.id);
+  const walkCost=b=>dist(c,b)-(b.id===home?15:0);
+  const b=t.outposts.filter(b=>b.condition>=.4&&walkCost(b)+10<dist(c,w.life.camp)).sort((a,b)=>walkCost(a)-walkCost(b))[0];
   if(b){c.goal='rest';if(move(w,p,c,b,walk)){c.fatigue=Math.max(0,c.fatigue-50);b.condition=Math.max(0,b.condition-.06);b.uses++;t.stats.rests++;log(w,p,c.id,'rest',{outpost:b.id})}return true}
  }
  if(max>=45||c.health<65||p.community?.jobs?.[c.id])return false;

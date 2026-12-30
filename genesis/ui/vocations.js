@@ -66,6 +66,7 @@ function record(w,p,id,skill,units=1){
   s.practice=Math.min(30,practice(s,tick)+n);s.evaluated=tick;s.last=tick;
   s.experience=Math.min(1000000,s.experience+n);v.tick=tick;
   updateRole(v,id,profile,tick);
+  root.GenesisLegacy?.practiced(w,id,skill);
   const a=agent(w,p,id),nearHearth=skill!=='cooking'||w.town?.sites?.some(h=>h.kind==='hearth'&&Math.hypot(a.x-h.x,a.y-h.y)<=15);
   if(nearHearth)root.GenesisApprentice?.demonstrate(w,p,id,skill);return true;
 }

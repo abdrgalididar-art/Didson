@@ -356,6 +356,17 @@ function settle(w,j,x,y){
  else finish(w,j,'yield','care');
 }
 function after(w){
+ resolve(w);
+ const v=state(w),p=w.life?.population;
+ if(!v||p?.history?.[0]?.tick!==w.tick)return;
+ for(const e of p.history){
+  if(e.tick!==w.tick)break;
+  if(e.kind!=='death')continue;
+  delete v.rest[e.id];delete v.experience[e.id];
+  for(const k of Object.keys(v.memory))if(k.split('.').includes(e.id))delete v.memory[k];
+ }
+}
+function resolve(w){
  const v=state(w);if(!v)return;
  if(v.hold){custody(w,v.hold);return}
  const j=v.job;

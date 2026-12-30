@@ -294,6 +294,61 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
   assert.equal(await evaluate("JSON.parse(window.exportWorld()).world.life.discoveries.entries.length"),length);
   console.log('GENESIS_GIFTS_OK 320 360 384, catalogue, family book, delivery, placed meal, restart',length);
   }
+  {
+    const archive=require('./village39.cjs')();
+    const target=JSON.parse(archive.world).world;
+    assert.ok(await evaluate(`(()=>{
+      if(document.querySelector('#single').hidden)document.querySelector('#pause').click();
+      return window.importWorld(${JSON.stringify(archive.world)})
+    })()`));
+    await until("!document.querySelector('#memoryCard').hidden");
+    await evaluate("document.querySelector('#memoryCard').scrollIntoView({block:'center'})");
+    await sleep(220);await tap(center('#memoryCard'));
+    await until("!!document.querySelector('#socialMap')&&!!document.querySelector('.atlasAlliance')");
+    const page=q=>center('#memoryTabs button[data-page='+q+']');
+    const fits=()=>evaluate(`(()=>{
+      const n=document.querySelector('#memorySheet');
+      return n.scrollWidth<=n.clientWidth+1&&Array.from(n.querySelectorAll('button')).every(b=>b.scrollWidth<=b.clientWidth+1)
+    })()`);
+    for(const [width,height] of [[320,640],[360,740],[384,840]]){
+      await metrics(width,height);await sleep(130);
+      await tap(page('map'));await until("!!document.querySelector('#socialMap')");
+      if(width!==360)await screenshot('atlas-'+width);
+      assert.ok(await fits(),'community atlas overflow '+width);
+      await tap(page('learn'));
+      await until("!!document.querySelector('.nextMaster')");
+      assert.ok(await evaluate("document.querySelector('.storyHero').innerText.includes('B → C1 → C6')"));
+      if(width!==360)await screenshot('mentors-'+width);
+      assert.ok(await fits(),'mentors overflow '+width);
+      await tap(page('history'));
+      await until("document.querySelectorAll('.historyLine').length>10");
+      if(width!==360)await screenshot('community-'+width);
+      assert.ok(await fits(),'community history overflow '+width);
+    }
+    await tap(page('map'));
+    await evaluate("document.querySelector('.atlasGroup').scrollIntoView({block:'center'})");await sleep(190);
+    await tap(center('.atlasGroup'));
+    await until("!!document.querySelector('.groupRecord')");
+    assert.ok(await evaluate("document.querySelector('.groupRecord').innerText.includes('Первый состав')"));
+    await tap(page('history'));
+    const change=key=>evaluate(`(()=>{const t=document.querySelector('.memoryFilters select:last-child');t.value='${key}';t.dispatchEvent(new Event('change'));return document.querySelector('.historyLine')?.dataset.event})()`);
+    assert.equal(await change('move'),'move');await screenshot('moves-384');
+    assert.equal(await change('find'),'discovery');await screenshot('inventions-384');
+    assert.equal(await evaluate("document.querySelectorAll('.historyGift').length"),target.life.discoveries.entries.length);
+    assert.deepEqual(await evaluate("JSON.parse(window.exportWorld()).world.life.legacy"),target.life.legacy);
+    await tap(center('.historyGift'));await until("document.querySelector('#veil').hidden&&document.querySelector('#giftPrompt').textContent.includes('панель')");
+    await evaluate("document.querySelector('#world').scrollIntoView({block:'center'})");await sleep(200);
+    await tap(tile(38,69));
+    const copy=await evaluate("JSON.parse(window.exportWorld()).world");
+    assert.equal(copy.objects.length,target.objects.length+1);assert.equal(copy.objects.at(-1).i,45);
+    assert.equal(copy.life.provenance.items[copy.objects.at(-1).provenanceId].origin.kind,'gift');
+    assert.equal(copy.tick,target.tick);
+    assert.deepEqual(copy.life.legacy,target.life.legacy);
+    await send('Page.reload',{ignoreCache:true});await sleep(480);
+    await until("document.readyState==='complete'&&!!window.onWorldFrame");
+    assert.deepEqual(await evaluate("JSON.parse(window.exportWorld()).world.life.legacy"),target.life.legacy);
+    console.log('GENESIS_MEMORY_OK 320 360 384, succession, alliance, group, moves, discovery gift, reload');
+  }
   assert.deepEqual(errors,[]);
   console.log('GENESIS_TOUCH_OK 320 360 384 · audio, cancel, drag, tap, identity, restart');
 }

@@ -25,8 +25,30 @@ function badges(c,w){
   const h=r.people[a.id]?.home;
   if(h==null)continue;
   c.strokeStyle=h?'#7be6db':'#ffcc81';c.lineWidth=1.6;c.beginPath();c.arc(a.x,a.y,10,0,Math.PI*2);c.stroke();
-  if(r.homes[h].leader===a.id){c.fillStyle='#ffe5a5';c.beginPath();for(const [x,y] of [[-6,-26],[-4,-20],[4,-20],[6,-26],[2,-23],[0,-27],[-2,-23]])c.lineTo(a.x+x,a.y+y);c.closePath();c.fill()}
   if(r.jobs[a.id]?.cargo){c.fillStyle='#ffedaa';c.fillRect(a.x+6,a.y+2,7,7);c.strokeStyle='#714930';c.strokeRect(a.x+6,a.y+2,7,7)}
+ }
+ c.restore();
+}
+// Leaders are labelled after groups, tool markers and moving parcels.
+function leaders(c,w){
+ const r=w.life?.realms;if(!r)return;
+ c.save();c.font='bold 10px sans-serif';c.textAlign='left';c.textBaseline='middle';
+ const occupied=[];
+ for(const [i,h] of r.homes.slice(0,2).entries()){
+  const a=w.life.population.members.find(m=>m.id===h.leader);
+  if(!a)continue;
+  const g=(w.life.origin||w.life.community)?.groups?.find(t=>t.members.includes(a.id));
+  const text=a.id+(g?' · '+g.id:''),width=23+Math.ceil(c.measureText(text).width);
+  const x=Math.max(2,Math.min(358-width,a.x-width/2));
+  const ys=[a.y-35,a.y+15,a.y-55,a.y+35].filter(y=>y>1&&y<261);
+  const y=ys.find(v=>!occupied.some(p=>Math.abs(p.y-v)<19&&Math.abs(p.x-x)<width+8))??ys[0];
+  occupied.push({x,y});
+  c.lineWidth=1.3;c.strokeStyle=i?'#85f2de':'#ffd28e';c.fillStyle='#0b2328';
+  c.beginPath();c.moveTo(a.x,a.y+(y<a.y?-9:9));c.lineTo(x+width/2,y+8);c.stroke();
+  c.beginPath();c.rect(x,y,width,16);c.fill();c.stroke();
+  c.fillStyle='#ffdc87';c.beginPath();
+  for(const [dx,dy] of [[4,5],[7,8],[10,3],[13,8],[16,5],[14,12],[6,12]])c.lineTo(x+dx,y+dy);
+  c.closePath();c.fill();c.fillStyle='#fff6dc';c.fillText(text,x+19,y+8.3);
  }
  c.restore();
 }
@@ -72,7 +94,7 @@ function attach(open,notify){
   const card=(title,cls='')=>{const n=tag('article','vlCard '+cls);n.append(tag('h3','',title));panel.append(n);return n};
   const town=(i)=>{const h=r.homes[i],n=card(api.names[i],i?'vlBlue':'vlGold');n.append(line('Пища · вода',api.stock(h,'food')+' · '+api.stock(h,'water')));return n};
   if(tab===0){
-   note(s.life.origin?.joined===null?'Пока житель один. Совет появится по мере роста семьи.':'Кольцо у жителя показывает его дом. Корона отмечает лидера. За помощь растёт доверие, долгий дефицит ослабляет поддержку.');
+   note(s.life.origin?.joined===null?'Пока житель один. Совет появится по мере роста семьи.':'Золотое кольцо — Роща, бирюзовое — Ключ. Корона отмечает лидера, G — группу. За помощь растёт доверие, долгий дефицит ослабляет поддержку.');
    for(let i=0;i<2;i++){
     const h=r.homes[i],n=town(i),ids=api.members(r,i);
     n.append(line('Лидер',h.leader?h.leader+' · голосов '+h.votes:'Пока не выбран'),line('Дней нехватки подряд',h.short));
@@ -102,7 +124,7 @@ function attach(open,notify){
    const link=action(p.open?'Закрыть путь':'Открыть путь на Остров',()=>change('open'));link.id='portOpen';n.append(link);
    if(p.open)n.append(action(p.remote?'Приостановить связь':'Возобновить связь',()=>change('remote')));
    n.append(line('Обмены',r.stats.swaps),line('Визиты · переезды',r.stats.visits+' · '+r.stats.arrivals));
-   const b=town(2);b.append(line('Ход Острова',p.turn));
+   const b=town(2);b.append(line('Ход Острова',p.turn),line('Вода от хранителя P0',r.homes[2].harvest));
    for(const e of p.envoys)b.append(line(e.id+' · опыт '+e.skill,api.names[e.at]+(e.returnAt?' · гость':'')));
    note('Для обмена нужен лидер Рощи, минимум две единицы пищи у неё и две воды на Острове. Получатель должен нуждаться в товаре.');
   }else{
@@ -116,5 +138,5 @@ function attach(open,notify){
  return ()=>{const r=s.life.realms;const n=$('valleyLive');n.hidden=!r;
   if(r){const txt=r.log[0]?.msg||'История поселений';if($('valleyStatus').textContent!==txt)$('valleyStatus').textContent=txt}}
 }
-return {paint,badges,attach};
+return {paint,badges,leaders,attach};
 })();

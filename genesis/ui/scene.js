@@ -112,6 +112,7 @@
     for(const group of groups)for(const id of group.members){
       const actor=hit.find(x=>x.role===id)||w.life.population.members.find(c=>c.id===id);
       if(!actor)continue;
+      if(w.life.realms?.homes.some(h=>h.leader===id))continue;
       const label=group.id,half=ctx.measureText(label).width/2+3;
       const x=Math.max(half+1,Math.min(359-half,actor.x)),y=Math.max(7,actor.y-(id==='A'||id==='B'?25:18));
       ctx.fillStyle='#ffdf9e';ctx.fillRect(x-half,y-6,2*half,12);
@@ -241,6 +242,7 @@
     window.GenesisMoments.paint(w,hit);
     window.GenesisExperiments.paint(ctx,w);
     window.GenesisCollection.paintScene(ctx,w);
+    window.GenesisValley?.leaders(ctx,w);
   };
   window.activateGladePoint=(x,y)=>{
     if(window.placeGenesisGift?.(x,y))return;

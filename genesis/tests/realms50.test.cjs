@@ -61,3 +61,23 @@ test('50 · old world stays unchanged until explicit activation, new mode surviv
  run('batching=true;for(let i=0;i<1800;i++)step(true)');
  const before=read(run,'s.life.realms');assert(run('importWorld(exportWorld())'));assert.deepEqual(read(run,'s.life.realms'),before);
 });
+test('50 · restore a loaded caravan without duplicating cargo, then settle once',()=>{
+ const r=game();
+ r('divide();s.tick+=120;R.act(s,c,arrive);R.restore(s,JSON.parse(JSON.stringify(r)))');
+ assert.equal(r('s.life.realms.jobs.C1.cargo.n'),1);
+ assert.equal(r('s.life.realms.homes[0].stock.length'),4);
+ r('R.act(s,c,arrive)');
+ assert.equal(r('s.life.realms.homes[1].stock.filter(x=>x.n===1).length'),1);
+ assert.equal(r('s.life.realms.stats.trades'),1);
+});
+test('49 · visitors retain identity and skill after changing homes, pause prevents exchange',()=>{
+ const r=game();
+ r('divide();r.port.open=true;for(let n=0;n<24;n++){R.portTurn(s);if(a.stock.length<7)seedStock(0,"food",2);if(R.stock(a,"water")>=3)a.stock.splice(a.stock.findIndex(x=>x.kind==="water"),1)}');
+ assert(r('r.stats.visits>0&&r.stats.arrivals>0'));
+ const envoys=read(r,'r.port.envoys');
+ r('R.restore(s,JSON.parse(JSON.stringify(r)))');
+ assert.deepEqual(read(r,'s.life.realms.port.envoys'),envoys);
+ const before=r('s.life.realms.port.last');
+ r('s.life.realms.port.remote=false;R.portTurn(s)');
+ assert.equal(r('s.life.realms.port.last'),before);
+});

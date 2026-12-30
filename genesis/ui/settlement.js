@@ -132,7 +132,7 @@
       const o=job.point;
       c.strokeStyle=color[id];c.lineWidth=1.65;c.setLineDash([1.5,5]);c.lineDashOffset=-t;
       c.lineCap='round';c.beginPath();c.moveTo(a.x,a.y);c.lineTo(o.x,o.y);c.stroke();
-      if(job.stage==='load'){c.setLineDash([]);c.beginPath();c.arc(o.x,o.y,16,0,Math.PI*2);c.stroke()}
+      if(job.stage==='load'||job.stage==='tinder'){c.setLineDash([]);c.beginPath();c.arc(o.x,o.y,16,0,Math.PI*2);c.stroke()}
     }
     c.restore();
   }
@@ -284,7 +284,7 @@ window.makeTownView=({el,text,all,buttons,select,metrics,display,go,clock,notify
     text('townTitle',d.label);
     text('townStatus',done?'Построено · день '+day(p.built):working?(p.by==='user'?'Твой проект':'Идея '+display(p.by)):d.benefit);
     text('townInfo',done?d.interval?(p.stock===2?'Обе порции готовы.':'Следующая порция через '+intentDuration(p.next-s.tick)+'.')+' '+d.word+' снижается максимум на '+d.effect+' ед. за посещение.':
-      'У огня можно отдохнуть в любое время. Усталость снижается максимум на '+d.effect+' ед.':
+      (sparkRoute(p)?'Высекли искру и зажгли сухие волокна. ':'Огонь принесли от фонаря. ')+'У очага можно готовить и отдыхать.':
       working?'Доставлено материалов — '+townPlaced(p)+' из 2. Осталось '+intentDuration(Math.max(0,townDeadline-s.tick+p.start))+'.':d.purpose);
     $('townStats').hidden=!done;
     if(done)metrics('townStats',[[p.visits.A,'Визиты A'],[p.visits.B,'Визиты B'],[Math.round(p.relief),'Снижено, ед.']]);
@@ -298,10 +298,11 @@ window.makeTownView=({el,text,all,buttons,select,metrics,display,go,clock,notify
       else if(!townJobText(s,id))stage=r.taken?'Материал с собой · перерыв':'Жду возможности';
       else if(townJob(s,id,urgentNeed(projectAgent(s,id),s.objects)).stage==='visit')stage='Перерыв';
       else stage=r.taken?'Несу на место':'В пути';
+      if(working&&r===sparkRoute(p)&&r.placed===null)stage=townJobText(s,id)||'Перерыв';
       text('town'+id,name+' · '+stage);
     }
     const need=missing();
-    const problem=done?'':working?(need?'Ждём предмет «'+types[need.from[0]][0]+'».':''):
+    const problem=done?'':kind==='hearth'&&need===d.roles[1]?'Нужен фонарь или знакомый металл и свободные сухие волокна.':working?(need?'Ждём предмет «'+types[need.from[0]][0]+'».':''):
       need?'Нужен предмет «'+types[need.from[0]][0]+'».':'';
     $('townProblem').hidden=!problem;text('townProblem',problem);
     $('buildTown').hidden=!!p||!!v.active||!!need;$('buildTown').disabled=!!problem;

@@ -193,6 +193,16 @@ function perform(w,a,id,j,walk,options){
   record(w,id,k==='fruit'?'source-fruit':'source-water',{output:o.foodUid});
   a.fatigue=Math.min(100,a.fatigue+2);
   if(inputs){f.jobs[id]=cookJob(w,inputs.apple,o,inputs.bread,inputs.target);return true}
+  // A gatherer may keep surplus fruit to start a small orchard. It stays on the map
+  // until the ordinary planting route physically delivers it to vacant soil.
+  if(k==='fruit'&&p.supply>=1&&f.trees.length<2&&Math.max(a.hunger,a.thirst,a.fatigue)<36&&
+      (f.trees.length===0||f.trees[0].watered!==null&&f.trees[0].harvests>0)&&
+      !Object.values(f.jobs).some(other=>other.kind==='plant')&&
+      (w.life.spring?.supply>1||nearest(w,a,id,x=>x.i===WATER,options))&&
+      score(w,id,'cooking')<=score(w,id,'gardening')+2){
+    const soil=plot(w,f);
+    if(soil){f.jobs[id]={kind:'plant',ids:[o.foodUid],target:soil,start:w.tick,index:0,stage:'fetch'};return true}
+  }
   clear(w,id,24);return true;
  }
  if(j.kind==='plant'||j.kind==='cook'){
@@ -213,6 +223,12 @@ function perform(w,a,id,j,walk,options){
   if(inputs.some(o=>!at(o,j.target))){j.index=inputs.findIndex(o=>!at(o,j.target));j.stage='fetch';return true}
   if(isCook){
    if(f.pots.length>=POTS){clear(w,id,120);return false}
+   // A loaf may have been baked while the cook was collecting water. Only
+   // unclaimed bread already at this hearth may be folded into this meal.
+   if(j.recipe==='stew'){
+    const loaf=nearest(w,a,id,x=>x.i===BREAD&&!x.foodPrepared&&at(x,j.target),options);
+    if(loaf){inputs.push(loaf);j.ids.push(loaf.foodUid);j.recipe='pie'}
+   }
    // Both/all distinct physical ingredients are at the actual hearth. Remove exactly these.
    const refs=inputs.map(o=>({i:o.i,foodUid:o.foodUid,...(refId(o.provenanceId)?{provenanceId:o.provenanceId}:{})}));
    for(const o of inputs)remove(w,o,id,'material');
@@ -283,6 +299,10 @@ function planCook(w,a,id,options,apple=null){
  // Establish at least one orchard unless cooking is a learned stronger preference.
  // Thereafter an untried recipe competes fairly even against a mature orchard's constant wet/ripe work.
  if(!f.trees.length&&soil&&cooking<=garden+2)return null;
+ // After the first harvest, pass on fruit for a second planting if there is
+ // no bread and the community has already learned to cook.
+ if(!learning&&!bread&&f.trees.length===1&&f.trees[0].harvests&&soil&&garden>=cooking&&
+    f.stats.cook>0&&!Object.values(f.jobs).some(job=>job.kind==='plant'))return null;
  if(!learning&&!novice&&soil&&cooking+2<garden&&f.stats.harvest<=2*f.stats.cook+2)return null;
  if(water)return cookJob(w,apple,water,bread,fire);
  if(canSource(w,f,'water')){

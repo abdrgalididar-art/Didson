@@ -85,9 +85,9 @@
   window.chronicleArt={pet,land:c=>c.drawImage(base,0,0,360,280)};
   const solo=w=>w.life?.origin?.active===true&&w.life.origin.joined==null;
   function drawGroups(w){
-    if(!w.life?.origin?.active)return;
+    const social=w.life?.origin||w.life?.community;if(!social?.active)return;
     const people=new Map([['A',w],...(!solo(w)?[['B',w.peer]]:[]),...(w.life.population?.members||[]).map(c=>[c.id,c])]);
-    for(const group of w.life.origin.groups||[]){
+    for(const group of social.groups||[]){
       const members=[...new Set(group.members||[])].map(id=>people.get(id)).filter(a=>a&&Number.isFinite(a.x)&&Number.isFinite(a.y));
       if(members.length<2)continue;
       ctx.save();ctx.strokeStyle='#ffe3a4bb';ctx.lineWidth=1.3;ctx.setLineDash([3,3]);
@@ -95,6 +95,20 @@
       ctx.setLineDash([]);for(const a of members)ring(ctx,a.x,a.y,19,'#ffe3a4aa',.8);
       ctx.restore();
     }
+  }
+  function drawGroupBadges(w){
+    const groups=(w.life?.origin||w.life?.community)?.groups||[];
+    if(!groups.length||solo(w))return;
+    ctx.save();ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    for(const group of groups)for(const id of group.members){
+      const actor=hit.find(x=>x.role===id)||w.life.population.members.find(c=>c.id===id);
+      if(!actor)continue;
+      const label=group.id,half=ctx.measureText(label).width/2+3;
+      const x=Math.max(half+1,Math.min(359-half,actor.x)),y=Math.max(7,actor.y-(id==='A'||id==='B'?25:18));
+      ctx.fillStyle='#ffdf9e';ctx.fillRect(x-half,y-6,2*half,12);
+      ctx.fillStyle='#15312f';ctx.fillText(label,x,y+.5);
+    }
+    ctx.restore();
   }
   let hit=[],inquiry=null;
   function drawQuestion(w){
@@ -180,6 +194,7 @@
     const dx=close?(w.x<=w.peer.x?-13:13):0;
     hit=[pet(w,'A',dx),...(!solo(w)?[pet(w,'B',-dx)]:[])];
     window.townArt.parcels(ctx,w,hit);window.lifeArt.parcels(ctx,w,hit);
+    drawGroupBadges(w);
     drawQuestion(w);
     if(!solo(w)&&aid&&stock&&aid.phase==='carry'){
       const carrier=hit.find(x=>x.role!==aid.caller);

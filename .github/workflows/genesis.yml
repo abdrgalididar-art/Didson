@@ -80,7 +80,7 @@ jobs:
           printf '%s' "$GENESIS_KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > "$HOME/.android/debug.keystore"
           chmod 600 "$HOME/.android/debug.keystore"
           keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
-      - name: Build Genesis 32.0 release
+      - name: Build Genesis 32.1 release
         run: gradle -p genesis :app:assembleRelease --no-daemon
       - name: Verify Android identity, release configuration and offline assets
         shell: bash
@@ -94,17 +94,17 @@ jobs:
           echo "Actual certificate SHA-256: $actual"
           test "$actual" = "$expected"
           "$TOOLS/aapt" dump badging "$APK" > "$RUNNER_TEMP/genesis-badging"
-          grep -F "package: name='org.didson.genesis' versionCode='3200' versionName='32.0'" "$RUNNER_TEMP/genesis-badging"
+          grep -F "package: name='org.didson.genesis' versionCode='3201' versionName='32.1'" "$RUNNER_TEMP/genesis-badging"
           grep -F "native-code: 'arm64-v8a'" "$RUNNER_TEMP/genesis-badging"
           if grep -E 'application-debuggable|android.permission.INTERNET' "$RUNNER_TEMP/genesis-badging"; then exit 1; fi
           for asset in index.html ui/origin.js ui/evolution.js ui/healthcheck.js ui/regionalculture.js ui/lifeplans.js ui/chains.js ui/governance.js ui/logistics.js ui/territories.js ui/history.js ui/ecology.js ui/workshopevolution.js ui/exchange.js ui/apprentice.js ui/materials.js ui/technology.js ui/vocations.js ui/provenance.js ui/food.js ui/craft.js ui/population.js ui/personality.js ui/invention.js ui/society.js ui/culture.js ui/adaptation.js ui/lifeboard.js ui/economy.js ui/civilization.js ui/observer.js ui/chronicle.js ui/settlement.js ui/scene.js ui/mind.js ui/dialogue.js ui/shell.js ui/theme.css; do
             unzip -p "$APK" "assets/$asset" | cmp - "genesis/$asset"
           done
           unzip -t "$APK" > /dev/null
-          cp "$APK" EGO-Genesis-32.0.apk
-          sha256sum EGO-Genesis-32.0.apk
+          cp "$APK" EGO-Genesis-32.1.apk
+          sha256sum EGO-Genesis-32.1.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Genesis-32.0
-          path: EGO-Genesis-32.0.apk
+          name: Genesis-32.1
+          path: EGO-Genesis-32.1.apk
           if-no-files-found: error

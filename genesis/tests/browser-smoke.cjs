@@ -33,6 +33,7 @@ function verify(version){
         check(state().life.provenance.items[gift.provenanceId]?.origin.kind==='gift','Solo gift provenance');
         click('#openData');click('#reset');click('[data-new="garden"]');
         check(!state().life.origin&&find('#residentCount').textContent==='2','Separate classic world');
+        check(state().life.community&&find('#originStatus').textContent.includes('Наблюдаем за связями'),'Classic relationships enabled');
       }
       check(find('#lifeBoard').getClientRects().length&&find('#lifeBirth').textContent.includes('рождения'),'Live board visible');
       check(find('#lifeBoard').getBoundingClientRect().top<find('#arena').getBoundingClientRect().top,'Life board above map');
@@ -69,7 +70,13 @@ function verify(version){
       const ids=[101,102,103];
       [3,25,30].forEach((i,k)=>world.objects.push({uid:ids[k],i,x:150,y:120}));
       world.craftTools=[{creator:'A',tick:175,x:150,y:120,condition:.8,ids}];
+      life.community.groups=[{id:'G7',members:['A','B','C1'],formed:230,last:240}];
+      life.community.events=[
+        {tick:240,kind:'join',group:'G7',actors:['A','B','C1'],member:'C1',reason:'cooperation'},
+        {tick:234,kind:'lesson',actors:['A','B'],from:'B',to:'A',reason:'practice'}];
       check(w.importWorld(JSON.stringify(data)),'Population fixture');
+      const relations=find('#originStatus').textContent;
+      check(relations.includes('C1 присоединился к группе G7')&&relations.includes('B научил A'),'Group membership and real lesson direction');
       check(find('#residentCount').textContent==='3'&&find('#lifeLatest').textContent.includes('C1'),'Live lineage and verified event');
       check(find('#lifeTasks').textContent.includes('C1'),'Descendant current task');
       click('#residentPlans summary');w.onWorldFrame();

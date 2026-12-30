@@ -36,27 +36,62 @@
   const agent=id=>projectAgent(s,id);
   const solo=()=>s.life?.origin?.active===true&&s.life.origin.joined==null;
   const founders=()=>solo()?['A']:['A','B'];
-  const originTitle=e=>({join:'Появился второй житель',arrival:'Появился второй житель',encounter:'Встреча',help:'Помощь',lesson:'Урок',exchange:'Обмен',formed:'Образовалась группа',dissolved:'Группа распалась',meet:'Встреча',contact:'Контакт',bond:'Сближение',trust:'Укрепилось доверие',group:'Образовалась группа',form:'Образовалась группа',groupFormed:'Образовалась группа',groupJoin:'Вступил в группу',groupLeave:'Вышел из группы',conflict:'Разногласие',cooperation:'Совместное действие',cooperate:'Совместное действие',separate:'Разошлись',birth:'Рождение',death:'Смерть'})[e.kind]||'Событие отношений';
+  const relationNames={encounter:'Встреча',help:'Помощь',lesson:'Урок',exchange:'Обмен',conflict:'Разногласие',
+    formed:'Образовалась группа',dissolved:'Группа распалась',join:'Вступление',leave:'Выход',split:'Разделение',merge:'Слияние'};
+  const relationReasons={near:'жители рядом',trust:'доверие',cooperation:'совместный опыт',away:'долгая разлука',
+    conflict:'спор или недоверие',missing:'житель выбыл',links:'связь ослабла',resource:'ресурсы',
+    supply:'передача запаса',practice:'передача опыта',trade:'обмен вещами'};
+  function relationText(e){
+    const group=e.group||'',ids=e.actors.join(' · '),reason=relationReasons[e.reason];
+    let what=(relationNames[e.kind]||'Событие')+(group?' '+group:'')+' · '+ids;
+    if(!e.reason&&(e.kind==='formed'||e.kind==='dissolved'))what='Архив 32.0 · состав '+group+' · '+ids;
+    else if(e.kind==='join'&&e.member)what=e.member+' присоединился к группе '+group;
+    else if(e.kind==='leave'&&e.member)what=e.member+' покинул группу '+group;
+    else if(e.kind==='split'&&e.other)what='От '+e.other+' отделилась '+group+' · '+ids;
+    else if(e.kind==='merge'&&e.other)what=e.other+' объединилась с '+group+' · '+ids;
+    else if(e.from&&e.to)what=e.from+(e.kind==='lesson'?' научил ':' помог ')+e.to;
+    return 'Такт '+e.tick+' · '+what+(reason?' · '+reason:'');
+  }
+  function kitchen(){
+    const hearth=s.town.sites.find(p=>p.kind==='hearth'),f=s.life.foodSystem;
+    if(!hearth){
+      const p=s.town.active;
+      if(p?.kind==='hearth')return sparkRoute(p)?.tinder?'Очаг · готовят растопку и высекают искры':'Очаг · собирают материалы';
+      return 'Для очага нужны камень и фонарь или металл с сухими волокнами';
+    }
+    const method=sparkRoute(hearth)?'искра и сухие волокна':'огонь от фонаря';
+    const preparing=Object.entries(f?.jobs||{}).find(([,j])=>j.kind==='cook'||j.cook);
+    const pot=f?.pots[0];
+    const last=f?.log.find(e=>e.kind==='cook');
+    const log=last?' · '+last.actor+' приготовил '+(last.recipe==='pie'?'яблочный пирог':'тушёное яблоко'):'';
+    const work=preparing?(preparing[1].kind==='source'?preparing[0]+' идёт за водой':preparing[0]+' собирает ингредиенты'):
+      pot?(pot.recipe==='pie'?'Выпекается пирог':'Тушится яблоко'):'';
+    return 'Очаг · '+method+' · хлеба испечено '+(s.life.chains?.baked||0)+' · блюд приготовлено '+(f?.stats.cook||0)+log+(work?' · '+work:'');
+  }
   const originPanel=el('details',null,'originStatus');
   originPanel.id='originStatus';originPanel.open=true;
   const originHeading=el('summary','Происхождение и отношения'),originBody=el('div');originPanel.append(originHeading,originBody);
   $('lifeBirth').after(originPanel);
   function renderOrigin(){
-    const v=s.life.origin,active=v?.active===true;
+    const v=s.life.origin||s.life.community,active=v?.active===true;
     originPanel.hidden=!active;
     if(!active)return;
     const ids=founders().concat(s.life.population.members.map(c=>c.id));
-    const groups=(v.groups||[]).map(g=>[...new Set(g.members||[])].filter(id=>ids.includes(id))).filter(g=>g.length>1);
-    const events=(v.events||[]).slice().sort((a,b)=>b.tick-a.tick).slice(0,5);
+    const groups=v.groups.map(g=>({id:g.id,members:g.members.filter(id=>ids.includes(id))})).filter(g=>g.members.length>1);
+    const events=v.events.filter(e=>e.kind!=='encounter').slice(0,4);
+    const meeting=v.events.find(e=>e.kind==='encounter');
+    if(meeting)events.push(meeting);
+    events.sort((a,b)=>b.tick-a.tick);
     const observed=v.solo?.distinct||[],elapsed=Math.max(0,s.tick-(v.started||0));
     const last=v.solo?.last,stats=v.stats||{};
-    const lines=[solo()?'Один основатель · живёт самостоятельно':'Второй житель появился на такте '+v.joined,
+    const lines=[solo()?'Один основатель · живёт самостоятельно':s.life.origin?'Второй житель появился на такте '+v.joined:'Наблюдаем за связями с такта '+v.started,
       ...(solo()?['Изучено видов: '+observed.length+' / 3 · контактов: '+(v.solo?.contacts||0),
         'Такты самостоятельной жизни: '+elapsed+' / 360 · 3 минуты при 1×; предельное ожидание 720 тактов',
         ...(last&&types[last.type]?['Последнее наблюдение: '+types[last.type][0]+' · такт '+last.tick]:[])]:[]),
       ...(!solo()?['Встреч: '+(stats.encounters||0)+' · контактов: '+(stats.contacts||0)+' · помощь: '+(stats.help||0)+' · уроки: '+(stats.lessons||0)+' · обмен: '+(stats.exchange||0)+' · конфликты: '+(stats.conflicts||0)]:[]),
-      'Действующих групп: '+groups.length,...groups.map(g=>'Связь на карте: '+g.join(' · ')),
-      ...events.map(e=>'Такт '+e.tick+' · '+originTitle(e)+(e.actors?.length?' · '+e.actors.join(' → '):''))];
+      ...(!solo()?[kitchen(),groups.length?'Действующих групп: '+groups.length:'Пока нет устойчивой группы',
+        ...groups.map(g=>g.id+' · '+g.members.join(' · '))]:[]),
+      ...events.map(relationText)];
     const key=JSON.stringify(lines);if(originBody.dataset.key===key)return;
     originBody.dataset.key=key;originBody.replaceChildren(...lines.map(t=>el('p',t)));
   }

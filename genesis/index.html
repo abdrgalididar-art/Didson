@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 24.0</title>
+<title>EGO Genesis 25.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
@@ -26,6 +26,7 @@
 <script src="ui/history.js"></script>
 <script src="ui/territories.js"></script>
 <script src="ui/logistics.js"></script>
+<script src="ui/governance.js"></script>
 <script src="ui/population.js"></script>
 <script src="ui/lifeboard.js"></script>
 <script defer src="ui/settlement.js"></script>
@@ -38,7 +39,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">24.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">25.0</small></div>
   <button class="status subtle" id="openData" aria-label="Модель и сохранения"><i class="dot"></i><span id="modelFlag">Локально</span><i data-icon="tune"></i></button>
 </div></header>
 <main>
@@ -443,7 +444,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 24.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 25.0 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -4525,7 +4526,7 @@ function lifeHaul(w,a,id){
   }
   if(h.stage==='get'){
     if(o.supply<=1){v.haul[id]=null;return false}
-    o.supply--;h.stage='bring';return true;
+    const resource=h.kind==='food'?'food':'water',purpose=h.kind==='farm'?'production':'reserve';if(globalThis.GenesisGovernance&&!GenesisGovernance.canHarvest(w,v.population,a,id,resource,purpose)){v.haul[id]=null;return false;}const before=o.supply;o.supply--;globalThis.GenesisGovernance?.recordAllocation(w,v.population,a,id,resource,purpose,before,o.supply);h.stage='bring';return true;
   }
   if(h.kind==='farm'){
     if(!v.planted){v.planted=w.tick+48;v.farmer=id;lifeSignal(w,'plant',id,'farm')}
@@ -4560,7 +4561,7 @@ function lifeRelief(w,a,id){
         incSpeech(v,'shared');lifeSignal(w,'share',id,key);
         a.trust=Math.min(100,a.trust+1);
       }else lifeSignal(w,'take',id,key);
-    }else point.supply--;
+    }else{const before=point.supply;point.supply--;globalThis.GenesisGovernance?.recordAllocation(w,v.population,a,id,key,'direct',before,point.supply);}
   }
   a[attr]=Math.max(0,need-65);affect(a,'pleasure',3);
   recordWorldview(a,'relief',w.tick,key);recordMilestone(a,key,w.tick);
@@ -4708,6 +4709,7 @@ function lifeAction(w,a,urgent){
   if(lifeWork(w,a,id))return true;
   if(craftRepair(w,a,id))return true;
   if(craftUse(w,a,id))return true;
+  if(v.population?.governance&&!v.haul[id]&&!v.production?.jobs[id]&&!lifeDestination(w,id)&&!v.foodSystem?.jobs[id]&&!v.materialRoutes?.[id]&&!v.workshopRoutes?.[id]&&GenesisGovernance.action(w,v.population,a,(actor,p)=>moveToPlan(actor,p.x,p.y,4),id))return true;
   if(v.logistics&&logisticsAction(w,a,id))return true;
   if(v.workshopEvolution&&workshopAction(w,a,id))return true;
   if(v.materials&&materialAction(w,a,id))return true;
@@ -4744,6 +4746,7 @@ function lifeAfter(w){
   if(v.logistics)GenesisLogistics.maintain(v.logistics,w.tick,w.objects,materialActors(w),logisticsStations(w));
   if(globalThis.GenesisVocations&&v.population)GenesisVocations.after(w,v.population);
   if(globalThis.GenesisApprentice&&v.population)GenesisApprentice.after(w,v.population);
+  if(globalThis.GenesisGovernance&&v.population)GenesisGovernance.after(w,v.population);
   if(globalThis.GenesisHistory&&v.population)GenesisHistory.after(w,v.population);
   if(globalThis.GenesisProvenance&&w.tick%6===0)GenesisProvenance.sync(w);
   const t=v.active;

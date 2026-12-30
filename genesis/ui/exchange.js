@@ -211,7 +211,8 @@ function action(w,p,c,walk){
     if(!point(src)||!Number.isSafeInteger(src.supply)||src.supply<=1||e.tokens.length>=MAX_TOKENS||!reserve(e,c.id)){stopJob(w,p,c);return false}
     if(!move(c,src,walk))return true;
     if(!Number.isSafeInteger(src.supply)||src.supply<=1||e.tokens.length>=MAX_TOKENS){stopJob(w,p,c);return false}
-    const before=src.supply;src.supply--;
+    if(root.GenesisGovernance&&!root.GenesisGovernance.canHarvest(w,p,c,c.id,job.resource,'private')){stopJob(w,p,c);return false;}
+    const before=src.supply;src.supply--;root.GenesisGovernance?.recordAllocation(w,p,c,c.id,job.resource,'private',before,src.supply);
     const token={id:newId(e),kind:job.resource,x:c.x,y:c.y,owner:c.id,state:'carried',gatherer:c.id,acquired:w.tick,before,after:src.supply};
     e.tokens.push(token);account(e,c.id).gathered=inc(account(e,c.id).gathered);e.gathered=inc(e.gathered);
     e.jobs[c.id]={kind:'deliver',token:token.id,start:w.tick};record(e,'gather',w.tick,{actor:c.id,token:token.id,resource:token.kind});return true;

@@ -182,10 +182,11 @@ function perform(w,a,id,j,walk,options){
   goal(a,id,'gather');
   if(!move(a,p,walk))return true;
   // A real finite grove/spring portion becomes exactly one physical object at the source.
+  const resource=k==='fruit'?'food':'water';if(root.GenesisGovernance&&!root.GenesisGovernance.canHarvest(w,w.life.population,a,id,resource,'production')){clear(w,id,60);return false;}
   const before=p.supply;
   const o=spawn(w,k==='fruit'?APPLE:WATER,p.x,p.y,{foodOrigin:k==='fruit'?'grove':'spring'});
   if(!o){clear(w,id,60);return false}
-  p.supply--;f.sourceNext[k]=w.tick+120;
+  p.supply--;root.GenesisGovernance?.recordAllocation(w,w.life.population,a,id,resource,'production',before,p.supply);f.sourceNext[k]=w.tick+120;
   root.GenesisProvenance?.natural?.(w,o,id,k==='fruit'?'grove':'spring','regenerative',{before,after:p.supply});
   record(w,id,k==='fruit'?'source-fruit':'source-water',{output:o.foodUid});
   a.fatigue=Math.min(100,a.fatigue+2);
@@ -248,7 +249,7 @@ function perform(w,a,id,j,walk,options){
    if(!spring||!move(a,spring,walk))return true;
    if(!(spring.supply>1)){clear(w,id,60);return false}
    // One natural portion becomes carried water; never refill from an abstract counter.
-   spring.supply--;j.stage='carry';return true;
+   if(root.GenesisGovernance&&!root.GenesisGovernance.canHarvest(w,w.life.population,a,id,'water','production')){clear(w,id,60);return false;}const before=spring.supply;spring.supply--;root.GenesisGovernance?.recordAllocation(w,w.life.population,a,id,'water','production',before,spring.supply);j.stage='carry';return true;
   }
   if(!move(a,t,walk))return true;
  }else{

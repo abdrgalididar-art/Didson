@@ -60,8 +60,8 @@ function action(w,p,c,walk){
   if(j.phase==='get'){
     const point=j.kind==='food'?v.grove:v.spring;
     if(walk(c,point)){
-      if(point.supply<=1){delete e.jobs[c.id];return false}
-      point.supply--;j.phase='bring';
+      if(point.supply<=1||root.GenesisGovernance&&!root.GenesisGovernance.canHarvest(w,p,c,c.id,j.kind,'reserve')){delete e.jobs[c.id];return false}
+      const before=point.supply;point.supply--;root.GenesisGovernance?.recordAllocation(w,p,c,c.id,j.kind,'reserve',before,point.supply);j.phase='bring';
     }
   }else if(walk(c,v.camp)){
     if(e.stock[j.kind].length>=capacity(p))return false;

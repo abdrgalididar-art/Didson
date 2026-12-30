@@ -34,6 +34,7 @@ function restore(old,tick){
   if(root.GenesisExchange)p.exchange=root.GenesisExchange.restore(old?.exchange,tick,p.members);
   if(root.GenesisHistory)p.history22=root.GenesisHistory.restore(old?.history22,tick,p.members);
   if(root.GenesisTerritories)p.territories=root.GenesisTerritories.restore(old?.territories,tick,p.members);
+  if(root.GenesisGovernance)p.governance=root.GenesisGovernance.restore(old?.governance,tick,p.members);
   return p;
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -91,6 +92,7 @@ function tick(w){
     if(p.exchange&&root.GenesisExchange.action(w,p,c,walk))continue;
     if(root.GenesisFood?.action(w,c,c.id,walk))continue;
     if(root.techRest?.(w,c,c.id))continue;
+    if(p.governance&&!v.foodSystem?.jobs[c.id]&&!v.materialRoutes?.[c.id]&&!v.workshopRoutes?.[c.id]&&!p.territories?.jobs[c.id]&&root.GenesisGovernance.action(w,p,c,walk))continue;
     if(root.logisticsAction?.(w,c,c.id))continue;
     if(root.workshopAction?.(w,c,c.id))continue;
     if(root.materialAction?.(w,c,c.id))continue;
@@ -106,7 +108,7 @@ function tick(w){
       c.goal=kind;
       if(walk(c,source)){
         if(kind==='rest')c.fatigue=Math.max(0,c.fatigue-55);
-        else if(source.supply>1){source.supply--;if(kind==='food'){c.hunger=Math.max(0,c.hunger-55);c.food++}else{c.thirst=Math.max(0,c.thirst-55);c.water++}}
+        else if(source.supply>1){const before=source.supply;source.supply--;root.GenesisGovernance?.recordAllocation(w,p,c,c.id,kind,'direct',before,source.supply);if(kind==='food'){c.hunger=Math.max(0,c.hunger-55);c.food++}else{c.thirst=Math.max(0,c.thirst-55);c.water++}}
       }
     }else{
       if(p.adaptation&&Math.max(c.hunger,c.thirst,c.fatigue)<38&&root.GenesisAdaptation.action(w,p,c,walk))continue;

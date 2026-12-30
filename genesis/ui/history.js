@@ -20,7 +20,7 @@ const labels={births:'Рождения',deaths:'Смерти',residents:'Жит�
   sharedReceived:'Полученная общинная помощь',privateGathered:'Добытые личные запасы',trades:'Обмены',tradeRelief:'Облегчение потребностей от обмена',
   studies:'Завершённые исследования',improvements:'Улучшенные испытания',words:'Созданные слова',lessons:'Очные уроки',confirmedWords:'Подтверждённые слова',
   inheritedWords:'Родительские слова',traditions:'Традиции',roles:'Смены специализации',agreements:'Соглашения',surveys:'Исследования территории',
-  territories:'Посещённые области',apprenticeships:'Завершённое ученичество',apprenticeLessons:'Практические занятия',familyLessons:'Семейные занятия',generationLessons:'Межпоколенческие занятия',masterRecords:'Примеры мастерства',processed:'Переработано материалов',advanced:'Улучшено деталей',seasons:'Смены сезонов',techBuilt:'Создано изделий',outposts:'Аванпосты',fieldSurveys:'Реальные обследования',localRests:'Отдых в аванпостах',deliveries:'Логистические доставки',travel:'Пройденный грузовой путь'};
+  territories:'Посещённые области',apprenticeships:'Завершённое ученичество',apprenticeLessons:'Практические занятия',familyLessons:'Семейные занятия',generationLessons:'Межпоколенческие занятия',masterRecords:'Примеры мастерства',processed:'Переработано материалов',advanced:'Улучшено деталей',seasons:'Смены сезонов',techBuilt:'Создано изделий',outposts:'Аванпосты',fieldSurveys:'Реальные обследования',localRests:'Отдых в аванпостах',deliveries:'Логистические доставки',travel:'Пройденный грузовой путь',council:'Решения совета',shortages:'Наблюдения недостатка'};
 const gauges=new Set(['residents','generation','structures','technologies','traditions','territories','masterRecords','outposts']);
 function metrics(w,p){
   const a={residents:2+(p.members||[]).length,generation:Math.max(0,...(p.members||[]).map(c=>count(c.generation)))};
@@ -33,7 +33,7 @@ function metrics(w,p){
   add('studies',p.invention?.completed);add('improvements',p.invention?.improved);
   add('words',p.culture?.coined);add('lessons',p.culture?.taught);add('confirmedWords',p.culture?.confirmed);add('inheritedWords',p.culture?.inherited);
   if(p.culture?.traditions)add('traditions',Object.keys(p.culture.traditions).length);
-  add('roles',p.vocations?.changes);add('agreements',p.social?.agreements);add('surveys',p.adaptation?.stats?.surveys);add('territories',p.adaptation?.covered?.length);add('outposts',p.territories?.outposts?.length);add('fieldSurveys',p.territories?.stats?.surveys);add('localRests',p.territories?.stats?.rests);add('deliveries',w.life?.logistics?.delivered);add('travel',w.life?.logistics?.distance);
+  add('roles',p.vocations?.changes);add('agreements',p.social?.agreements);add('surveys',p.adaptation?.stats?.surveys);add('territories',p.adaptation?.covered?.length);add('outposts',p.territories?.outposts?.length);add('fieldSurveys',p.territories?.stats?.surveys);add('localRests',p.territories?.stats?.rests);add('deliveries',w.life?.logistics?.delivered);add('travel',w.life?.logistics?.distance);add('council',p.governance?.agreements);add('shortages',p.governance?.observed);
   const ap=p.apprentice||p.apprenticeship||p.apprenticeships||p.training;
   add('apprenticeships',ap?.completed??ap?.stats?.completed);add('apprenticeLessons',ap?.lessons??ap?.stats?.lessons);add('familyLessons',ap?.family);add('generationLessons',ap?.generations);add('masterRecords',p.history22?.masters?.length);
   return a;

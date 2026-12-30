@@ -298,7 +298,7 @@
   };
   function home(){
     window.GenesisMoments.caption(s);
-    window.GenesisCollection.caption(s);experiments(s);
+    window.GenesisCollection.caption(s);experiments(s);learning(s);
     if(!$('veil').hidden){
       if(!$('objectSheet').hidden&&$('designList').dataset.count!==String(s.life.discoveries.entries.length))inventory(kind);
       if(!$('tradeSheet').hidden){
@@ -380,10 +380,12 @@
   }
   const meadow=window.makeMeadow({notify,text,closeSheet});
   window.placeGenesisGift=meadow.place;
-  const experiments=window.GenesisExperiments.attach(sheet,d=>{
+  const giveDesign=d=>{
     if(tab!=='home')go('home');else closeSheet();
     meadow.choose(GenesisDiscoveries.type(d),d);
-  });
+  };
+  const experiments=window.GenesisExperiments.attach(sheet,giveDesign);
+  const learning=window.GenesisThoughts.attach(sheet,giveDesign);
   const guide=window.GenesisGuide.attach(sheet,i=>{closeSheet();meadow.choose(i)});
   const memoryView=window.GenesisMemory.attach(sheet,d=>{
     if(!d)return;
@@ -572,6 +574,7 @@
     draw();
   };
   function mind(){
+    learning(s,who);
     thoughts.render();
     select('mind',who);
     const a=agent(who);
@@ -594,7 +597,7 @@
   };
   const worldJournal=window.GenesisYearbook.attach(sheet);
   function journal(){
-    worldJournal();experiments(s);
+    worldJournal();experiments(s);learning(s);
     text('journalDay','День '+day(s.tick));text('journalTime','Всего тактов '+s.tick);
     metrics('journalCounts',[[s.completedGoals+s.peer.completedGoals,'Цели'],[s.projects.stats.completed,'Проекты'],[s.speech.stats.arrivals,'Маршруты']]);
     const days=s.habitat.days.slice().reverse(),k=$('plotKind').value;

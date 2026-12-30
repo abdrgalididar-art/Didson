@@ -485,6 +485,57 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     assert.deepEqual(await evaluate('JSON.parse(window.exportWorld()).world.life.fieldwork'),copy.life.fieldwork);
     console.log('GENESIS_FIELDWORK_OK 320 360 384 · trial, refusal, lesson, delivery, gift, restore');
   }
+  {
+    const sample=require('./insight43.cjs')();
+    const w=JSON.parse(sample).world,insight=w.life.learning.history[0];
+    assert.equal(insight.idea.basis,'analogy');
+    assert.notEqual(insight.idea.from,insight.id);
+    assert.ok(insight.earlier.cost+insight.earlier.extra>insight.earlier.plain*.94);
+    assert.ok(insight.cost+insight.extra<=insight.plain*.94);
+    const d=w.life.discoveries.entries.find(x=>x.parts.join()===insight.parts.join()&&x.tick===insight.tick);
+    assert.ok(d&&d.by[0]===insight.id);
+    if(await evaluate("document.querySelector('#single').hidden"))await tap(center('#pause'));
+    await until("!document.querySelector('#single').hidden");
+    assert.ok(await evaluate("window.importWorld("+JSON.stringify(sample)+")"));
+    await tap(center('[data-tab=history]'));await until("!document.querySelector('#history').hidden");
+    const focus=async select=>{
+      await evaluate("document.querySelector("+JSON.stringify(select)+").scrollIntoView({block:'center'})");
+      await sleep(250);await tap(center(select));
+    };
+    await focus('#thoughtEntry');
+    await until("!document.querySelector('#thoughtSheet').hidden&&!!document.querySelector('#lessonGive')");
+    const fits=()=>evaluate(`(()=>{
+      const page=document.querySelector('#thoughtSheet');
+      return page.scrollWidth<=page.clientWidth+1&&[...page.querySelectorAll('button')].every(n=>n.scrollWidth<=n.clientWidth+1)
+    })()`);
+    const story=await evaluate("document.querySelector('.learnStory').innerText");
+    assert.ok(story.includes('Замена материала')&&story.includes('Совет от '+insight.idea.from)&&story.includes('не окупилось'));
+    for(const [width,height] of [[320,640],[360,740],[384,840]]){
+      await metrics(width,height);await sleep(190);assert.ok(await fits(),'thought layout '+width);
+      await screenshot('learning-'+width);
+    }
+    await focus('#thoughtLessons');await until("!!document.querySelector('.learnLesson')");
+    assert.ok(await fits());
+    assert.ok((await evaluate("document.querySelector('#thoughtSheet').textContent")).includes('нашёл полезную замену'));
+    await screenshot('lessons-384');
+    await focus('#thoughtDecisions');await until("!!document.querySelector('.learnRow')");
+    await focus('.learnRow[data-basis=test]');
+    assert.ok(await fits());
+    await focus('.learnRow[data-basis=analogy]');await until("!!document.querySelector('#lessonGive')");
+    assert.deepEqual(await evaluate('JSON.parse(window.exportWorld()).world.life.learning'),w.life.learning);
+    await focus('#lessonGive');
+    await until("document.querySelector('#veil').hidden&&!document.querySelector('#giftCancel').hidden&&!document.querySelector('#home').hidden");
+    await evaluate("document.querySelector('#world').scrollIntoView({block:'center'})");await sleep(260);
+    await tap(tile(45,85));await until("document.querySelector('#giftCancel').hidden");
+    const saved=await evaluate('JSON.parse(window.exportWorld()).world');
+    assert.equal(saved.tick,w.tick);assert.equal(saved.objects.length,w.objects.length+2);
+    assert.deepEqual(saved.life.learning,w.life.learning);assert.deepEqual(saved.life.discoveries,w.life.discoveries);
+    assert.equal(saved.life.fieldwork.rigs.length,w.life.fieldwork.rigs.length+1);
+    await send('Page.reload',{ignoreCache:true});await sleep(520);
+    await until("document.readyState==='complete'&&!!window.onWorldFrame");
+    assert.deepEqual(await evaluate('JSON.parse(window.exportWorld()).world.life.learning'),w.life.learning);
+    console.log('GENESIS_LEARNING_OK 320 360 384 · mentor, substitution, retest, gift, restore');
+  }
   assert.deepEqual(errors,[]);
   console.log('GENESIS_TOUCH_OK 320 360 384 · audio, cancel, drag, tap, identity, restart');
 }

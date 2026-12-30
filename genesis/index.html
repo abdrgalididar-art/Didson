@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 42.0</title>
+<title>EGO Genesis 43.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
@@ -42,6 +42,7 @@
 <script src="ui/pacts.js"></script>
 <script src="ui/legacy.js"></script>
 <script src="ui/fieldwork.js"></script>
+<script src="ui/learning.js"></script>
 <script src="ui/continuity.js"></script>
 <script src="ui/population.js"></script>
 <script src="ui/lifeboard.js"></script>
@@ -57,6 +58,7 @@
 <script defer src="ui/yearbook.js"></script>
 <script defer src="ui/moments.js"></script>
 <script defer src="ui/experiments.js"></script>
+<script defer src="ui/thoughts.js"></script>
 <script defer src="ui/scene.js"></script>
 <script defer src="ui/dialogue.js"></script>
 <script defer src="ui/mind.js"></script>
@@ -66,7 +68,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">42.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">43.0</small></div>
   <button id="musicSwitch" aria-label="Музыка" aria-pressed="true">
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="mute" d="M16.5 9.5l5 5m0-5-5 5"/></svg>
   </button>
@@ -101,6 +103,9 @@
 
       <button id="experimentLive" hidden class="full roadEntry">
         <span><b id="experimentAction"></b><small id="experimentReason"></small></span><i data-icon="chevron"></i>
+      </button>
+      <button id="thoughtLive" class="full" hidden>
+        <span><b></b><small></small></span><i data-icon="chevron"></i>
       </button>
       <button id="memoryCard" class="full" hidden>
         <canvas id="mapThumb" width="270" height="210" aria-hidden="true"></canvas>
@@ -382,6 +387,7 @@
     <button data-lens="voice">Мысли</button><button data-lens="ask">Архив</button><button data-lens="trial">Что, если?</button><button data-lens="profile">Опыт</button>
   </div>
   <div data-pane="voice">
+    <button id="thoughtMind" class="full" hidden><span></span><i data-icon="chevron"></i></button>
     <article class="block inner">
       <div class="line"><span id="voiceActor"></span><small id="voiceTick"></small></div>
       <h2 id="voiceGoal"></h2><div id="voiceStep"></div>
@@ -504,6 +510,18 @@
     </svg>
     <span><b>Жизнь мира</b><small id="yearPreview"></small></span><i data-icon="chevron"></i>
   </button>
+  <button id="thoughtEntry" class="full roadEntry">
+    <svg viewBox="0 0 50 50" width="49" height="49" aria-hidden="true">
+      <circle cx="25" cy="25" r="24" fill="#434465"/>
+      <path d="M9 29 Q24 37 33 17" fill="none" stroke="#a6e1d3" stroke-dasharray="2 3" stroke-linecap="round" stroke-width="2.5"/>
+      <path d="M28 10 L27 6M39 13L42 10M40 22l5 1" fill="none" stroke="#ffdc8d" stroke-linecap="round" stroke-width="2"/>
+      <path d="M28 22q-2-8 5-8 9 0 5 8l-3 4h-5Z" fill="#ffdb88"/>
+      <path d="M31 29h4" stroke="#f2f4cb" stroke-linecap="round" stroke-width="2"/>
+      <circle cx="18" cy="30" r="11" fill="#83d6bf"/><path d="M17 30v3M23 29v3" stroke="#162933" stroke-linecap="round" stroke-width="2.5"/>
+      <path d="M11 23q3-5 8-5" stroke="#ccffe9" stroke-linecap="round" stroke-width="2" fill="none"/>
+    </svg>
+    <span><b>Как учатся жители</b><small id="thoughtPreview">Что меняется после первой попытки</small></span><i data-icon="chevron"></i>
+  </button>
   <button id="experimentEntry" class="full roadEntry">
     <svg viewBox="0 0 52 52" width="49" height="49" aria-hidden="true">
       <circle cx="26" cy="26" r="25" fill="#55412c"/>
@@ -556,7 +574,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 42.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 43.0 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -605,6 +623,7 @@
     <div id="supperSheet" hidden></div>
     <div id="conflictSheet" hidden></div>
     <div id="tradeSheet" hidden></div>
+    <div id="thoughtSheet" hidden></div>
     <div id="experimentSheet" hidden></div>
     <div id="yearSheet" hidden>
       <div id="yearWindows" class="choices wide" role="group" aria-label="Период наблюдения">
@@ -4439,6 +4458,8 @@ function techRestore(w,old){
   }
   const j=old?.job;
   if(j&&techActor(w,j.actor)&&api.classes.includes(j.kind)&&validParts(j.ids)&&scienceTick(j.start,w.tick)!==null&&w.tick-j.start<=650)t.job={actor:j.actor,kind:j.kind,ids:j.ids.slice(),start:j.start,prediction:Number.isFinite(j.prediction)?j.prediction:0};
+  const alternate=globalThis.GenesisLearning?.alternate(j?.alternate);
+  if(t.job&&alternate)t.job.alternate=alternate;
   return t;
 }
 function techPlan(w,a,id){
@@ -4449,14 +4470,25 @@ function techPlan(w,a,id){
   if(items.length<2){acquire();return null;}
   const data=techItems(w,id,items);
   const classes=api.classes.slice().sort((x,y)=>t.tools.filter(q=>q.kind===x).length-t.tools.filter(q=>q.kind===y).length||x.localeCompare(y));
-  let best=null;
+  let best=null,without=null;
+  const learning=w.life.learning?.people[id]?.shop.length>=2,byUID=new Map(items.map(o=>[o.uid,o.i]));
+  const partsOf=ids=>ids.map(uid=>byUID.get(uid)).sort((a,b)=>a-b);
   for(const kind of classes){
     if(t.tools.filter(q=>q.kind===kind).length>=2)continue;
-    const candidate=api.propose(data,t.attempts,Math.max(.35,(a.curiosity??((a.traits?.curiosity||1)*50))/100),kind);
+    const bias=learning?ids=>GenesisLearning.shopScore(w,id,kind,partsOf(ids))?.bonus||0:null;
+    const candidate=api.propose(data,t.attempts,Math.max(.35,(a.curiosity??((a.traits?.curiosity||1)*50))/100),kind,bias);
+    if(candidate?.unaided){
+      const rank=candidate.unaided.score-.23*t.tools.filter(q=>q.kind===kind).length+(t.lessons.some(e=>e.id===id&&e.kind===kind)?.08:0);
+      if(!without||rank>without.rank)without={rank,kind,parts:partsOf(candidate.unaided.ids)};
+    }
     if(candidate?.kind===kind&&candidate.ids.every(uid=>items.some(o=>o.uid===uid))){const priority=candidate.score-.23*t.tools.filter(q=>q.kind===kind).length+(t.lessons.some(e=>e.id===id&&e.kind===kind)?.08:0);if(!best||priority>best.priority)best={actor:id,start:w.tick,kind,ids:candidate.ids.slice(),prediction:candidate.prediction,priority};}
   }
   const advanced=w.life.workshopEvolution;
-  if(advanced&&!t.tools.some(q=>q.ids.some(uid=>advanced.products[uid]?.outputType===44))){const board=data.find(o=>advanced.products[o.id]?.outputType===44);if(board){for(const mate of data.filter(o=>o.id!==board.id).slice(0,10))for(const kind of ['support','fastener']){const candidate=api.propose([board,mate],t.attempts,.6,kind);if(candidate&&candidate.score>.05){const priority=candidate.score+.5;if(!best||priority>best.priority)best={actor:id,start:w.tick,kind,ids:candidate.ids.slice(),prediction:candidate.prediction,priority};}}}}
+  if(advanced&&!t.tools.some(q=>q.ids.some(uid=>advanced.products[uid]?.outputType===44))){const board=data.find(o=>advanced.products[o.id]?.outputType===44);if(board){for(const mate of data.filter(o=>o.id!==board.id).slice(0,10))for(const kind of ['support','fastener']){const candidate=api.propose([board,mate],t.attempts,.6,kind);if(candidate&&candidate.score>.05){const priority=candidate.score+.5;if(without&&priority>without.rank)without={rank:priority,kind,parts:partsOf(candidate.ids)};if(!best||priority>best.priority)best={actor:id,start:w.tick,kind,ids:candidate.ids.slice(),prediction:candidate.prediction,priority};}}}}
+  if(without&&without.rank>-.02&&best&&best.priority>-.02&&
+      (best.kind!==without.kind||partsOf(best.ids).join()!==without.parts.join())){
+    best.alternate={kind:without.kind,parts:without.parts};
+  }
   if(best&&best.priority>-.02)return best;
   acquire();
   t.next=w.tick+96;return null;
@@ -4480,6 +4512,7 @@ function techAction(w,a,id){
   for(const o of parts){if(validActor(id)&&!experienceCount(a,o.i)){observeScience(a,o.i,w.tick);a.experience[o.i]=1;}else if(!validActor(id)){const seen=t.observed[id]||(t.observed[id]=[]);if(!seen.includes(o.uid))seen.push(o.uid);}}
   const result=api.trial(j,techItems(w,id,parts),w.tick);t.job=null;t.next=w.tick+36;
   if(!result)return false;
+  if(w.life.learning)GenesisLearning.craft(w,id,j.kind,parts,result,j.alternate);
   t.history=api.record(t.history,result);t.attempts=api.record(t.attempts,result);const fastener=t.tools.find(q=>q.kind==='fastener'&&!q.ids.some(uid=>j.ids.includes(uid))&&townRange(a,q)<=11&&w.tick-q.last>=24);const effort=3,fix=fastener&&techUse(w,a,id,fastener,1,effort,null,parts.slice(0,2));a.fatigue=Math.min(100,a.fatigue+Math.max(0,effort-(fix?.benefit||0)));
   if(result.qualified){const tool={kind:j.kind,creator:id,ids:j.ids.slice(),tick:w.tick,x:camp.x,y:camp.y,trial:result,uses:0,successes:0,condition:1,repairs:0,last:w.tick};t.tools.push(tool);t.made++;globalThis.GenesisProvenance?.assemble(w,tool);globalThis.GenesisVocations?.record(w,w.life.population,id,'crafting',j.ids.length+1);const title=api.labels[j.kind]+' из '+parts.map(o=>types[o.i][0]).join(' + ');techMemory(w,id,title);note(id+' · собрал '+title);}
   else{t.failed++;techMemory(w,id,'Неудачный опыт: '+api.labels[j.kind]);note(id+' · не подтвердил пользу '+api.labels[j.kind]);}
@@ -4700,6 +4733,7 @@ function initLife(w){
   if(globalThis.GenesisConflict)v.conflict=GenesisConflict.restore(w,old.conflict);
   if(globalThis.GenesisDiscoveries)GenesisDiscoveries.restore(w,old.discoveries);
   if(globalThis.GenesisFieldwork&&v.logistics&&v.discoveries)GenesisFieldwork.restore(w,old.fieldwork);
+  if(globalThis.GenesisLearning&&v.fieldwork)GenesisLearning.restore(w,old.learning);
   if(globalThis.GenesisLegacy)GenesisLegacy.restore(w,old.legacy);
   globalThis.GenesisEvolution?.resume(w,old.population?.evolution);
   globalThis.GenesisContinuity?.restore(w,old.continuity);
@@ -5147,6 +5181,7 @@ function lifeAfter(w){
   if(globalThis.GenesisEcology)GenesisEcology.after(w);
   if(v.logistics){GenesisLogistics.maintain(v.logistics,w.tick,w.objects,materialActors(w),logisticsStations(w));for(const id of Object.keys(v.logistics.accounts||{}))if(!techActor(w,id))delete v.logistics.accounts[id];}
   globalThis.GenesisFieldwork?.after(w);
+  if(v.learning)GenesisLearning.retire(w);
   if(v.chains){GenesisChains.maintain(v.chains,w.tick,materialActors(w),w.objects);for(const [id,r] of Object.entries(v.chainRoutes))if(!techActor(w,id)||w.tick-r.start>480)delete v.chainRoutes[id];}
   if(globalThis.GenesisVocations&&v.population)GenesisVocations.after(w,v.population);
   if(globalThis.GenesisApprentice&&v.population)GenesisApprentice.after(w,v.population);

@@ -13,6 +13,7 @@ const list=(x,n)=>Array.isArray(x)?x.slice(0,n):[];
 const count=x=>integer(x)?x:0;
 const dist=(a,b)=>a&&b?Math.hypot(a.x-b.x,a.y-b.y):Infinity;
 const item=i=>root.GenesisAtlas.at(i);
+const study=()=>root.GenesisLearning;
 const eligible=i=>integer(i,999)&&item(i)?.group==='explore'&&![40,41,46].includes(i);
 const signature=(k,parts)=>k+'/'+parts.join('.');
 const find=(w,key)=>root.GenesisDiscoveries.find(w,key);
@@ -110,7 +111,7 @@ function evidence(w,id,j){
  candidates.sort((a,b)=>b.score-a.score);
  return candidates[0]?.rig;
 }
-function search(w,a,id,j,road){
+function search(w,a,id,j,road,available,h){
  const m=mind(w,id),v=w.life;
  if(m.hard<2&&!m.known.length)return;
  const taken=optionalParts(w,id),seen=validActor(id)?v.seen[id]:(v.technology.observed[id]||[]);
@@ -120,13 +121,14 @@ function search(w,a,id,j,road){
  const path=(a,b)=>dist(a,b)+dist(b,cargo);
  free.sort((x,y)=>path(a,x)-path(a,y)||x.uid-y.uid);
  const short=free.slice(0,10);
- let best=null;
+ let best=null,alternative=null;
  for(let i=0;i<short.length;i++)for(let n=i+1;n<short.length;n++){
    const pair=[short[i],short[n]].sort((u,v)=>u.i-v.i||u.uid-v.uid),parts=pair.map(p=>p.i),ids=pair.map(p=>p.uid);
    const f=evaluate(parts);
    if(!f)continue;
-   const lesson=m.known.find(k=>k.key===f.key);
-   if(!lesson&&m.hard<2)continue;
+   const link=study().link(w,id,m,f,parts);
+   if(link&&link.basis!=='analogy')available.add(f.key);
+   if(!link&&m.hard<2)continue;
    const paths=pair.map((o,k)=>dist(a,o)+path(o,pair[1-k])),first=paths[0]<=paths[1]?0:1;
    const extra=Math.max(0,paths[first]-dist(a,cargo));
    if(extra>Math.min(180,road*1.28+32)||refused(m,f.key,j.mass,road,.22+extra*.016))continue;
@@ -134,25 +136,36 @@ function search(w,a,id,j,road){
    // Unknown components receive only a rough prior. The result is not known
    // until the owner actually finishes the route. A failure changes preference.
    const measured=pair.every(o=>validActor(id)?experienceCount(a,o.i)>0:seen.includes(o.uid));
-   const guess=lesson ? .8 : measured?f.strength:.36;
-   const score=guess+(lesson ? .52 : 0)-extra/(road+65)*.36-(measured?f.mass*(m.refused.length ? .115 : .037):0);
-   if(!best||score>best.score)best={parts,ids,first,score,key:f.key};
+   const related=link?.basis==='analogy',exact=link&&!related;
+   const guess=exact ? .8 : measured?f.strength:.36;
+   const old=guess+(exact ? .52 : 0)-extra/(road+65)*.36-(measured?f.mass*(m.refused.length ? .115 : .037):0);
+   // Similar components suggest a hypothesis. Own observations outrank
+   // second-hand analogies, but neither is counted as a completed test.
+   const rank=old+(related?(link.from===id ? .41 : .32):0);
+   const score=rank-study().penalty(h,extra,f.mass,road,measured);
+   if(!alternative||rank>alternative.rank)alternative={parts,key:f.key,rank};
+   if(!best||score>best.score)best={parts,ids,first,score,key:f.key,link};
  }
+ if(best)best.idea=study().idea(w,id,best,alternative,h);
  return best;
 }
 function start(w,a,id,j,dest){
  const v=w.life.fieldwork;
  if(!v||!dest||!j||v.tasks[id]||j.picked!==null||!v.people[id]&&!v.rigs.some(r=>r.gift))return;
  const cargo=lifeMatch(w,j.uid),road=dist(cargo,dest);
- if(!cargo||road<minRoad)return;
- const rig=evidence(w,id,j);
- if(!rig&&v.rigs.length+Object.keys(v.tasks).length>=3)return;
- const choice=rig||search(w,a,id,j,road);
- if(!choice)return;
+ if(!cargo)return;
+ const seen=new Set(v.rigs.map(r=>r.key)),h=study().habit(w,id);
+ const rig=road>=minRoad&&evidence(w,id,j);
+ const choice=rig||(road>=minRoad&&v.rigs.length+Object.keys(v.tasks).length<3&&search(w,a,id,j,road,seen,h));
+ if(!choice){study().opportunity(w,id,road,null,seen);return}
+ const knownRig=rig&&mind(w,id).known.some(k=>k.key===rig.key);
+ const link=knownRig?study().link(w,id,mind(w,id),evaluate(rig.parts),rig.parts):null;
+ const idea=rig?study().idea(w,id,{...rig,link},null,h):choice.idea;
  if(rig)v.rigs.splice(v.rigs.indexOf(rig),1);
  v.tasks[id]={ids:choice.ids.slice(),parts:choice.parts.slice(),key:choice.key,uid:j.uid,started:j.started,
    first:choice.first??0,stage:0,reuse:!!rig,gift:!!rig?.gift,uses:rig?.uses||0,
-   before:0,paid:0,walk:0,setup:0,direct:dist(a,cargo),tested:0};
+   before:0,paid:0,walk:0,setup:0,direct:dist(a,cargo),tested:0,idea};
+ study().opportunity(w,id,road,v.tasks[id],seen);
 }
 function putBack(w,t){
  const v=w.life.fieldwork;
@@ -162,6 +175,7 @@ function putBack(w,t){
 function stop(w,id){
  const v=w.life.fieldwork,t=v.tasks[id];if(!t)return;
  delete v.tasks[id];
+ study().cancel(w,id,t);
  if(t.reuse)putBack(w,t);
  record(w,'lost',id,{parts:t.parts});
 }
@@ -226,7 +240,7 @@ function finish(w,id,j,t){
  const v=w.life.fieldwork;
  delete v.tasks[id];
  if(t.tested<18||!intact(w,t)||t.before<=0||Math.abs(t.walk-j.carried)>.00001){
-   if(t.reuse)putBack(w,t);record(w,'lost',id,{parts:t.parts});return;
+   study().cancel(w,id,t);if(t.reuse)putBack(w,t);record(w,'lost',id,{parts:t.parts});return;
  }
  const f=evaluate(t.parts);
  const report={parts:t.parts,cargo:j.type,distance:t.walk,plain:t.before,cost:t.paid,
@@ -237,6 +251,7 @@ function finish(w,id,j,t){
    const rejection={key:f.key,mass:j.mass,margin:Math.max(0,(t.before*.94-t.paid)/t.walk)};
    if(prior)Object.assign(prior,rejection);
    else push(m.refused,rejection,16);
+   study().outcome(w,id,t,report);
    record(w,'rejected',id,report);
    techMemory(w,id,(t.paid>t.before?'Тяжело нести · ':'Не окупилась подготовка · ')+labels[f.kind]);
    if(t.reuse)putBack(w,t);
@@ -244,10 +259,12 @@ function finish(w,id,j,t){
  }
  const original=find(w,f.key);
  if(!original&&!root.GenesisDiscoveries.prove(w,f.kind,id,t.parts)){
-   record(w,'lost',id,{parts:t.parts});return;
+   study().cancel(w,id,t);record(w,'lost',id,{parts:t.parts});return;
  }
+ study().outcome(w,id,t,report);
+ m.refused=m.refused.filter(x=>x.key!==f.key||j.mass>x.mass*1.25);
  const learned=m.known.find(x=>x.key===f.key);
- const student=learned&&!learned.used&&learned.from!==id;
+ const student=learned&&!learned.used&&learned.from!==id&&learned.tick<=t.started;
  if(learned)learned.used=true;
  else {remember(w,id,f.key,id);m.known[0].used=true}
  const category=!original?'accepted':student?'student':'used';
@@ -283,13 +300,14 @@ function teach(w,id,m){
  if(w.tick-tick>900||!find(w,key)){delete m.demo;return}
  const master=at(w,id),v=w.life.fieldwork;
  if(root.GenesisConflict?.held(w,id)||root.GenesisConflict?.active(w,id))return;
- const candidates=materialActors(w).filter(p=>p!==id&&dist(master,at(w,p))<=16&&
+ const candidates=materialActors(w).filter(p=>p!==id&&v.tasks[p]?.key!==key&&dist(master,at(w,p))<=16&&
     (validActor(p)||w.tick-at(w,p).born>=120)&&!v.people[p]?.known.some(x=>x.key===key)&&
     !root.GenesisConflict?.held(w,p)&&!root.GenesisConflict?.active(w,p));
  const pupil=candidates.sort((a,b)=>(v.people[b]?.hard||0)-(v.people[a]?.hard||0)||dist(master,at(w,a))-dist(master,at(w,b)))[0];
  if(!pupil)return;
  const d=find(w,key);
  remember(w,pupil,key,id);
+ study().teach(w,id,pupil,key);
  record(w,'lesson',id,{to:pupil,parts:d.parts});
  techMemory(w,pupil,id+' показал · '+labels[d.kind]);
  delete m.demo;
@@ -348,6 +366,8 @@ function restore(w,raw){
    if(Math.abs(t.before-base)>.00001||Math.abs(t.paid-(base+aid*(evaluate(t.parts).factor(j.mass)-1)))>.00001)continue;
    Object.assign(data,{uid:j.uid,started:j.started,first:t.first,stage:t.stage,reuse:t.reuse===true,
       before:t.before,paid:t.paid,walk:t.walk,setup:t.setup,tested:t.tested});
+   const idea=study().validIdea(w,id,t.idea,data.parts,t.started);
+   if(idea)data.idea=idea;
    if(t.ready===true)data.ready=true;
    if(ok(t.direct,500)&&!t.walk)data.direct=t.direct;
    v.tasks[id]=data;data.ids.forEach(i=>taken.add(i));

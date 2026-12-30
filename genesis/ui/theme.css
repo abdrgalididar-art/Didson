@@ -915,3 +915,54 @@ html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#canc
 .roadContent small{font-size:12px;color:#b7c7cb}
 @media(max-width:355px){.roadStory{padding:12px}.roadHero{gap:9px}.roadHero h3{font-size:19px}.roadScore{font-size:17px}.roadEntry{gap:9px;padding:12px}.roadEntry b{font-size:16px}.roadRoute{white-space:normal}}
 
+
+/* 43.0 • resident decisions and lessons */
+#thoughtEntry{background:linear-gradient(117deg,#343551,#1c303b);border-color:#434960}
+#thoughtPreview{color:#d2daed}
+#thoughtEntry b{color:#e3dcff}
+#thoughtMind{padding:11px 14px;text-align:left;justify-content:space-between;color:#d6ceff;background:#2e314b;margin:4px 0 12px}
+#thoughtSheet{overflow-wrap:anywhere}
+.learnFilters{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;margin:0 0 13px}
+.learnFilter{padding:7px 6px;margin:0;font-size:14px;min-height:44px}
+.learnTabs{display:flex;border-radius:14px;background:#0e1b24;gap:2px}
+.learnTabs button{font-size:14px;padding:8px 13px;background:none;color:#bcc8d8}
+.learnTabs button[aria-pressed=true]{background:#414663;color:#f9f7ff;border-color:#656886}
+.learnStory,.learnLesson{border-radius:20px;background:linear-gradient(146deg,#302f4b 0%,#1a3136 94%);border:1px solid #484967;padding:16px}
+.learnStory.miss{background:linear-gradient(146deg,#302f4b 0%,#323134 94%);border-color:#534d62}
+.learnWho{display:flex;align-items:center;gap:12px;background:none;border-bottom:1px solid #dcd6ff25;padding:0 0 12px}
+.learnWho small{color:#d6ccfc;font-size:13px}
+.learnWho h3{margin:1px 0 0;font-size:20px;line-height:1.18;letter-spacing:-.4px}
+.learnFace{position:relative;display:flex;flex:none;width:43px;height:40px;align-items:center;justify-content:center;gap:8px;background:radial-gradient(circle at 30% 20%,hsl(var(--h) 70% 87%),hsl(var(--h) 56% 61%) 58%,hsl(var(--h) 35% 37%));box-shadow:0 4px 0 #141e2b60;border-radius:48% 52% 45% 45%}
+.learnFace i{height:10px;width:5px;border-radius:50%;background:#1d3037;transform:translate(2px,2px)}
+.learnFace:before{content:"";position:absolute;left:19px;top:-6px;width:11px;height:7px;border-radius:100% 12%;background:#b4ef99;transform:rotate(-14deg)}
+.learnTrail{margin:14px 0}
+.learnStep{position:relative;margin-left:5px;padding:0 0 15px 17px;border-left:1px solid #837fa4;font-size:14px;line-height:1.36}
+.learnStep small{display:block;color:#bcb7d6;margin-bottom:3px}
+.learnStep:before{content:"";position:absolute;width:8px;height:8px;top:5px;left:-4.5px;border-radius:50%;background:#c7b9ff;box-shadow:0 0 0 3px #32324b}
+.learnStep:last-child{border-color:transparent;padding-bottom:0}
+.learnStep:last-child:before{background:#8ae7c6}
+.miss .learnStep:last-child:before{background:var(--gold)}
+.learnResult{display:block;font-size:19px;letter-spacing:-.2px;color:var(--mint);padding-top:10px;border-top:1px solid #fff2}
+.miss .learnResult{color:var(--gold)}
+#lessonGive{margin-top:14px}
+.learnWhy,.learnEmpty{font-size:14px;line-height:1.45;color:#d3dcdf;margin:5px 0}
+.learnSub{font-size:17px;margin:18px 0 11px}
+.learnList{display:grid;gap:5px}
+.learnRow{display:grid;text-align:left;grid-template-columns:10px minmax(0,1fr) 16px;gap:10px;padding:12px;width:100%;line-height:1.35}
+.learnRow[aria-pressed=true]{border-color:#8a84bb;background:#303651}
+.learnRow small{display:block;margin-top:2px;color:#bbced4}
+.learnRow i{width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.learnRow i.success{background:var(--mint)}
+.learnArrow{color:#bfd0d5;font-size:19px;text-align:right}
+.learnLesson{margin:0 0 9px;font-size:14px;padding:13px}
+.learnPair{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.learnPair b{font-size:17px}
+.learnLesson small{color:#c8c4df}
+.learnLesson p{border-top:1px solid #fff2;padding-top:8px;margin:8px 0 0;color:#d5e7ea}
+.learnTag{background:#414868;color:#e6e2f8;font-size:12px;border-radius:10px;padding:4px 8px}
+.learnTag.failed{background:#523e31;color:#ffdda0}
+.learnTag.adapted,.learnTag.used{background:#1d5449;color:#aefcd8}
+@media(max-width:355px){.learnStory{padding:12px}.learnTabs button{font-size:13px;padding:8px}.learnFilter{font-size:13px}.learnWho h3{font-size:18px}.learnStep{font-size:13px}.learnRow{padding:9px}}
+#thoughtLive{background:linear-gradient(128deg,#353451,#203944);border:1px solid #484b70;justify-content:space-between;text-align:left;margin-top:10px}
+#thoughtLive small{display:block;font-size:13px;color:#d2d5e3;margin-top:4px}
+#thoughtLive b{color:#e0d6ff;font-size:15px}

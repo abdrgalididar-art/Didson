@@ -128,7 +128,7 @@ function plannedTurn(w,p,c,walk){const v=w.life,id=c.id,max=Math.max(c.hunger,c.
    const weight=key===guide.priority?20:0;
    const commitment=guide.wait?0:plans.score(w,p,c,key);
    const experience=p.evolution?root.GenesisEvolution.score(w,p,c,key):0;
-   return {key,rank:weight+commitment+experience-i*.25};
+   return {key,rank:weight+commitment+experience-i*.25+(key==="logistics"&&!guide.priority&&!guide.wait?(root.GenesisLearning?.interest(w,c)||0):0)};
  }).sort((a,b)=>b.rank-a.rank);
  for(const {key} of order){
    if(key===preferred&&key!==guide.priority&&guide.wait&&guide.wait!=='hearth'&&guide.wait!=='growing')continue;

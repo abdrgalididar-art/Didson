@@ -125,7 +125,7 @@ function combinations(items){
   }
   return out;
 }
-function propose(items,history=[],curiosity=.5,wanted=null){
+function propose(items,history=[],curiosity=.5,wanted=null,feedback=null){
   if(!Array.isArray(items))throw new TypeError('Expected components');
   if(wanted!==null&&!classes.includes(wanted))throw new TypeError('Unknown civil affordance');
   const used=new Set((Array.isArray(history)?history.slice(0,MAX_HISTORY):[]).map(e=>signature(e.kind,e.ids)));
@@ -140,7 +140,7 @@ function propose(items,history=[],curiosity=.5,wanted=null){
   short.sort((a,b)=>(b.estimate!==null)-(a.estimate!==null)||compareIds(a.id,b.id));
   if(short.length>MAX_ITEMS&&wanted&&short.some(x=>x.estimate?.join!=null))short=shortlist(short,wanted);
   short.length=Math.min(MAX_ITEMS,short.length);
-  const kinds=wanted?[wanted]:classes;let best=null;
+  const kinds=wanted?[wanted]:classes;let best=null,unaided=null;
   for(const pair of combinations(short))for(const kind of kinds){
     const ids=pair.map(o=>o.id).sort(compareIds);if(used.has(signature(kind,ids)))continue;
     const unknown=pair.filter(x=>x.estimate===null).length;
@@ -151,9 +151,14 @@ function propose(items,history=[],curiosity=.5,wanted=null){
     }else rank=.1+clamp(Number(curiosity)||0)*unknown*.045;
     // All else equal, fewer components win; deterministic given same observations.
     rank-=.03*(pair.length-2);
+    if(feedback){
+      if(!unaided||rank>unaided.score+1e-9)unaided={kind,ids,score:rank};
+      if(!unknown)rank+=feedback(ids);
+    }
     if(!best||rank>best.score+1e-9)
       best={kind,ids,prediction,score:rank};
   }
+  if(best&&unaided)best.unaided=unaided;
   return best;
 }
 function trial(proposal,items,tick){

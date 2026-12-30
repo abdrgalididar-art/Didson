@@ -154,6 +154,7 @@ function tick(w){
     c.hunger=clamp(c.hunger+.12,0,100);c.thirst=clamp(c.thirst+.18,0,100);c.fatigue=clamp(c.fatigue+.10,0,100);
     if(Math.max(c.hunger,c.thirst,c.fatigue)>=93)c.health=Math.max(0,c.health-.22);
     else if(Math.max(c.hunger,c.thirst,c.fatigue)<45)c.health=Math.min(100,c.health+.1);
+    if(root.GenesisConflict?.action(w,c,c.id))continue;
     if(p.lifeplans){plannedTurn(w,p,c,walk);continue;}
     const territory=()=>p.territories&&root.GenesisTerritories.action(w,p,c,walk,{reserved:o=>root.lifeReserved(w).has(o.uid)});
     if(c.fatigue>=48&&c.fatigue>=c.hunger&&c.fatigue>=c.thirst&&territory())continue;

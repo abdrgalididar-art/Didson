@@ -654,3 +654,28 @@ html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#canc
 .recipeLine{display:flex;gap:13px;font-size:13px;padding:12px 0;line-height:1.4;border-bottom:1px solid #294044}
 .recipeLine small{flex:0 0 51px;color:#a2beb6;font-size:12px}
 @media(max-width:355px){.recipeProgress span{font-size:10px}.recipeHero{padding-inline:8px}.recipeRoles div{padding:9px}}
+
+/* Decisions at a scarce resource */
+#conflictCard,#conflictSheet{--choice:#a4ebca;--field:#183932;--rim:#3e6559}
+#conflictCard[data-tone=alert],#conflictSheet [data-tone=alert]{--choice:#ffb492;--field:#432e28;--rim:#795343}
+#conflictCard{display:flex;align-items:center;gap:11px;text-align:left;border-radius:16px;background:linear-gradient(110deg,var(--field),#192b2d);border:1px solid var(--rim);padding:9px 12px;margin-top:10px;color:var(--choice)}
+#conflictCard svg,#conflictCard i{flex:none}
+#conflictCard .flex{display:grid;gap:2px;min-width:0}
+#conflictCard b{font-size:15px}
+#conflictCard small{font-size:12px;color:#cfe1da;font-weight:400;line-height:1.4}
+#focusMoment[data-conflict] #focusIcon{min-width:36px;width:auto;padding:0 6px;border:0;color:#17332e;background:var(--accent);border-radius:11px;font-size:12px}
+#conflictSheet{padding:5px 16px 28px;line-height:1.35}
+#conflictSheet p{font-size:14px;color:#d3e4df;margin:5px 0 0}
+#conflictSheet small{color:var(--choice);font-size:12px;font-weight:600;display:block}
+#conflictSheet h3{font-size:17px;margin:22px 0 14px}
+.parleyHero{border-radius:20px;background:linear-gradient(136deg,var(--field),#172c2e);border:1px solid var(--rim);padding:16px}
+.parleyHero>b{color:#fff2d9;display:block;font-size:21px;margin-top:9px}
+.parleyPair{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:17px}
+.parleyPair>span{background:#1024259c;border-radius:12px;padding:10px;font-size:12px;display:grid;gap:4px;color:#e5efea}
+.parleyPair b{color:var(--choice);font-size:15px}
+#conflictSheet .parleyHint{font-size:13px;margin:12px 3px;line-height:1.5;color:#b4ccc5}
+.parleyRow{position:relative;margin-left:6px;border-left:1px solid #38524e;padding:0 0 18px 19px}
+.parleyRow:last-child{border-color:transparent}
+.parleyRow:before{content:"";display:block;position:absolute;left:-5px;top:3px;width:9px;height:9px;border-radius:50%;background:var(--choice);box-shadow:0 0 0 4px #13272a}
+.parleyRow>b{display:block;font-size:15px;color:#edf6ef;margin-top:5px}
+#conflictSheet .parleyRow p{font-size:13px;margin-top:2px;color:#b8cfca}

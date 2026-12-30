@@ -213,6 +213,43 @@ async function main(){
   await until('!document.querySelector("#supperSheet").hidden&&document.querySelector("#supperSheet").textContent.includes("разделили готовое блюдо")');
   await screenshot('shared-story');
   console.log('GENESIS_KITCHEN_OK 320 360 384, real deliveries, resume, one meal',served);
+  // Hand the browser the exact scene from the rule tests, before any outcome.
+  const dispute=require('./harness.cjs').load(new Map(),...Array(26).fill(true));
+  const armed=dispute.run(`batching=true;s.tick=599;s.socialAt=598;s.objects=[];
+for(const a of [s,s.peer])Object.assign(a,{hunger:46,thirst:10,fatigue:12,trust:-9,x:a===s?174:186,y:147});
+s.temperament.risk=1.35;s.emotions.frustration=80;s.traits.caution=.6;
+placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood.ensureIds(s);GenesisProvenance.sync(s);
+    for(let n=0;n<12;n++)step(true);
+    exportWorld()`);
+  assert.equal(JSON.parse(armed).world.life.conflict.job.phase,'duel');
+  assert.ok(await evaluate("window.importWorld("+JSON.stringify(armed)+")"));
+  await until('document.querySelector("#focusMoment").dataset.conflict==="duel"');
+  await evaluate("window.scrollTo(0,0)");
+  await sleep(240);await screenshot('conflict');
+  await tap(center('#focusMoment'));
+  await until('!document.querySelector("#conflictSheet").hidden&&document.querySelectorAll(".parleyPair b").length===2');
+  for(const [width,height] of [[320,640],[360,740],[384,840]]){
+    await metrics(width,height);await sleep(140);
+    assert.ok(await evaluate(`(()=>{
+      const el=document.querySelector('#conflictSheet');
+      return el.scrollWidth<=el.clientWidth+1&&el.textContent.includes('Схватка')&&
+        el.textContent.includes('сделал копьё')&&!el.querySelector('button,input');
+    })()`),'conflict layout at '+width);
+    if(width===320)await screenshot('duel-320');
+  }
+  await tap(center('#close'));
+  const captive=await evaluate(`(()=>{
+    if(document.querySelector('#single').hidden)document.querySelector('#pause').click();
+    const get=()=>JSON.parse(window.exportWorld()).world.life.conflict;
+    for(let n=0;n<10&&!get().hold;n++)document.querySelector('#single').click();
+    return [get().hold?.guest,get().stats.spear,get().stats.capture,document.querySelector('#focusMoment').dataset.conflict];
+  })()`);
+  assert.deepEqual(captive,['B',1,1,'capture']);
+  await evaluate("document.querySelector('#conflictCard').scrollIntoView({block:'center'})");
+  await sleep(250);await tap(center('#conflictCard'));
+  await until('!document.querySelector("#conflictSheet").hidden&&document.querySelector("#conflictSheet").textContent.includes("Плен временный")');
+  await screenshot('custody');
+  console.log('GENESIS_CONFLICT_OK 320 360 384, restored duel, one spear, one capture',captive);
   assert.deepEqual(errors,[]);
   console.log('GENESIS_TOUCH_OK 320 360 384 · audio, cancel, drag, tap, identity, restart');
 }

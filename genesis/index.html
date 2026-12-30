@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 36.0</title>
+<title>EGO Genesis 37.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
@@ -36,6 +36,7 @@
 <script src="ui/behavior.js"></script>
 <script src="ui/meeting.js"></script>
 <script src="ui/kitchen.js"></script>
+<script src="ui/conflict.js"></script>
 <script src="ui/population.js"></script>
 <script src="ui/lifeboard.js"></script>
 <script defer src="ui/settlement.js"></script>
@@ -44,6 +45,7 @@
 <script defer src="ui/meadow.js"></script>
 <script defer src="ui/greeting.js"></script>
 <script defer src="ui/supper.js"></script>
+<script defer src="ui/parley.js"></script>
 <script defer src="ui/moments.js"></script>
 <script defer src="ui/scene.js"></script>
 <script defer src="ui/dialogue.js"></script>
@@ -53,7 +55,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">36.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">37.0</small></div>
   <button id="musicSwitch" aria-label="Музыка" aria-pressed="true">
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="mute" d="M16.5 9.5l5 5m0-5-5 5"/></svg>
   </button>
@@ -95,6 +97,16 @@
           <path d="M22 20 L31 10 M13 15 Q10 13 13 10 M18 14 Q15 11 18 8" fill="none" stroke="#ffecb5" stroke-width="2" stroke-linecap="round"/>
         </svg>
         <span class="flex"><b>Общая кухня</b><small id="mealDetail"></small></span>
+        <i data-icon="chevron"></i>
+      </button>
+      <button id="conflictCard" class="full" hidden>
+        <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="20" fill="currentColor" opacity=".13"/>
+          <path d="M6 26 Q12 17 17 23 L23 24 L29 20 Q34 19 32 23 L24 30 Q20 32 14 29 L10 31Z" fill="currentColor"/>
+          <path d="M20 6 Q29 17 20 20 Q11 17 20 6" fill="#9edcfa"/>
+          <path d="M17 14 Q16 16 19 17 M13 24 L21 26 Q24 26 23.5 24.5" fill="none" stroke="#234342" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <span class="flex"><b>Споры и союзы</b><small id="conflictDetail"></small></span>
         <i data-icon="chevron"></i>
       </button>
       <details id="settlementPanel">
@@ -491,7 +503,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 36.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 37.0 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -519,6 +531,7 @@
       <button class="primary full" data-new="origin">Начало жизни · один житель</button><p class="muted">Первый NPC появляется после личного опыта; старый мир сохраняется в предыдущей копии. Это локальная симуляция.</p><div class="row"><button data-new="empty">Пустая карта</button><button data-new="garden">С предметами · два жителя</button></div>
     </div>
     <div id="supperSheet" hidden></div>
+    <div id="conflictSheet" hidden></div>
     <div id="observedSheet" hidden></div>
     <div id="inspectSheet" hidden></div>
     <div id="infoSheet" hidden>
@@ -1653,7 +1666,7 @@ function normBeforeStep(w){
   if(w.aid?.active||w.tick<v.nextAt||w.tick-v.since<600)return;
   v.nextAt=w.tick+4;
   if([w,w.peer].some(a=>a.hunger<38||a.hunger>=68||urgentNeed(a,w.objects))||Math.hypot(w.x-w.peer.x,w.y-w.peer.y)>85)return;
-  const food=w.objects.filter(o=>types[o.i][2]==='food');
+  const food=w.objects.filter(o=>types[o.i][2]==='food'&&!globalThis.GenesisConflict?.reserved(w,o));
   const ranked=a=>food.map(o=>({o,d:Math.hypot(a.x-o.x,a.y-o.y)})).sort((x,y)=>x.d-y.d);
   const A=ranked(w),B=ranked(w.peer);
   // They must compete for the same nearby food, not resources they can acquire independently.
@@ -3189,7 +3202,7 @@ function experiment(world=s){
   recordWorldview(s,'skill',s.tick,r.name);rememberEpisode(s,s.tick,'skill',r.name);note('Новый навык: '+r.name+' — '+r.effect);return true;
 }
 function rememberEpisode(a,tick,kind,text){a.episodes.unshift({tick,kind,text});a.episodes=a.episodes.slice(0,60);recordPermanentEvent(a,tick,kind,text)}function recall(a){const need=a.thirst>=a.hunger&&a.thirst>=a.fatigue?'water':a.hunger>=a.fatigue?'food':'rest';return a.episodes.map((e,i)=>({e,score:(e.kind===need?100:0)+(e.kind==='skill'?30:0)-i})).sort((a,b)=>b.score-a.score).slice(0,4).map(x=>x.e.text)}function advanceNeeds(s,world){for(const [k,v] of [['hunger',.35],['thirst',.5],['fatigue',.25],['curiosity',.4]])s[k]=Math.min(100,s[k]+v*(world.life&&k!=='curiosity'?.58:1));emotionalTick(s);}
-function agentStep(other,world=s.peer?s:other){advanceNeeds(s,world);const urgent=urgentNeed(s,s.objects),norm=normDirective(world,s,urgent);if(!norm?.target&&(aidAction(world,s)||spokenAction(world,s,urgent))){aspirationUrgency(s,null,s.tick);expireSuggestion(s,s.tick);target=null;return}if(!norm?.target&&lifeAction(world,s,urgent)){aspirationUrgency(s,urgent,s.tick);expireSuggestion(s,s.tick);target=null;return}if(!norm?.target&&townAction(world,s,urgent)){aspirationUrgency(s,urgent,s.tick);expireSuggestion(s,s.tick);target=null;return}if(!norm?.target&&projectAction(world,s,other,urgent)){aspirationUrgency(s,null,s.tick);expireSuggestion(s,s.tick);target=null;return}updatePlanner(s,other,urgent);if(!norm?.target&&!urgent&&directPlanAction(s,other,world)){target=null;return}const focus=!urgent&&!s.planning.active?safetyFocus(s,s.objects):null;if(focus&&target&&types[target.i][2]!==focus)target=null;if(!norm?.target&&!urgent&&!s.planning.active&&!focus&&other&&(globalThis.GenesisMeeting?.reply(world,s)||socialMove(s,other))){target=null;return}const ordinaryPlan=!urgent?plannedTarget(s):null;const planned=norm?.target||(ordinaryPlan===norm?.avoid?null:ordinaryPlan);const hold=!urgent&&!planned&&(!!s.planning.active||!!s.planning.neural.suggestion);const score=o=>{if(o===norm?.avoid||globalThis.GenesisFood?.reserved(world,o))return -1000;let k=types[o.i][2],n=s.experience[o.i]||0;if(urgent)return k===urgent?1000-Math.hypot(o.x-s.x,o.y-s.y): -1000;if((hold&&k==='explore')||(s.cooldowns[o.i]||0)>s.tick)return -1000;return (k==='food'?s.hunger:k==='water'?s.thirst:k==='rest'?s.fatigue:s.curiosity*s.traits.curiosity/(1+n*.3)+(s.values[o.i]||0)*s.traits.caution)-Math.hypot(o.x-s.x,o.y-s.y)*.08+learnedBonus(s,o.i)+(k==='explore'?memoryBias(s,o.i):0)+(k==='explore'?(s.emotionalMemory[o.i]||0)*(1+s.emotions.fear/100)-s.emotions.fear*.15/s.temperament.risk-s.emotions.frustration*.1:0)+(s.ai?.until>=s.tick&&Math.max(s.hunger,s.thirst,s.fatigue)<70&&s.ai.choice.toLowerCase()===k?25:0)+(k==='food'&&s.heard?.food?.until>=s.tick&&Math.hypot(o.x-s.heard.food.x,o.y-s.heard.food.y)<10?20:0)+(s.heard?.['knowledge:'+o.i]&&!s.experience[o.i]?10:0)+(focus===k?25:0)};if(planned&&!globalThis.GenesisFood?.reserved(world,planned)){target=planned}else if(!target||!s.objects.includes(target)||score(target)<8||s.tick%10===0){target=s.objects.slice().sort((a,b)=>score(b)-score(a))[0];if(target&&score(target)<8)target=null}if(target&&globalThis.GenesisFood?.reserved(world,target))target=null;
+function agentStep(other,world=s.peer?s:other){advanceNeeds(s,world);if(globalThis.GenesisConflict?.action(world,s,s===world?'A':'B')){target=null;return}const urgent=urgentNeed(s,s.objects),norm=normDirective(world,s,urgent);if(!norm?.target&&(aidAction(world,s)||spokenAction(world,s,urgent))){aspirationUrgency(s,null,s.tick);expireSuggestion(s,s.tick);target=null;return}if(!norm?.target&&lifeAction(world,s,urgent)){aspirationUrgency(s,urgent,s.tick);expireSuggestion(s,s.tick);target=null;return}if(!norm?.target&&townAction(world,s,urgent)){aspirationUrgency(s,urgent,s.tick);expireSuggestion(s,s.tick);target=null;return}if(!norm?.target&&projectAction(world,s,other,urgent)){aspirationUrgency(s,null,s.tick);expireSuggestion(s,s.tick);target=null;return}updatePlanner(s,other,urgent);if(!norm?.target&&!urgent&&directPlanAction(s,other,world)){target=null;return}const focus=!urgent&&!s.planning.active?safetyFocus(s,s.objects):null;if(focus&&target&&types[target.i][2]!==focus)target=null;if(!norm?.target&&!urgent&&!s.planning.active&&!focus&&other&&(globalThis.GenesisMeeting?.reply(world,s)||socialMove(s,other))){target=null;return}const ordinaryPlan=!urgent?plannedTarget(s):null;const planned=norm?.target||(ordinaryPlan===norm?.avoid?null:ordinaryPlan);const hold=!urgent&&!planned&&(!!s.planning.active||!!s.planning.neural.suggestion);const score=o=>{if(o===norm?.avoid||globalThis.GenesisFood?.reserved(world,o))return -1000;let k=types[o.i][2],n=s.experience[o.i]||0;if(urgent)return k===urgent?1000-Math.hypot(o.x-s.x,o.y-s.y): -1000;if((hold&&k==='explore')||(s.cooldowns[o.i]||0)>s.tick)return -1000;return (k==='food'?s.hunger:k==='water'?s.thirst:k==='rest'?s.fatigue:s.curiosity*s.traits.curiosity/(1+n*.3)+(s.values[o.i]||0)*s.traits.caution)-Math.hypot(o.x-s.x,o.y-s.y)*.08+learnedBonus(s,o.i)+(k==='explore'?memoryBias(s,o.i):0)+(k==='explore'?(s.emotionalMemory[o.i]||0)*(1+s.emotions.fear/100)-s.emotions.fear*.15/s.temperament.risk-s.emotions.frustration*.1:0)+(s.ai?.until>=s.tick&&Math.max(s.hunger,s.thirst,s.fatigue)<70&&s.ai.choice.toLowerCase()===k?25:0)+(k==='food'&&s.heard?.food?.until>=s.tick&&Math.hypot(o.x-s.heard.food.x,o.y-s.heard.food.y)<10?20:0)+(s.heard?.['knowledge:'+o.i]&&!s.experience[o.i]?10:0)+(focus===k?25:0)};if(planned&&!globalThis.GenesisFood?.reserved(world,planned)){target=planned}else if(!target||!s.objects.includes(target)||score(target)<8||s.tick%10===0){target=s.objects.slice().sort((a,b)=>score(b)-score(a))[0];if(target&&score(target)<8)target=null}if(target&&globalThis.GenesisFood?.reserved(world,target))target=null;
 if(target){
  const behavior=globalThis.GenesisBehavior,actorId=s===world?'A':'B';
  const act=target.i===0?'eat':behavior?.predict(world,s,actorId,target);
@@ -3288,7 +3301,13 @@ function step(force=false){if(paused&&!force)return;const world=s;if(originSolo(
   }
   refillHabitat(world);
   const greeting=globalThis.GenesisMeeting?.turn(world)===true,p=world.peer;
-  if(!greeting){normBeforeStep(world);aidBeforeStep(world);townBefore(world)}
+  if(!greeting){
+    globalThis.GenesisConflict?.before(world);
+    if(!globalThis.GenesisConflict?.active(world,'A')&&!globalThis.GenesisConflict?.active(world,'B')){
+      normBeforeStep(world);aidBeforeStep(world);
+    }
+    townBefore(world);
+  }
   if(!greeting)globalThis.GenesisKitchen?.before(world);
   lifeBefore(world,greeting);
   if(greeting){
@@ -3298,11 +3317,12 @@ function step(force=false){if(paused&&!force)return;const world=s;if(originSolo(
     agentStep(world.peer,world);const firstTarget=target;p.objects=world.objects;p.log=world.log;p.tick=world.tick;s=p;target=peerTarget;try{agentStep(world,world);peerTarget=target;world.log=p.log}finally{delete p.objects;delete p.log;delete p.tick;s=world;target=firstTarget}
   }
   for(const a of [world,p]){const near=Math.hypot(world.x-p.x,world.y-p.y)<65;affect(a,'loneliness',near?-.6:.25);if(!near)affect(a,'attachment',-.015)}
-  if(!greeting&&world.tick-world.socialAt>=20&&Math.hypot(world.x-p.x,world.y-p.y)<35){world.socialAt=world.tick;const scarce=world.objects.filter(o=>types[o.i][2]==='food').length<2&&world.hunger>65&&p.hunger>65;const delta=scarce?-5:3;for(const a of [world,p]){relationshipEvent(a,world.tick,scarce?'conflict':'contact');if(scarce)a.relationship.conflicts++}for(const a of [world,p]){affect(a,'attachment',scarce?-3:4);adapt(a,'sociability',scarce?-.008:.004);affect(a,scarce?'frustration':'pleasure',5)}world.trust=Math.max(-100,Math.min(100,world.trust+delta));p.trust=Math.max(-100,Math.min(100,p.trust+delta));note(scarce?'A и B: напряжение из-за нехватки еды':'A и B: спокойный социальный контакт')}
+  if(!greeting&&!globalThis.GenesisConflict?.active(world,'A')&&!globalThis.GenesisConflict?.active(world,'B')&&!globalThis.GenesisConflict?.held(world,'A')&&!globalThis.GenesisConflict?.held(world,'B')&&world.tick-world.socialAt>=20&&Math.hypot(world.x-p.x,world.y-p.y)<35){world.socialAt=world.tick;const scarce=world.objects.filter(o=>types[o.i][2]==='food').length<2&&world.hunger>65&&p.hunger>65;const delta=scarce?-5:3;for(const a of [world,p]){relationshipEvent(a,world.tick,scarce?'conflict':'contact');if(scarce)a.relationship.conflicts++}for(const a of [world,p]){affect(a,'attachment',scarce?-3:4);adapt(a,'sociability',scarce?-.008:.004);affect(a,scarce?'frustration':'pleasure',5)}world.trust=Math.max(-100,Math.min(100,world.trust+delta));p.trust=Math.max(-100,Math.min(100,p.trust+delta));note(scarce?'A и B: напряжение из-за нехватки еды':'A и B: спокойный социальный контакт')}
   townAfter(world);lifeAfter(world);aidAfterStep(world);
   if(!greeting){offerHelp(world,world,p,'A','B');offerHelp(world,p,world,'B','A');communicate(world,p);scienceCommunicate(world,p);projectTick(world);normAfterStep(world);speechTick(world);questionTick(world);}
   recordDay(world);lifeEndDay(world);
   if(world.life?.origin||world.life?.community){
+    globalThis.GenesisConflict?.after(world);
     globalThis.GenesisKitchen?.after(world);
     GenesisOrigin.after(world);globalThis.GenesisMeeting?.after(world);
   }
@@ -3513,6 +3533,7 @@ function townBefore(w){
     else if(Math.min(w.trust,w.peer.trust)<-12)cancelTown(w,'refusal');
     return;
   }
+  if(globalThis.GenesisConflict?.active(w,'A')||globalThis.GenesisConflict?.active(w,'B'))return;
   if(w.life?.active&&w.tick-w.life.active.start<150)return;
   if(!v.auto||v.sites.length>=3||w.tick<v.next||w.projects.active||w.aid.active||w.norms.active||w.speech.journey)return;
   v.next=w.tick+30;
@@ -4041,7 +4062,7 @@ function lifeRestoreJob(w,e){
   return {lead,act,i,j,start,guess,distance,carry,stage,left,right};
 }
 // Every physical part has one owner, even during a trip or an interrupted experiment.
-function lifeReserved(w,skipKitchen=false){
+function lifeReserved(w,skipKitchen=false,skipConflict=false){
   const v=w.life,ids=new Set((w.craftTools||[]).flatMap(t=>t.ids));
   for(const t of v.technology?.tools||[])for(const uid of t.ids)ids.add(uid);
   for(const uid of v.technology?.job?.ids||[])ids.add(uid);
@@ -4057,6 +4078,7 @@ function lifeReserved(w,skipKitchen=false){
   for(const id of v.population?.civic?.active?.ids||[])ids.add(id);
   for(const j of Object.values(v.production?.jobs||{}))if(j?.uid)ids.add(j.uid);
   if(!skipKitchen)globalThis.GenesisKitchen?.addTools(w,ids);
+  if(!skipConflict&&v.conflict?.job?.wood)ids.add(v.conflict.job.wood);
   return ids;
 }
 // Only new optional projects yield to construction. In-flight owners and
@@ -4541,6 +4563,7 @@ function initLife(w){
   if(globalThis.GenesisOrigin&&!v.origin)v.community=GenesisOrigin.community(old.community,w.tick);
   if(globalThis.GenesisMeeting)v.meeting=GenesisMeeting.restore(old.meeting,w.tick,v.origin||v.community);
   if(globalThis.GenesisKitchen)v.kitchen=GenesisKitchen.restore(w,old.kitchen);
+  if(globalThis.GenesisConflict)v.conflict=GenesisConflict.restore(w,old.conflict);
   return v;
 }
 function lifePredict(w,id,act,i,j){
@@ -4697,6 +4720,7 @@ function lifeRoute(w,id){
   return null;
 }
 function lifeStockPlan(w,id){
+  if(globalThis.GenesisConflict?.active(w,id)||globalThis.GenesisConflict?.held(w,id))return;
   if(globalThis.GenesisKitchen?.isMember(w,id))return;
   const v=w.life,a=projectAgent(w,id),other=v.haul[otherPerson(id)];
   if(v.haul[id]||v.technology?.job?.actor===id||v.materialRoutes?.[id]||v.materials?.jobs[id]||v.production?.jobs[id]||lifeDestination(w,id)||w.town.active||w.aid.active||w.norms.active||
@@ -5159,6 +5183,8 @@ function meadowOwners(w){
     const work=j.kind==='plant'?'сажает яблоню':j.kind==='water'?'поливает':j.recipe==='pie'?'печёт пирог':'готовит';
     for(const o of w.objects)if(o.foodUid&&(j.ids?.includes(o.foodUid)||j.water===o.foodUid))hold(o,id,work);
   }
+  if(v.conflict?.job)for(const o of w.objects)if(GenesisConflict.reserved(w,o))
+    hold(o,v.conflict.job.a,o.uid&&o.uid===v.conflict.job.wood?'мастерит копьё':'последняя порция');
   const meal=v.kitchen?.job;
   if(meal)for(const o of w.objects)if(globalThis.GenesisKitchen?.reserved(w,o))
     hold(o,o.i===5||o.i===0?meal.reader:meal.cook,'общая кухня');

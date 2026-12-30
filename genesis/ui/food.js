@@ -105,6 +105,7 @@ function label(o){
 }
 function find(w,key){return (w.objects||[]).find(o=>o.foodUid===key)}
 function reserved(w,o,except=null){
+ if(root.GenesisConflict?.reserved(w,o))return true;
  if(root.GenesisKitchen?.reserved(w,o))return true;
  if(!o||!uid(o.foodUid))return false;
  const f=w.life?.foodSystem;return !!f&&Object.entries(f.jobs).some(([id,j])=>id!==except&&(j.ids?.includes(o.foodUid)||j.water===o.foodUid));

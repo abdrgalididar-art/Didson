@@ -286,7 +286,10 @@
     window.GenesisSupper.report(s);sheet('supper','Общая кухня');
   }
   $('sharedMeal').onclick=openSupper;
+  function openConflict(){window.GenesisParley.report(s);sheet('conflict','Споры и союзы')}
+  $('conflictCard').onclick=openConflict;
   $('focusMoment').onclick=()=>{
+    if(window.GenesisParley.focus(s)){openConflict();return}
     if(window.GenesisSupper.focus(s)){openSupper();return}
     window.GenesisMoments.report(s,$('observedSheet'));
     sheet('observed','Поступки жителей');
@@ -347,6 +350,7 @@
         const word=GenesisSupper.status(s,s.life.kitchen.job,id)[0];
         text('task'+id,word[0].toUpperCase()+word.slice(1));
       }
+      const parley=window.GenesisParley.status(s,id);if(parley)text('task'+id,parley);
       meters[id].forEach(f=>f(a));
     }
     const e=s.speech.records[0];

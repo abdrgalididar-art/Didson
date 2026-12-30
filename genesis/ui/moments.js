@@ -60,7 +60,8 @@ window.GenesisMoments=(()=>{
     return event?title(event):'';
   }
   function caption(w){
-    if(window.GenesisSupper.caption(w)||window.GenesisGreeting.caption(w))return;
+    const supper=window.GenesisSupper.caption(w);
+    if(window.GenesisParley.caption(w)||supper||window.GenesisGreeting.caption(w))return;
     const e=latest(w),node=$('focusMoment');
     const earlier=e&&!e.aim&&w.tick-e.tick>5;
     const label=e?(earlier?'Было · ':'')+e.actor+' · '+title(e):'Житель осматривается';
@@ -196,7 +197,7 @@ window.GenesisMoments=(()=>{
     if(!fixed&&(e.aim||p<1))frame=requestAnimationFrame(draw);
   }
   function paint(w,hit){
-    const meet=window.GenesisSupper.focus(w)||window.GenesisGreeting.focus(w);
+    const meet=window.GenesisParley.focus(w)||window.GenesisSupper.focus(w)||window.GenesisGreeting.focus(w);
     if(meet&&meet.kind!=='interrupted'){
       if(frame)cancelAnimationFrame(frame);
       frame=0;

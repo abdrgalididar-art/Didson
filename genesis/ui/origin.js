@@ -87,6 +87,9 @@ function facts(w,s,live){
   r[f]=inc(r[f]);s.stats[f]=inc(s.stats[f]);r.lastEvidence=w.tick;if(kind==='conflict')r.lastConflict=w.tick;
   log(s,kind,w.tick,[a,b],null,directed?{from:a,to:b,reason}:{reason});
  }
+ const choice=root.GenesisConflict?.receipt(w);
+ if(choice?.kind==='share')emit('help',choice.a,choice.b,true,'supply');
+ else if(choice&&['quarrel','victory','capture'].includes(choice.kind))emit('conflict',choice.a,choice.b);
  const lesson=root.GenesisKitchen?.lesson(w);
  if(lesson)emit('lesson',lesson.reader,lesson.cook,true,'practice');
  if(root.GenesisMeeting?.taught(w))emit('lesson','A','B',true,'practice');
@@ -105,14 +108,29 @@ function facts(w,s,live){
 function updateGroups(w,s,live){
  const adjacency=Object.fromEntries([...live].map(id=>[id,[]]));
  const sameGroup=(a,b)=>s.groups.some(g=>g.members.includes(a)&&g.members.includes(b));
+ // A connection through a third neighbour cannot put a captive back with the
+ // former captor. Keep existing unrelated links until both choose to reconcile.
+ const barred=Object.entries(w.life?.conflict?.memory||{}).filter(([,m])=>m.freed).map(([k])=>k.split('.'));
+ const component=id=>{
+  const seen=new Set([id]);
+  for(const node of seen)for(const next of adjacency[node])seen.add(next);
+  return seen;
+ };
  for(const [id,r] of Object.entries(s.pairs)){
   const [a,b]=id.split('.');if(!live.has(a)||!live.has(b))continue;
+  if(root.GenesisConflict?.apart(w,a)||root.GenesisConflict?.apart(w,b)||root.GenesisConflict?.avoids(w,a,b))continue;
   const positive=r.help+r.lessons+r.exchange>0||r.trust>=15;
   const fresh=r.lastNear!==null&&w.tick-r.lastNear<=90;
   const sufficient=(r.encounters>=2&&r.contacts>=12)||r.dwell>=60;
   const conflicted=r.trust<-12||r.lastConflict!==null&&w.tick-r.lastConflict<=180&&r.conflicts>=3&&r.conflicts>r.help+r.lessons+r.exchange+1;
   const keep=sameGroup(a,b)&&positive&&((r.encounters>=2&&r.contacts>=12)||r.contacts>=60)&&r.lastNear!==null&&w.tick-r.lastNear<=480&&!conflicted;
-  if((positive&&fresh&&sufficient&&!conflicted)||keep){adjacency[a].push(b);adjacency[b].push(a);}
+  if((positive&&fresh&&sufficient&&!conflicted)||keep){
+   if(barred.length){
+    const left=component(a),right=component(b);
+    if(barred.some(([x,y])=>left.has(x)&&right.has(y)||left.has(y)&&right.has(x)))continue;
+   }
+   adjacency[a].push(b);adjacency[b].push(a);
+  }
  }
  const checked=new Set(),components=[];
  for(const a of [...live].sort()){

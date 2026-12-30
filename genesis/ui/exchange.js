@@ -154,6 +154,7 @@ function startOffer(w,p){
   const candidates=[];
   for(let i=0;i<eligible.length;i++)for(let j=i+1;j<eligible.length;j++){
     const a=eligible[i],b=eligible[j];
+    if(root.GenesisConflict?.avoids(w,a.id,b.id)||root.GenesisConflict?.active(w,a.id)||root.GenesisConflict?.active(w,b.id))continue;
     for(const ta of owns(e,a.id).filter(t=>t.state==='stored'&&atCamp(w,t)))for(const tb of owns(e,b.id).filter(t=>t.state==='stored'&&atCamp(w,t))){
       if(ta.kind===tb.kind||!wantTrade(a,ta.kind,tb.kind,e)||!wantTrade(b,tb.kind,ta.kind,e))continue;
       const trust=(p.social?.relations?.[a.id+'.'+b.id]?.trust||0)+(p.social?.relations?.[b.id+'.'+a.id]?.trust||0);

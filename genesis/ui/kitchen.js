@@ -90,6 +90,7 @@ function end(w,why){
  k.job=null;k.next=w.tick+(why?90:1920);
 }
 function willing(w,id){
+ if(root.GenesisConflict?.active(w,id)||root.GenesisConflict?.held(w,id))return false;
  const a=actor(w,id),v=w.life,p=v.population;
  if(!a||need(a)>=65)return false;
  if(id.startsWith('C'))return w.tick-a.born>=360&&!p.territories?.jobs[id]&&!p.regional?.routes[id]&&
@@ -119,7 +120,7 @@ function before(w){
  for(const g of social(w).groups){
   const list=g.members.filter(id=>willing(w,id));
   for(const reader of list)for(const cook of list){
-   if(reader===cook||!book&&!k.known[reader])continue;
+   if(reader===cook||root.GenesisConflict?.avoids(w,reader,cook)||!book&&!k.known[reader])continue;
    const r=actor(w,reader),c=actor(w,cook),practice=v.behavior?.practice||{};
    const remembered=!!k.known[reader],apprentice=!!k.known[cook]&&cook.startsWith('C');
    const score=(remembered?8:0)+(apprentice?10:0)+(practice[reader]?.copy||0)+(practice[cook]?.stir||0)
@@ -212,7 +213,7 @@ function teach(w){
       ![k.first,...k.history].some(e=>e?.kind==='share'&&(e.reader===reader||e.cook===reader)))continue;
    for(const cook of g.members){
     const b=actor(w,cook),relation=social(w).pairs[[reader,cook].sort().join('.')];
-    if(!b||k.known[cook]||need(b)>=55||distance(a,b)>20||!(relation?.dwell>=3))continue;
+    if(!b||k.known[cook]||root.GenesisConflict?.avoids(w,reader,cook)||need(b)>=55||distance(a,b)>20||!(relation?.dwell>=3))continue;
     k.known[cook]=w.tick;
     const e=record(w,{reader,cook},'teach');lesson.set(w,e);return;
    }

@@ -53,6 +53,7 @@ function normalizedItem(key,r,tick){
     origin:o.kind!=='unknown'&&o.tick<r.observed?{kind:'unknown'}:o,events,...(typeof r.product==='string'&&r.product.length<=100?{product:r.product}:{})};
 }
 function productKey(x){
+  if(/^O[1-9][0-9]{0,5}$/.test(x?.id)&&integer(x.built,0,Number.MAX_SAFE_INTEGER))return 'outpost:'+x.id+':'+x.built;
   if(Array.isArray(x?.ids)&&x.ids.length>=2&&x.ids.length<=3&&new Set(x.ids).size===x.ids.length&&x.ids.every(n=>uid(n)!==null)&&actor(x.creator)&&integer(x.tick,0,Number.MAX_SAFE_INTEGER)){
     if(has(technologyLabels,x.kind))return 'tech:'+x.kind+':'+x.creator+':'+x.tick+':'+x.ids.join(',');
     if(x.ids.length===3)return 'tool:'+x.creator+':'+x.tick+':'+x.ids.join(',');
@@ -72,6 +73,7 @@ function normalizedProduct(key,r,tick){
   if(parts.some(p=>!p)||new Set(parts.map(x=>x.id)).size!==parts.length||new Set(parts.map(x=>x.uid)).size!==parts.length)return null;
   if(r.kind==='composite'&&parts.length===3&&actor(r.creator)&&key===productKey({ids:parts.map(x=>x.uid),creator:r.creator,tick:r.tick}))return {kind:'composite',tick:r.tick,creator:r.creator,parts};
   if(r.kind==='technology'&&parts.length>=2&&parts.length<=3&&has(technologyLabels,r.toolKind)&&actor(r.creator)&&key===productKey({kind:r.toolKind,ids:parts.map(x=>x.uid),creator:r.creator,tick:r.tick}))return {kind:'technology',toolKind:r.toolKind,tick:r.tick,creator:r.creator,parts};
+  if(r.kind==='outpost'&&parts.length===2&&/^O[1-9][0-9]{0,5}$/.test(r.site)&&actor(r.creator)&&key==='outpost:'+r.site+':'+r.tick&&[3,33,43,45].includes(parts[0].type)&&[8,25,34,42,44].includes(parts[1].type))return {kind:'outpost',tick:r.tick,creator:r.creator,site:r.site,parts};
   if(r.kind==='building'&&parts.length===2&&has(recipes,r.site)&&recipes[r.site].every((n,i)=>n===parts[i].type)&&key===productKey({kind:r.site,tick:r.tick}))return {kind:'building',tick:r.tick,creator:actor(r.creator),site:r.site,parts};
   return null;
 }
@@ -254,6 +256,7 @@ function harvest(w,o,id,tree){
   for(const k of Object.keys(v.harvested))if(!f.trees.some(t=>String(t.id)===k))delete v.harvested[k];
   return true;
 }
+function outpost(w,b,objects,id){const v=ledger(w),key=productKey(b);if(!v||!key?.startsWith('outpost:')||b.built!==w.tick||!w.life.population?.territories?.outposts.includes(b)||!actor(id)||!Array.isArray(objects)||objects.length!==2||objects.some(o=>w.objects.includes(o))||has(v.products,key))return false;const rows=objects.map(o=>v.items[o.provenanceId]);if(rows.some((r,i)=>!r||r.uid!==objects[i].uid||r.state!=='consumed'||!r.events.some(e=>e.tick===w.tick&&e.kind==='consume'&&e.reason==='building')))return false;v.products[key]={kind:'outpost',tick:w.tick,creator:id,site:b.id,parts:rows.map(r=>part(r,w.tick))};prune(v);return true;}
 function transform(w,o,id,from,recipe){
  const v=ledger(w),r=v?.items[o?.provenanceId];if(!v||!r||r.state!=='present'||r.uid!==uid(o.uid)||r.type!==from||!w.objects.includes(o)||!actor(id)||typeof recipe!=='string'||type(o.i)===null||from===o.i)return false;
  const prior=[...(w.life.materials?.events||[]),...(w.life.workshopEvolution?.events||[])].find(e=>['transform','complete'].includes(e.event)&&e.actor===id&&e.tick===w.tick&&e.uid===o.uid&&e.inputType===from&&e.outputType===o.i&&e.kind===recipe);if(!prior)return false;
@@ -281,10 +284,10 @@ function lines(w,o){
 function productLines(w,product){
   const v=ledger(w),r=v?.products[productKey(product)||('food:'+product?.provenanceId)];
   if(!r)return ['Происхождение изделия неизвестно (нет подтверждённой записи)'];
-  const result=[(r.kind==='composite'?'Составной инструмент · детали сохранены':r.kind==='technology'?technologyLabels[r.toolKind]+' · детали сохранены':r.kind==='food'?'Приготовленная еда · ингредиенты израсходованы':'Постройка · материалы израсходованы')+' · такт '+r.tick+(r.creator?' · '+r.creator:'')];
+  const result=[(r.kind==='composite'?'Составной инструмент · детали сохранены':r.kind==='technology'?technologyLabels[r.toolKind]+' · детали сохранены':r.kind==='food'?'Приготовленная еда · ингредиенты израсходованы':r.kind==='outpost'?'Аванпост · материалы израсходованы':'Постройка · материалы израсходованы')+' · такт '+r.tick+(r.creator?' · '+r.creator:'')];
   for(const p of r.parts)result.push('Материал '+(p.uid!==null&&p.uid!==undefined?'UID '+p.uid:p.foodUid!==null&&p.foodUid!==undefined?'пищевой UID '+p.foodUid:p.id)+' · тип '+p.type+' · '+originText(p.origin));
   return result;
 }
-const api={restore,sync,gift,natural,transfer,consume,assemble,build,produce,harvest,transform,lines,productLines,originText};
+const api={restore,sync,gift,natural,transfer,consume,assemble,build,produce,harvest,outpost,transform,lines,productLines,originText};
 root.GenesisProvenance=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

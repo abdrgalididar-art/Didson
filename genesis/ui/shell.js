@@ -160,7 +160,7 @@
     const pop=s.life.population;
     text('residentCount',2+pop.members.length);
     text('toolCount',s.craftTools.length+(s.life.technology?.tools.length||0));
-    text('buildingCount',pop.civic.buildings.length);
+    text('buildingCount',pop.civic.buildings.length+(pop.territories?.outposts.length||0));
     const live=GenesisLifeBoard.snapshot(s,GenesisPopulation.birthStatus(s,pop),projectPeople.map(id=>({id,task:lifeTask(s,id)||townJobText(s,id)||planLabel(agent(id).planning.active)})));
     text('lifeClock','День '+day(s.tick)+' · '+s.tick+' тактов');
     text('lifeBirth',live.birth);
@@ -169,7 +169,7 @@
     text('lifeTasks',live.tasks);
     const tech=s.life.technology,food=s.life.foodSystem,eco=globalThis.GenesisEcology?.status(s),hist=globalThis.GenesisHistory?.summary(s,pop);
     const roles=['A','B',...pop.members.map(c=>c.id)].map(id=>id+' · '+vocationLabel(GenesisVocations.profile(pop,id)?.role));
-    text('vocationsReport',roles.join('\n')+'\nИзобретения: '+(tech?.tools.map(t=>GenesisTechnology.labels[t.kind]+' ('+t.uses+' исп.)').join(', ')||'пока нет')+'\nДеревья: '+(food?.trees.length||0)+' · созревшие: '+(food?.trees.filter(t=>t.ripe).length||0)+' · готовится: '+(food?.pots.length||0)+'\nСобрано яблок в роще '+(food?.stats.sourceFruit||0)+' · воды в роднике '+(food?.stats.sourceWater||0)+' · урожай '+(food?.stats.harvest||0)+' · приготовлено '+(food?.stats.cook||0)+(hist?'\nИстория с такта '+hist.since+' · поколений '+hist.generations+' · архив жителей '+hist.archived+' · мастеров '+hist.masters:'')+'\nЛичный резерв '+(pop.exchange?.tokens.length||0)+' · обменов '+(pop.exchange?.trades||0)+' · потреблено '+(pop.exchange?.consumed||0)+' · облегчение от обмена '+Math.round(pop.exchange?.tradeRelief||0)+'\nУроки мастеров '+(pop.apprentice?.lessons||0)+' · от родителей '+(pop.apprentice?.family||0)+' · между поколениями '+(pop.apprentice?.generations||0)+(eco?'\nСезон '+eco.label+' · '+eco.temperature+'°C · родник '+eco.sources.spring.stock+'/3 · роща '+eco.sources.grove.stock+'/3 · рост '+eco.trees.map(t=>t.progress+'%').join(', '):'')+'\nЭволюция мастерских: калибровано '+(s.life.workshopEvolution?.counts.wood||0)+' · панелей '+(s.life.workshopEvolution?.counts.panel||0)+' · ошибки '+(s.life.workshopEvolution?.failed||0)+'\nМатериалы: зерно '+(s.life.materials?.harvested||0)+' · мука '+(s.life.materials?.counts.mill||0)+' · детали '+(s.life.materials?.counts.shape||0)+' · обожжено '+(s.life.materials?.counts.fire||0)+'\nДоставка — перенос существующего предмета; нажмите на изделие или предмет, чтобы увидеть материалы и происхождение.');
+    text('vocationsReport',roles.join('\n')+'\nИзобретения: '+(tech?.tools.map(t=>GenesisTechnology.labels[t.kind]+' ('+t.uses+' исп.)').join(', ')||'пока нет')+'\nДеревья: '+(food?.trees.length||0)+' · созревшие: '+(food?.trees.filter(t=>t.ripe).length||0)+' · готовится: '+(food?.pots.length||0)+'\nСобрано яблок в роще '+(food?.stats.sourceFruit||0)+' · воды в роднике '+(food?.stats.sourceWater||0)+' · урожай '+(food?.stats.harvest||0)+' · приготовлено '+(food?.stats.cook||0)+(pop.territories?'\nУчастки '+pop.territories.surveys.length+'/24 · аванпосты '+pop.territories.outposts.length+' · отдых на месте '+pop.territories.stats.rests+' · путь '+Math.round(pop.territories.stats.distance):'')+(hist?'\nИстория с такта '+hist.since+' · поколений '+hist.generations+' · архив жителей '+hist.archived+' · мастеров '+hist.masters:'')+'\nЛичный резерв '+(pop.exchange?.tokens.length||0)+' · обменов '+(pop.exchange?.trades||0)+' · потреблено '+(pop.exchange?.consumed||0)+' · облегчение от обмена '+Math.round(pop.exchange?.tradeRelief||0)+'\nУроки мастеров '+(pop.apprentice?.lessons||0)+' · от родителей '+(pop.apprentice?.family||0)+' · между поколениями '+(pop.apprentice?.generations||0)+(eco?'\nСезон '+eco.label+' · '+eco.temperature+'°C · родник '+eco.sources.spring.stock+'/3 · роща '+eco.sources.grove.stock+'/3 · рост '+eco.trees.map(t=>t.progress+'%').join(', '):'')+'\nЭволюция мастерских: калибровано '+(s.life.workshopEvolution?.counts.wood||0)+' · панелей '+(s.life.workshopEvolution?.counts.panel||0)+' · ошибки '+(s.life.workshopEvolution?.failed||0)+'\nМатериалы: зерно '+(s.life.materials?.harvested||0)+' · мука '+(s.life.materials?.counts.mill||0)+' · детали '+(s.life.materials?.counts.shape||0)+' · обожжено '+(s.life.materials?.counts.fire||0)+'\nДоставка — перенос существующего предмета; нажмите на изделие или предмет, чтобы увидеть материалы и происхождение.');
     text('lifeLatest',live.events[0]?.label||'Пока нет событий');
     const workshop=workshopStatus(s);text('workshopHeadline',' · '+workshop.headline);text('workshopDiagnostic',workshop.detail);
     const list=$('lifeEvents'),key=JSON.stringify(live.events);
@@ -225,7 +225,7 @@
   // Snapshot all nearby entries in one sheet. Native alerts block the clock in WebView.
   window.inspectColony=(selected=null)=>{
     const p=s.life.population,box=$('inspectSheet');
-    const things=[s,s.peer,...p.members,...s.craftTools,...(s.life.technology?.tools||[]),...p.civic.buildings];
+    const things=[s,s.peer,...p.members,...s.craftTools,...(s.life.technology?.tools||[]),...p.civic.buildings,...(p.territories?.outposts||[])];
     const rows=selected||things, pct=n=>Math.round(n*100)+'%';
     const actions={food:'ищет еду',water:'ищет воду',rest:'отдыхает',explore:'исследует',gather:'собирает припасы'};
     box.replaceChildren(el('p','День '+day(s.tick)+' · такт '+s.tick+' · на момент открытия','muted'));
@@ -266,6 +266,8 @@
           'Удар с учётом износа '+(x.physical.impact*x.condition).toFixed(2)+' · устойчивость '+pct(x.physical.stability),
           'Масса '+x.physical.mass.toFixed(2)+' · ремонтов '+x.repairs,
           'Применений '+x.uses+' · с усилением удара '+x.successes,...GenesisProvenance.productLines(s,x)]);
+      }else if(p.territories?.outposts.includes(x)){
+        entry('Аванпост '+x.id,pct(x.condition),['Участок '+x.cell+' · построено такт '+x.built,'Создатель '+x.creator+' · использовано для отдыха '+x.uses+' · ремонтов '+x.repairs,'Физические материалы UID '+x.parts.join(', '),'Вместимость '+x.capacity+' · не создаёт пищу/воду',...GenesisProvenance.productLines(s,x)]);
       }else{
         const benefit={store:'Увеличивает вместимость общего фонда с 4 до 6 порций каждого вида.',water:'Ускоряет пополнение родника.',grove:'Ускоряет созревание плодов.'};
         entry(GenesisCivilization.labels[x.kind],pct(x.condition),[

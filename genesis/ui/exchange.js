@@ -80,7 +80,7 @@ function newId(e){
 }
 function busy(w,p,c){
   const id=c.id;
-  return !!(w.life?.foodSystem?.jobs?.[id]||w.life?.workshopRoutes?.[id]||w.life?.workshopEvolution?.jobs?.[id]||w.life?.materialRoutes?.[id]||w.life?.materials?.jobs?.[id]||w.life?.technology?.job?.actor===id||p.community?.jobs?.[id]||p.invention?.jobs?.[id]||p.culture?.routes?.[id]||p.adaptation?.jobs?.[id]||p.adaptation?.routes?.[id]);
+  return !!(w.life?.foodSystem?.jobs?.[id]||w.life?.workshopRoutes?.[id]||w.life?.workshopEvolution?.jobs?.[id]||w.life?.materialRoutes?.[id]||w.life?.materials?.jobs?.[id]||w.life?.technology?.job?.actor===id||p.territories?.jobs?.[id]||p.community?.jobs?.[id]||p.invention?.jobs?.[id]||p.culture?.routes?.[id]||p.adaptation?.jobs?.[id]||p.adaptation?.routes?.[id]);
 }
 function cancelOffer(w,p,c){
   const e=p.exchange,o=e.offer;if(!o)return;

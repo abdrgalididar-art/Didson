@@ -20,8 +20,8 @@ const labels={births:'Рождения',deaths:'Смерти',residents:'Жит�
   sharedReceived:'Полученная общинная помощь',privateGathered:'Добытые личные запасы',trades:'Обмены',tradeRelief:'Облегчение потребностей от обмена',
   studies:'Завершённые исследования',improvements:'Улучшенные испытания',words:'Созданные слова',lessons:'Очные уроки',confirmedWords:'Подтверждённые слова',
   inheritedWords:'Родительские слова',traditions:'Традиции',roles:'Смены специализации',agreements:'Соглашения',surveys:'Исследования территории',
-  territories:'Посещённые области',apprenticeships:'Завершённое ученичество',apprenticeLessons:'Практические занятия',familyLessons:'Семейные занятия',generationLessons:'Межпоколенческие занятия',masterRecords:'Примеры мастерства',processed:'Переработано материалов',advanced:'Улучшено деталей',seasons:'Смены сезонов',techBuilt:'Создано изделий'};
-const gauges=new Set(['residents','generation','structures','technologies','traditions','territories','masterRecords']);
+  territories:'Посещённые области',apprenticeships:'Завершённое ученичество',apprenticeLessons:'Практические занятия',familyLessons:'Семейные занятия',generationLessons:'Межпоколенческие занятия',masterRecords:'Примеры мастерства',processed:'Переработано материалов',advanced:'Улучшено деталей',seasons:'Смены сезонов',techBuilt:'Создано изделий',outposts:'Аванпосты',fieldSurveys:'Реальные обследования',localRests:'Отдых в аванпостах'};
+const gauges=new Set(['residents','generation','structures','technologies','traditions','territories','masterRecords','outposts']);
 function metrics(w,p){
   const a={residents:2+(p.members||[]).length,generation:Math.max(0,...(p.members||[]).map(c=>count(c.generation)))};
   const add=(k,v)=>{if(Number.isFinite(v)&&v>=0)a[k]=amount(v)};
@@ -33,7 +33,7 @@ function metrics(w,p){
   add('studies',p.invention?.completed);add('improvements',p.invention?.improved);
   add('words',p.culture?.coined);add('lessons',p.culture?.taught);add('confirmedWords',p.culture?.confirmed);add('inheritedWords',p.culture?.inherited);
   if(p.culture?.traditions)add('traditions',Object.keys(p.culture.traditions).length);
-  add('roles',p.vocations?.changes);add('agreements',p.social?.agreements);add('surveys',p.adaptation?.stats?.surveys);add('territories',p.adaptation?.covered?.length);
+  add('roles',p.vocations?.changes);add('agreements',p.social?.agreements);add('surveys',p.adaptation?.stats?.surveys);add('territories',p.adaptation?.covered?.length);add('outposts',p.territories?.outposts?.length);add('fieldSurveys',p.territories?.stats?.surveys);add('localRests',p.territories?.stats?.rests);
   const ap=p.apprentice||p.apprenticeship||p.apprenticeships||p.training;
   add('apprenticeships',ap?.completed??ap?.stats?.completed);add('apprenticeLessons',ap?.lessons??ap?.stats?.lessons);add('familyLessons',ap?.family);add('generationLessons',ap?.generations);add('masterRecords',p.history22?.masters?.length);
   return a;
@@ -226,6 +226,7 @@ function collect(w,p){
     add({kind:'experiment',tick:x.tick,actor:x.actor,key:(x.mode+':'+x.types.join(',')+':'+(x.dimension||'')).slice(0,80),detail:x.correct?'Прогноз подтверждён':'Прогноз не подтвердился'});
   for(const x of (p.vocations?.log||[]))if(accept(x.tick)&&valid(x.id)&&skillKey(x.skill))add({kind:'role',tick:x.tick,actor:x.id,key:x.skill});
   for(const x of (w.life?.technology?.tools||[]))if(accept(x.tick)&&valid(x.creator)&&typeof x.kind==='string'&&Array.isArray(x.ids)&&x.ids.every(Number.isSafeInteger))add({kind:'technology',tick:x.tick,actor:x.creator,key:x.kind+':'+x.ids.join(',')});
+  for(const x of (p.territories?.outposts||[]))if(valid(x.creator))add({kind:'building',tick:x.built,actor:x.creator,key:'outpost:'+x.id});
   for(const x of (p.civic?.buildings||[]))if(['store','water','grove'].includes(x.kind))add({kind:'building',tick:x.tick,key:x.kind});
   for(const x of (p.exchange?.log||[]))if(accept(x.tick)&&x.kind==='trade'&&descendant(x.actor)&&descendant(x.peer)&&/^E[1-9][0-9]{0,11}$/.test(x.token)&&/^E[1-9][0-9]{0,11}$/.test(x.otherToken))add({kind:'trade',tick:x.tick,actor:x.actor,peer:x.peer,key:x.token+':'+x.otherToken});
   for(const x of (w.life?.foodSystem?.log||[]))if(accept(x.tick)&&valid(x.actor)&&['harvest','cook'].includes(x.kind)&&Number.isSafeInteger(x.output))add({kind:x.kind==='harvest'?'harvest':'meal',tick:x.tick,actor:x.actor,key:String(x.output),detail:typeof x.recipe==='string'?x.recipe:undefined});

@@ -33,6 +33,7 @@ function restore(old,tick){
   if(root.GenesisApprentice)p.apprentice=root.GenesisApprentice.restore(old?.apprentice,tick,p.members);
   if(root.GenesisExchange)p.exchange=root.GenesisExchange.restore(old?.exchange,tick,p.members);
   if(root.GenesisHistory)p.history22=root.GenesisHistory.restore(old?.history22,tick,p.members);
+  if(root.GenesisTerritories)p.territories=root.GenesisTerritories.restore(old?.territories,tick,p.members);
   return p;
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -81,7 +82,11 @@ function tick(w){
     c.hunger=clamp(c.hunger+.12,0,100);c.thirst=clamp(c.thirst+.18,0,100);c.fatigue=clamp(c.fatigue+.10,0,100);
     if(Math.max(c.hunger,c.thirst,c.fatigue)>=93)c.health=Math.max(0,c.health-.22);
     else if(Math.max(c.hunger,c.thirst,c.fatigue)<45)c.health=Math.min(100,c.health+.1);
+    const territory=()=>p.territories&&root.GenesisTerritories.action(w,p,c,walk,{reserved:o=>root.lifeReserved(w).has(o.uid)});
+    if(c.fatigue>=48&&c.fatigue>=c.hunger&&c.fatigue>=c.thirst&&territory())continue;
+    if(p.territories?.jobs[c.id]&&Math.max(c.hunger,c.thirst,c.fatigue)<45&&territory())continue;
     if(w.life.technology?.job?.actor===c.id&&Math.max(c.hunger,c.thirst,c.fatigue)<48&&root.techAction?.(w,c,c.id))continue;
+    if(p.territories&&Math.max(c.hunger,c.thirst,c.fatigue)<32&&w.tick%12===c.born%12&&!v.foodSystem?.jobs[c.id]&&!v.materialRoutes?.[c.id]&&!v.materials?.jobs[c.id]&&!v.workshopRoutes?.[c.id]&&!v.workshopEvolution?.jobs[c.id]&&!p.invention?.jobs[c.id]&&!p.community?.jobs[c.id]&&!p.exchange?.jobs[c.id]&&territory())continue;
     if(p.exchange&&root.GenesisExchange.action(w,p,c,walk))continue;
     if(root.GenesisFood?.action(w,c,c.id,walk))continue;
     if(root.techRest?.(w,c,c.id))continue;
@@ -120,6 +125,7 @@ function tick(w){
   if(p.culture)root.GenesisCulture.after(w,p);
   if(p.adaptation)root.GenesisAdaptation.after(w,p);
   if(p.exchange)root.GenesisExchange.after(w,p);
+  if(p.territories)root.GenesisTerritories.after(w,p);
 }
 const api={restore,tick,maxPopulation,birthStatus};root.GenesisPopulation=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

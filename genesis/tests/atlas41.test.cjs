@@ -114,3 +114,15 @@ test('41 · an unassisted community harvests a new fruit and invents with forage
  assert(!run('s.life.foodSystem.trees.find(t=>t.fruit).ripe'));
 });
 
+test('41 · construction consuming a component cancels a suspended comparison even if a twin remains',()=>{
+ const {run}=start();
+ run(give+`const straw=offer41(810),stone=offer41(3),twin=offer41(3);
+ const child={id:'C18',born:1,hunger:82}, pop={members:[child]};
+ s.tick=26952;pop.invention=GenesisInvention.restore(null,s.tick,pop.members);
+ pop.invention.jobs.C18={mode:'compare',stage:0,started:s.tick,ids:[straw.uid,stone.uid],types:[810,3],dimension:'mass',prediction:false,first:null};
+ GenesisInvention.after(s,pop)`);
+ assert(run('!!pop.invention.jobs.C18'));
+ run('s.tick=26996;s.objects.splice(s.objects.indexOf(stone),1);GenesisInvention.after(s,pop);GenesisInvention.after(s,pop)');
+ assert(!run('pop.invention.jobs.C18'));assert(run('s.objects.includes(straw)&&s.objects.includes(twin)'));
+ assert.deepEqual(read(run,'[pop.invention.cancelled,pop.invention.completed,pop.invention.archive.length]'),[1,0,0]);
+});

@@ -158,7 +158,12 @@ function create(physics=defaultPhysics){
   function after(w,p){
     const m=p.invention;if(!m)return;
     const alive=new Set(p.members.map(c=>c.id));
-    for(const id of Object.keys(m.jobs))if(!alive.has(id)||w.tick-m.jobs[id].started>TIMEOUT)cancel(m,id,w.tick);
+    // Another resident may consume a sample for construction after this
+    // researcher moved, or while their own needs suspend the experiment.
+    for(const [id,j] of Object.entries(m.jobs)){
+      const missing=j.ids.some((uid,k)=>!w.objects.some(o=>o.uid===uid&&o.i===j.types[k]));
+      if(missing||!alive.has(id)||w.tick-j.started>TIMEOUT)cancel(m,id,w.tick);
+    }
     for(const id of Object.keys(m.books))if(!alive.has(id))delete m.books[id];
   }
   return {restore,action,after};

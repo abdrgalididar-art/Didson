@@ -814,3 +814,53 @@ html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#canc
 #yearRecovery summary{cursor:pointer;line-height:1.4;padding:14px 0;font-size:14px;color:#c4e2d9}
 #yearRepairs{display:grid;gap:5px;padding-bottom:10px}
 #yearRepairs article{background:#172d34}
+
+/* 41.0 · Field guide */
+#atlasOpen{display:flex;width:100%;align-items:center;justify-content:flex-start;text-align:left;padding:11px;margin:10px 0;gap:10px;background:linear-gradient(110deg,#254945,#1b393c);border:1px solid #35615a;color:#e3fbef}
+#atlasOpen .atlasMark{display:grid;place-items:center;width:35px;height:35px;color:var(--mint);font:30px Georgia;border-radius:50%;border:1px solid #68bba888}
+#atlasOpen small{display:block;color:#aed2c7;margin-top:3px;font-size:11px;font-weight:400}
+#atlasOpen strong{margin-left:auto;font-size:15px;white-space:nowrap;color:var(--mint)}
+#atlasSheet{padding-bottom:6px}
+#atlasSearch{border-radius:16px;margin-top:0;padding:12px 13px;margin-bottom:8px;background:#0d1c22}
+.atlasFilters{display:grid;grid-template-columns:1.1fr 1fr;gap:7px}
+.atlasFilters select{font-size:13px;margin:0;padding:7px;min-height:41px;background:#21373f;border-color:#35525c;text-overflow:ellipsis}
+.atlasPager{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin:7px 0 9px}
+#atlasTotal{margin-right:auto;font-size:13px;color:var(--soft)}
+#atlasPage{min-width:40px;text-align:center;font-size:13px}
+.atlasPager button{min-width:39px;min-height:39px;padding:0 6px;font-size:23px;line-height:1;color:#cbebe2}
+#atlasClear{min-width:0;background:none;font-size:12px;color:var(--mint)}
+#atlasRows{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#atlasRows .atlasTile{min-width:0;padding:7px 4px 10px;display:flex;justify-content:flex-start;flex-direction:column;gap:2px;background:linear-gradient(160deg,#243f47,#1b3038);border:1px solid #304950;border-radius:15px;text-align:center}
+.atlasTile canvas{height:54px;width:54px;border-radius:50%;background:radial-gradient(#55937a3d,#5b9f8800 72%)}
+.atlasTile span{max-width:100%;display:grid;flex:1;gap:5px;align-content:space-between}
+.atlasTile b{font-size:clamp(12px,3.3vw,14px);font-weight:600;line-height:1.22;overflow-wrap:anywhere}
+.atlasTile small{color:#a3c7c3;font-weight:400;font-size:10.5px;overflow-wrap:anywhere}
+.atlasNo{grid-column:1/-1;color:var(--soft);padding:18px 5px}
+.atlasBack{color:var(--mint);font-size:13px;background:none;padding:4px;min-height:38px}
+.atlasHero{display:flex;align-items:center;background:linear-gradient(125deg,#244749,#1c3139);gap:8px;border-radius:18px;padding:16px 12px 16px 6px;overflow-wrap:anywhere}
+.atlasHero canvas{flex:none;width:clamp(75px,25vw,108px);height:auto}
+.atlasHero h3{font-size:19px;line-height:1.19;letter-spacing:-.25px;margin:4px 0 7px}
+.atlasHero p,.atlasHero small{font-size:12px;color:#c2d4d3}
+.atlasHero small{color:var(--gold)}
+.atlasGive{width:100%;background:var(--mint);color:#0b3433;margin:12px 0 0;font-size:15px;min-height:47px}
+.atlasUses{display:flex;flex-wrap:wrap;margin:13px 0 0;gap:5px}
+.atlasUses span{color:#b2ebd6;background:#21403f;padding:4px 9px;font-size:12px;border-radius:10px}
+.atlasDescription,.atlasInfo p{font-size:14px;line-height:1.43;margin:9px 0;color:#c7dcd9}
+.atlasEvidence{color:var(--gold);font-size:13px;margin:9px 0}
+.atlasTraits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}
+.atlasTraits>div{border-bottom:1px solid #2e4950;padding:7px 0}
+.atlasTraits small,.atlasTraits b{display:block;overflow-wrap:anywhere}
+.atlasTraits small,.atlasFine{color:#9fb7bc;font-size:12px}
+.atlasFine{margin-top:12px}
+.atlasInfo{margin-top:14px}
+.atlasInfo summary{color:var(--mint);padding:10px 0;cursor:pointer}
+@media(max-width:350px){
+ #atlasRows{gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #atlasRows .atlasTile{padding:6px}
+ .atlasTile canvas{width:44px;height:44px}
+ .atlasPager{gap:3px}
+ #atlasTotal{font-size:12px}
+ .atlasTraits small{font-size:11px}
+}
+@media(min-width:525px){#atlasRows{grid-template-columns:repeat(4,minmax(0,1fr))}.atlasTraits{grid-template-columns:repeat(3,minmax(0,1fr))}}
+

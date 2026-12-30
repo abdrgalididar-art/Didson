@@ -386,6 +386,60 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     assert.deepEqual(await evaluate('JSON.parse(window.exportWorld()).world.life.continuity'),JSON.parse(start).world.life.continuity);
     console.log('GENESIS_LONGEVITY_OK 320 360 384, 10/30/100 days, stock, population, production, pauses, restart');
   }
+  {
+    await evaluate("if(document.querySelector('#single').hidden)document.querySelector('#pause').click()");
+    await until("!document.querySelector('#single').hidden");
+    const state=await evaluate("window.exportWorld()");
+    await tap(center('[data-tab=home]'));
+    await evaluate("document.querySelector('#addObject').scrollIntoView({block:'center'})");
+    await sleep(260);await tap(center('#addObject'));
+    await until("!document.querySelector('#objectSheet').hidden");
+    await tap(center('#atlasOpen'));await until("!document.querySelector('#atlasSheet').hidden");
+    const change=async(id,value)=>{
+      await evaluate("(()=>{const v=document.querySelector('#"+id+"');v.value="+JSON.stringify(value)+";v.dispatchEvent(new Event(v.tagName==='INPUT'?'input':'change'))})()");
+      await sleep(80);
+    };
+    const fit=()=>evaluate(`(()=>{
+      const box=document.querySelector('#atlasSheet');
+      return box.scrollWidth<=box.clientWidth+1&&[...box.querySelectorAll('button')].every(n=>n.scrollWidth<=n.clientWidth+1);
+    })()`);
+    for(const [width,height] of [[320,640],[360,740],[384,840]]){
+      await metrics(width,height);await sleep(160);
+      assert.equal(await evaluate("document.querySelectorAll('#atlasRows button').length"),12);
+      assert.ok(await fit(),'atlas size '+width);await screenshot('atlas-'+width);
+      await tap(center('#atlasNext'));
+      assert.equal(await evaluate("document.querySelector('#atlasPage').innerText"),'2 / 84');
+      await tap(center('#atlasPrev'));
+      await change('atlasFamily','fruit');await change('atlasUse','plant');await change('atlasSearch','МАНДАРИН');
+      assert.equal(await evaluate("document.querySelectorAll('#atlasRows button').length"),1);
+      await tap(center('[data-sample="892"]'));
+      await until("!document.querySelector('#atlasDetails').hidden");
+      assert.ok(await fit(),'detail size '+width);
+      assert.ok(await evaluate("document.querySelector('#atlasDetails').innerText.includes('Питательность')"));
+      await screenshot('mandarin-'+width);
+      await tap(center('#atlasBack'));await until("!document.querySelector('#atlasIndex').hidden");
+      assert.equal(await evaluate("document.querySelector('#atlasSearch').value"),'МАНДАРИН');
+      await tap(center('#atlasClear'));
+    }
+    await change('atlasSearch','неизвестнаявещь');
+    assert.equal(await evaluate("document.querySelectorAll('#atlasRows button').length"),0);
+    await change('atlasSearch','варенье барбариса');
+    await tap(center('[data-sample="999"]'));await until("!document.querySelector('#atlasDetails').hidden");
+    await tap(center('#atlasGive'));
+    await until("document.querySelector('#veil').hidden&&!document.querySelector('#giftCancel').hidden");
+    assert.equal(await evaluate("window.exportWorld()"),state);
+    await evaluate("document.querySelector('#world').scrollIntoView({block:'center'})");await sleep(250);
+    await tap(tile(38,69));
+    const after=await objects();
+    assert.equal(after.length,JSON.parse(state).world.objects.length+1);
+    assert.equal(after.at(-1).i,999);
+    assert.ok(after.at(-1).provenanceId&&after.at(-1).foodUid);
+    await send('Page.reload',{ignoreCache:true});await sleep(510);
+    await until("document.readyState==='complete'&&!!window.onWorldFrame");
+    const kept=(await objects()).find(o=>o.provenanceId===after.at(-1).provenanceId);
+    assert.equal(kept?.i,999);
+    console.log('GENESIS_ATLAS_OK 320 360 384 · search, pagination, orchard, selection, gift 999, restart');
+  }
   assert.deepEqual(errors,[]);
   console.log('GENESIS_TOUCH_OK 320 360 384 · audio, cancel, drag, tap, identity, restart');
 }

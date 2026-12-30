@@ -105,7 +105,7 @@ function status(w){
  return {season:s.id,label:s.label,temperature:s.temp,remaining:PERIOD-w.tick%PERIOD,
   sources:Object.fromEntries(Object.keys(BASE).map(k=>[k,{stock:w.life?.[k]?.supply??null,interval:interval(w,k)}])),
   trees:trees.map(t=>{const g=e?.growth?.[String(t.id)],c=conditions(w,t);
-   return {id:t.id,moisture:Math.round(c.moisture*100),fertility:Math.round(c.fertility*100),rate:Math.round(c.rate*100),progress:t.ripe?100:Math.min(100,Math.round((g?.progress||0)/180*100)),watered:t.watered!==null}}),
+   return {id:t.id,moisture:Math.round(c.moisture*100),fertility:Math.round(c.fertility*100),rate:Math.round(c.rate*100),progress:t.ripe?100:Math.min(100,Math.round((g?.progress||0)/(root.GenesisAtlas?.grow(t)??180)*100)),watered:t.watered!==null}}),
   stats:e?.stats||null};
 }
 const api={restore,renew,growth,after,status,interval,conditions,season,PERIOD,CAP};root.GenesisEcology=api;if(typeof module!=='undefined')module.exports=api;

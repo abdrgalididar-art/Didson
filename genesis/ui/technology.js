@@ -12,15 +12,59 @@ const validIds=ids=>Array.isArray(ids)&&ids.length>=2&&ids.length<=3&&ids.every(
 const signature=(kind,ids)=>classes.includes(kind)&&validIds(ids)?kind+'|'+ids.slice().sort(compareIds).join(','):'';
 function material(raw){
   if(!raw||!finite(raw.mass,.0001,1000)||!finite(raw.hardness,0,10)||!finite(raw.length,.0001,100)||!finite(raw.flexibility,0,100)||!finite(raw.tensile,0,1000))throw new TypeError('Invalid simulated material');
-  return {mass:raw.mass,hardness:raw.hardness,length:raw.length,flexibility:raw.flexibility,tensile:raw.tensile,
+  const extra={};
+  if(raw.family&&raw.family!=='classic'){
+    for(const k of ['elasticity','conductivity','mobility','join','capacity'])
+      if(finite(raw[k],0,k==='capacity'?50:1))extra[k]=raw[k];
+  }
+  return {...extra,mass:raw.mass,hardness:raw.hardness,length:raw.length,flexibility:raw.flexibility,tensile:raw.tensile,
     material:typeof raw.material==='string'?raw.material.slice(0,30):'',temperature:finite(raw.temperature,-100,100)?raw.temperature:null};
 }
 function average(xs){return xs.reduce((a,b)=>a+b,0)/xs.length}
 function rigid(p){return clamp(p.hardness/10/(1+p.flexibility*.5)*Math.min(1.2,.8+p.length*.12))}
-function softness(p){return clamp((1-p.hardness/10)*(.6+Math.min(1,p.flexibility/3)*.4))}
-function layer(p){return ({'дерево':.58,'ткань':.65,'пена':.85,'волокно':.65,'бумага':.48,'резина':.55,'смола':.43,'органика':.35,'камень':.10,'металл':.03,'стекло':.08,'кристалл':.08,'песок':.18,'глина':.20,'лёд':.05,'снег':.30,'минерал':.12})[p.material]??null}
-function grip(p){return clamp(p.tensile/20)*clamp(p.flexibility/2)}
-function base(p){return rigid(p)*clamp(p.length/2)*clamp(1-p.mass/40)}
+function softness(p){return clamp((1-p.hardness/10)*(.6+Math.min(1,p.flexibility/3)*.4)*(p.elasticity==null?1:.8+.3*p.elasticity))}
+function layer(p){if(p.conductivity!=null)return clamp(1-p.conductivity-.12/(1+p.mass));return ({'дерево':.58,'ткань':.65,'пена':.85,'волокно':.65,'бумага':.48,'резина':.55,'смола':.43,'органика':.35,'камень':.10,'металл':.03,'стекло':.08,'кристалл':.08,'песок':.18,'глина':.20,'лёд':.05,'снег':.30,'минерал':.12})[p.material]??null}
+function grip(p){return clamp(p.tensile/20)*clamp(p.flexibility/2)*(p.join==null?1:.62+.38*p.join)}
+function base(p){
+ const solid=rigid(p)*clamp(p.length/2)*clamp(1-p.mass/40);
+ return p.capacity==null?solid:Math.max(solid,clamp(p.capacity/6)*(.36+p.mobility*.46)*clamp(p.tensile/10));
+}
+const bond=p=>Math.max(grip(p),p.material==='смола'?clamp(p.tensile/20)*.7:0,
+ p.join==null?0:clamp(p.tensile/20)*clamp((p.join-.68)*2.4));
+function roles(kind,p){
+ switch(kind){
+  case 'support':return [rigid(p),rigid(p)];
+  case 'insulate':return [layer(p)||0,layer(p)||0];
+  case 'cushion':return [softness(p),rigid(p)];
+  case 'fastener':return [bond(p),rigid(p)];
+  case 'carrier':return [base(p),grip(p)];
+  default:return [0,0];
+ }
+}
+// Score only remembered material traits. Preserve complementary roles, leave
+// space for a new measurement and bound enumeration to 45 pairs + 120 triples.
+function shortlist(candidates,wanted){
+ const ranked=candidates.filter(c=>c.estimate).map(c=>({c,s:roles(wanted,c.estimate)}));
+ const slots=new Set(),fresh=candidates.find(c=>!c.estimate);
+ if(fresh)slots.add(fresh);
+ for(let role=0;role<2;role++){
+  ranked.sort((a,b)=>b.s[role]-a.s[role]||a.c.id-b.c.id);
+  for(const row of ranked.slice(0,4))slots.add(row.c);
+ }
+ ranked.sort((a,b)=>Math.max(...b.s)-Math.max(...a.s)||a.c.id-b.c.id);
+ for(const row of ranked)if(slots.size<MAX_ITEMS)slots.add(row.c);
+ for(const c of candidates)if(slots.size<MAX_ITEMS)slots.add(c);
+ return [...slots];
+}
+function hints(raw){
+ const p=material(raw),out=[];
+ if(rigid(p)>=.28)out.push('support');
+ if(softness(p)>=.48)out.push('cushion');
+ if(layer(p)>=.3)out.push('insulate');
+ if(base(p)>=.16||grip(p)>=.38)out.push('carrier');
+ if(bond(p)>=.38)out.push('fastener');
+ return out;
+}
 // Each class is a generic functional assessment, not a named combination of item types.
 // Every successful assembly must improve on the strongest individual component.
 function score(kind,parts){
@@ -54,7 +98,7 @@ function score(kind,parts){
   }else if(kind==='fastener'){
     // Abstract in-world fixing: a cohesive or flexible connector plus a separate
     // stable component. This is a gameplay affordance, not an engineering recipe.
-    const joints=parts.map(p=>Math.max(grip(p),p.material==='смола'?clamp(p.tensile/20)*.7:0));
+    const joints=parts.map(bond);
     baseline=max(joints)*.42;
     let best=0;
     for(let a=0;a<n;a++)for(let b=0;b<n;b++)if(a!==b&&joints[a]>=.38&&r[b]>=.25)
@@ -86,7 +130,7 @@ function propose(items,history=[],curiosity=.5,wanted=null){
   if(wanted!==null&&!classes.includes(wanted))throw new TypeError('Unknown civil affordance');
   const used=new Set((Array.isArray(history)?history.slice(0,MAX_HISTORY):[]).map(e=>signature(e.kind,e.ids)));
   // Only existing observations influence estimates; never access item.physical during search.
-  const seen=new Set(),short=[];
+  const seen=new Set();let short=[];
   for(const item of items.slice(0,64)){
     if(!item||!validId(item.id)||seen.has(item.id))continue;
     seen.add(item.id);
@@ -94,6 +138,7 @@ function propose(items,history=[],curiosity=.5,wanted=null){
     short.push({id:item.id,estimate});
   }
   short.sort((a,b)=>(b.estimate!==null)-(a.estimate!==null)||compareIds(a.id,b.id));
+  if(short.length>MAX_ITEMS&&wanted&&short.some(x=>x.estimate?.join!=null))short=shortlist(short,wanted);
   short.length=Math.min(MAX_ITEMS,short.length);
   const kinds=wanted?[wanted]:classes;let best=null;
   for(const pair of combinations(short))for(const kind of kinds){
@@ -172,7 +217,7 @@ function record(history,entry){
   const e=sanitized(entry,Number.MAX_SAFE_INTEGER);if(!e)throw new TypeError('Invalid evidence');
   return restore([e,...(Array.isArray(history)?history:[])]);
 }
-const api=Object.freeze({classes,labels,material,propose,trial,use,record,restore,signature,MAX_ITEMS,MAX_HISTORY});
+const api=Object.freeze({classes,labels,material,hints,propose,trial,use,record,restore,signature,MAX_ITEMS,MAX_HISTORY});
 root.GenesisTechnology=api;
 if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis==='object'?globalThis:this);

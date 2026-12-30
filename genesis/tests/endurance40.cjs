@@ -6,7 +6,7 @@ const seed=Number(process.argv[2]||3),out=process.argv[3];
 assert(Number.isInteger(seed)&&seed>0&&seed<=4294967295);
 const fresh=(storage=new Map())=>load(storage,...Array(26).fill(true),{seed,start:'origin',isolated:true}).run;
 const run=fresh(),copy=fresh(),start=Date.now(),problems=[],checks=[];
-const revision='40.0-timeouts';
+const revision='41.0-atlas';
 const save=(suffix,raw)=>{if(out)fs.writeFileSync(path.join(out,seed+'-'+suffix+'.json'),raw)};
 run(`batching=true;const watch={alive:new Set(),born:new Set(),gone:new Set(),peak:0,issues:0,maxHunger:0};
  function verifyWorld(){

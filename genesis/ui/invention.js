@@ -1,7 +1,7 @@
 /* Genesis 12.0. Independent descendants' scientific notebooks, bounded and grounded in contact. */
 (function(root){
 'use strict';
-const dims=['mass','hardness','temperature'],MAX_RECORDS=32,MAX_ARCHIVE=64,MAX_TYPES=40,TIMEOUT=180;
+const dims=['mass','hardness','temperature'],MAX_RECORDS=32,MAX_ARCHIVE=64,MAX_TYPES=1000,TIMEOUT=180;
 const validId=id=>typeof id==='string'&&/^C[1-9][0-9]{0,5}$/.test(id);
 const validUID=x=>Number.isSafeInteger(x)&&x>0;
 const validType=x=>Number.isInteger(x)&&x>=0&&x<MAX_TYPES;
@@ -10,7 +10,7 @@ const finite=x=>Number.isFinite(x)&&Math.abs(x)<=100000;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const own=(obj,k)=>Object.prototype.hasOwnProperty.call(obj,k);
 const defaultPhysics={
-  available:w=>w.objects.filter(o=>validUID(o.uid)&&validType(o.i)&&lifeTool(o.i)),
+  available:w=>w.objects.filter(o=>validUID(o.uid)&&validType(o.i)&&(o.i<40||root.GenesisAtlas)&&lifeTool(o.i)),
   reserved:w=>lifeReserved(w),
   measure:o=>{const p=properties[o.i];return {mass:p.mass,hardness:p.hardness,temperature:p.temperature,material:p.material}},
   combine:items=>root.GenesisCraft.combine(...items.map(o=>craftMaterial(o.i)))

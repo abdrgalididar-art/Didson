@@ -6,6 +6,10 @@ window.GenesisMoments=(()=>{
   const api=window.GenesisBehavior,layer=$('gesture'),g=layer.getContext('2d');
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
   const words={
+    probe:['Подходит поближе','Осмотрел находку','Присматривается к материалу'],
+    bend:['Изучает материал','Согнул и отпустил','Проверил гибкость материала'],
+    weigh:['Изучает материал','Взвесил в руке','Оценил массу и твёрдость'],
+    vessel:['Осматривает ёмкость','Проверил вместимость','Прикинул, сколько можно унести'],
     spoon:['Тянется к ложке','Изучил ложку','Знакомится с кухонной утварью'],
     look:['Рассматривает сковороду','Осмотрел сковороду','Сначала нужно понять, как её держать'],
     clink:['Берётся за сковороду','Сковорода звякнула','В следующий раз возьмётся осторожнее'],
@@ -19,7 +23,7 @@ window.GenesisMoments=(()=>{
     eat:['Проголодался','Поел','Еда утолила голод'],
     drink:['Хочет пить','Напился','Жажда уменьшилась'],
     plant:['Выбирает место для яблони','Посадил яблоню','Для роста деревцу нужна вода'],
-    water:['Собирается полить яблоню','Полил яблоню','Теперь плодам нужно время'],
+    water:['Собирается полить дерево','Полил дерево','Теперь плодам нужно время'],
     harvest:['Идёт за урожаем','Собрал яблоко','Плод можно съесть, посадить или приготовить'],
     bake:['Собирает всё для пирога','Поставил пирог на огонь','Яблоко, вода и хлеб уже у очага'],
     simmer:['Готовится тушить яблоко','Поставил яблоко тушиться','Яблоко и вода уже у очага'],
@@ -46,11 +50,17 @@ window.GenesisMoments=(()=>{
   }
   const eaten={0:'Съел яблоко',20:'Съел грушу',21:'Съел хлеб',22:'Съел кокос',pie:'Съел яблочный пирог',stew:'Съел тушёное яблоко'};
   function title(e){
+    if(e.i>=50&&window.GenesisAtlas?.at(e.i)){
+      const label=types[e.i][0];
+      const row={plant:['Несёт на посадку','Посадил семена'],harvest:['Идёт за урожаем','Собрал урожай'],drink:['Хочет пить','Выпил сок']};
+      const verb=(row[e.kind]||words[e.kind])?.[e.aim?0:1];
+      if(verb)return verb+' · '+label;
+    }
     if(!e.aim&&e.kind==='eat')return eaten[e.recipe||e.i]||'Поел';
     if(!e.aim&&e.kind==='drink')return e.i===23?'Выпил чай':'Выпил воды';
     return words[e.kind]?.[e.aim?0:1]||'Осматривается';
   }
-  const reason=e=>e.aim?(goal[e.kind]||'Изучает предметы на поляне'):words[e.kind]?.[2]||'';
+  const reason=e=>e.kind==='harvest'&&e.i>=50?'Свежий плод можно съесть или посадить':e.aim?(goal[e.kind]||'Изучает предметы на поляне'):words[e.kind]?.[2]||'';
   function pose(w,id){
     const row=w.life?.behavior?.recent.find(e=>e.actor===id);
     return row&&w.tick-row.tick<=3?row.kind:null;
@@ -137,6 +147,10 @@ window.GenesisMoments=(()=>{
       }
       case 'toss':case 'bounce':case 'roll':
         icon(e.i,e.kind==='roll'?20*p-10:0,7-16*bounce,.7,5*p);oval(0,12,8-3*bounce,1.6,'#fff5ca77');break;
+      case 'weigh':case 'probe':case 'vessel':case 'bend':{
+          icon(e.i,3*swing,-2-6*bounce,.88,e.kind==='bend'?swing*.85:.32*swing);
+        break;
+      }
       case 'eat':case 'drink':
         icon(e.recipe||e.i,2*swing,2-5*bounce,.93-.38*p,-.55*bounce);
         for(let n=-1;n<=1;n++)oval(5+n*5,-3-5*p+n*3,1.3,1.3,cream);
@@ -144,7 +158,7 @@ window.GenesisMoments=(()=>{
       case 'plant':case 'water':case 'harvest':
         icon(e.kind==='plant'?'sprout':'tree',0,4,.6+.35*p);
         if(e.kind==='water')for(const n of [-1,1])icon(1,7*n,-12+13*p,.35);
-        if(e.kind==='harvest')icon(0,7,-6+10*p,.6);
+        if(e.kind==='harvest')icon(e.i,7,-6+10*p,.6);
         break;
       case 'pie':case 'stew':case 'bake':case 'simmer':
         icon(['pie','bake'].includes(e.kind)?'pie':'stew',0,5,1);steam(p);break;

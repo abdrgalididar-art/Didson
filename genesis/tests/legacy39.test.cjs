@@ -33,7 +33,8 @@ test('39 · a teacher leaves the active population while the apprentice retains 
  const resumed=fresh(storage).run;
  assert.deepEqual(read(resumed,snapshot),old);
  assert(resumed("GenesisLegacy.preference(s,'C6','hauling')>0"));
- resumed('batching=true;for(let n=0;n<2400&&!'+link+'.again;n++)step(true)');
+ // Material prospecting changes when the successor next hauls stock. Observe up to 40 days; only real successful hauling counts.
+ resumed('batching=true;for(let n=0;n<4800&&!'+link+'.again;n++)step(true)');
  const r=read(resumed,link);
  assert(r.again>r.left&&r.left>r.used);
  assert.equal(resumed('s.life.population.vocations.profiles.C6.skills.hauling.last'),r.again);

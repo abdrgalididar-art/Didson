@@ -192,7 +192,7 @@
     for(const tool of w.life.technology?.tools||[]){ctx.save();oval(ctx,tool.x,tool.y,11,11,'#102c30');ring(ctx,tool.x,tool.y,10,'#98d5c9',1.5);ctx.font='14px sans-serif';ctx.fillStyle='#fff';ctx.fillText(({support:'▤',cushion:'▧',insulate:'▥',carrier:'▱',fastener:'⊗'})[tool.kind],tool.x,tool.y);ctx.restore();}
     for(const tree of w.life.foodSystem?.trees||[]){
       window.glade.item(ctx,tree.mature?'tree':'sprout',tree.x,tree.y,.9);
-      if(tree.ripe)window.glade.item(ctx,0,tree.x+5,tree.y-5,.55);
+      if(tree.ripe)window.glade.item(ctx,tree.fruit??0,tree.x+5,tree.y-5,.55);
     }
     for(const pot of w.life.foodSystem?.pots||[])window.glade.item(ctx,'stew',pot.x,pot.y-5,.75);
     for(const f of w.life.chains?.fixtures||[]){ctx.save();oval(ctx,f.x,f.y,10,10,'#8b7354');ring(ctx,f.x,f.y,10,'#e9e0b6',1);ctx.font='14px sans-serif';ctx.fillStyle='#fff';ctx.fillText('▤',f.x,f.y);ctx.restore();}

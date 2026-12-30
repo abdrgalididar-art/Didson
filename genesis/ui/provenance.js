@@ -19,7 +19,7 @@ const integer=(x,min,max)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
 const time=(x,t)=>integer(x,0,t);
 const uid=x=>integer(x,1,Number.MAX_SAFE_INTEGER)?x:null;
 const foodUid=x=>uid(x)!==null?x:typeof x==='string'&&/^f[1-9][0-9]{0,14}$/.test(x)?x:null;
-const type=x=>integer(x,0,255)?x:null;
+const type=x=>integer(x,0,999)?x:null;
 const point=o=>o&&Number.isFinite(o.x)&&Number.isFinite(o.y)?{x:Math.round(o.x*10)/10,y:Math.round(o.y*10)/10}:null;
 const dist=(a,b)=>a&&b&&[a.x,a.y,b.x,b.y].every(Number.isFinite)?Math.hypot(a.x-b.x,a.y-b.y):Infinity;
 function origin(v,tick){
@@ -250,10 +250,10 @@ function produce(w,output,ingredientRefs,id,recipe){
 }
 function harvest(w,o,id,tree){
   const v=ledger(w),f=w.life?.foodSystem;
-  if(!v||!actor(id)||!tree||!f?.trees?.includes(tree)||o?.i!==0||o.foodPrepared||!w.objects.includes(o)||dist(o,tree)>1||dist(who(w,id),tree)>12||
+  if(!v||!actor(id)||!tree||!f?.trees?.includes(tree)||o?.i!==(tree.fruit??0)||(o.i!==0&&!root.GenesisAtlas?.isCrop(o.i))||o.foodPrepared||!w.objects.includes(o)||dist(o,tree)>1||dist(who(w,id),tree)>12||
     !integer(tree.id,1,1000000000)||!integer(tree.harvests,1,1000000)||!tree.mature||tree.ripe||tree.watered!==null||foodUid(tree.seed)===null||
     (v.harvested[tree.id]||0)>=tree.harvests)return false;
-  const seed=Object.values(v.items).find(r=>r.foodUid===tree.seed&&r.type===0&&r.state==='consumed'&&r.events.some(e=>e.kind==='consume'&&e.reason==='material'));
+  const seed=Object.values(v.items).find(r=>r.foodUid===tree.seed&&r.type===o.i&&r.state==='consumed'&&r.events.some(e=>e.kind==='consume'&&e.reason==='material'));
   const oOrigin={kind:'natural',tick:w.tick,source:'tree',mode:'regenerative',actor:id,before:1,after:0,treeId:tree.id,harvest:tree.harvests,seedUid:tree.seed,...(seed?{seedId:seed.id}:{})};
   if(!setOrigin(v,present(w,o),oOrigin,w.tick))return false;
   v.harvested[tree.id]=tree.harvests;

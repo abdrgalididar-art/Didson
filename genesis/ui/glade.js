@@ -118,10 +118,95 @@ window.glade=(()=>{
       line(c,'M-10 1Q-9 -2 -5 -2.7','#879eab',1.5);
     }
   };
+  // The same material swatch and silhouette appear in the atlas, drag preview,
+  // meadow, action bubbles and orchard. Palette comes from the physical type.
+  function specimen(c,r){
+    const b=r.color,shine='#fff7d9ab',shadow='#18252b64',edge='#182d32',paper='#ffe5ab';
+    const p=(d,color=b,border=edge,width=1.15)=>shape(c,d,color,border,width);
+    const mark=(d,color=shine,size=1)=>line(c,d,color,size);
+    const ellipse=(x,y,w,h,paint=b,angle=0)=>{oval(c,x,y,w,h,edge,angle);oval(c,x,y,w-.85,h-.85,paint,angle)};
+    const ring=(x,y,w,h,paint)=>{c.beginPath();c.ellipse(x,y,w,h,0,0,2*Math.PI);c.strokeStyle=paint;c.stroke()};
+    const profile=r.profile;
+    switch(profile){
+      case 'fruit':{
+        c.rotate(-.18);
+        const size=Math.max(.76,Math.min(1.08,.72+r.length*.38));c.scale(size,size);
+        mark('M0 -4Q-1 -10 2 -13','#674d31',2);
+        p('M1 -9Q5 -15 11 -11Q8 -5 1 -9','#91d266');
+        p('M-1 -6C-12 -11 -15 7 -4 11Q1 13 6 10C14 4 11 -10 -1 -6Z',tone(c,-5,-4,16,'#ffebb7',b,'#683552'));
+        mark('M-6 1Q-6 -2 -3 -3',shine,2.15);break;
+      }
+      case 'dry':
+        for(const [x,y] of [[-4,1],[3,-3],[3,5]]){ellipse(x,y,8,5,b,-.38);oval(c,x,y,5,2,shadow,-.38);mark('M'+(x-5)+' '+y+'l5 -3')}
+        break;
+      case 'juice':case 'jam':case 'jar':{
+        const narrow=profile==='juice';
+        if(narrow)c.scale(.77,1.12);
+        p(narrow?'M-4 -9H4V-6Q8 -4 8 0V8Q8 11 0 11Q-8 11 -8 8V0Q-8 -4 -4 -6Z':'M-8 -6H8L9 -2V8Q8 11 0 11Q-9 11 -9 8V-2Z','#b7dbd8');
+        p('M-7 -2Q-4 0 0 -2Q4 -3 7 -2V8Q6 10 0 10Q-7 10 -7 8Z',b,null);
+        p(narrow?'M-5 -12H5V-9H-5Z':'M-9 -9H9V-5H-9Z',paper);
+        mark('M-5 1V6',shine,1.8);if(profile!=='jar'){oval(c,1,4,4.4,3.2,'#fff1cc');oval(c,1,4,2,2,b)}break;
+      }
+      case 'twig':case 'brush':
+        for(let n=-1;n<=1;n++){c.save();c.rotate(.68+n*.24);p('M-2 -12L2 -10V10L-1 12Z');mark('M0 -8V8');c.restore()}
+        mark('M-5 -1L1 5M-3 -4L4 2','#66442c',2.7);mark('M-5 -1L1 5M-3 -4L4 2',paper,1.3);break;
+      case 'grit':case 'rock':case 'weight':
+        if(profile==='weight')ellipse(0,-6,4,6);
+        p('M-11 3L-7 -6L1 -9L8 -6L12 3L7 9L-6 10Z');
+        p('M1 -9L8 -6L12 3L7 9L-2 8L3 0Z',shadow,null);
+        p('M-7 -6L1 -9L3 0L-5 1Z',shine,null);
+        if(profile==='grit'){ellipse(-9,7,4,4);ellipse(5,9,4.5,3);ellipse(10,-3,3,3)}
+        break;
+      case 'gear':case 'ring':case 'wheel':case 'coil':case 'chain':
+        if(profile==='gear')for(let n=0;n<8;n++){c.rotate(Math.PI/4);p('M-2 -12H2V-7H-2Z')}
+        c.lineWidth=6;ring(0,0,8,8,edge);c.lineWidth=4.2;ring(0,0,8,8,b);
+        if(profile==='wheel'||profile==='gear'){mark('M-7 0H7M0 -7V7M-5 -5L5 5M5 -5L-5 5',b,1.8);ellipse(0,0,3,3,paper)}
+        if(profile==='coil'){c.lineWidth=2;ring(0,0,4,4,b);mark('M5 7Q4 13 12 9',b,2.7)}
+        if(profile==='chain'){c.lineWidth=2.4;ring(0,-6,3.5,6,paper)}
+        mark('M-7 -3Q-6 -7 1 -8',shine,1.55);break;
+      case 'basket':case 'bag':case 'sack':case 'pot':case 'bowl':case 'jug':
+        if(['basket','bag'].includes(profile)){mark('M-7 0Q-7 -17 0 -11Q7 -13 7 0',edge,3.7);mark('M-7 0Q-7 -17 0 -11Q7 -13 7 0',b,2.1)}
+        if(profile==='jug'){ellipse(6,0,6.7,6);oval(c,7,0,3,3.2,edge)}
+        if(['pot','sack','jug'].includes(profile)){
+          p('M-6 -10H6L4 -5Q14 4 6 10Q0 12 -6 10Q-14 5 -4 -5Z');mark('M-5 -6H5',paper,1.8);
+          mark('M-6 5Q-8 2 -4 -1',shine,1.5);break;
+        }
+        p('M-11 -3Q-10 11 0 11Q10 11 11 -3Z');ellipse(0,-3,11,3.3,b);oval(c,0,-3,8.8,1.65,shadow);
+        if(profile!=='bowl'){mark('M-8 2Q0 6 8 2M-6 6Q0 9 6 6M-5 0L-3 10M0 0V10M5 0L3 10',shadow);mark('M-7 1Q0 4 7 1')}
+        break;
+      case 'spring':case 'reel':case 'roll':
+        c.rotate(-.36);if(profile==='reel')p('M-5 -8H5V8H-5Z',paper);
+        for(let i=-2;i<=2;i++)ellipse(0,i*3.65,profile==='roll'?9:7,3,b);
+        oval(c,0,-7,3,1.5,shadow);mark('M-4 -4V6');break;
+      case 'hook':case 'ladle':case 'grip':case 'rod':case 'pin':
+        c.rotate(.74);p('M-2 -12H2L3 9L1 12H-2Z');mark('M0 -9V9');
+        if(profile==='hook'){mark('M0 -8Q-4 -13 -8 -6L-6 -2',edge,4);mark('M0 -8Q-4 -13 -8 -6L-6 -2',b,2.45)}
+        if(profile==='ladle'||profile==='pin')ellipse(0,-7,profile==='pin'?4:7,profile==='pin'?3:6);
+        if(profile==='grip'){p('M-4 -3Q-6 4 -3 11H3Q6 4 4 -3Z');mark('M-3 0H3M-3 4H3M-3 8H3',shadow)}
+        break;
+      case 'frame':case 'grid':{
+        const d='M-10 -7L6 -11L10 6L-6 10Z';
+        mark(d,edge,4);mark(d,b,2.5);
+        if(profile==='grid')mark('M-9 -2L7 -6M-7 4L9 0M-5 -8L-1 8M1 -9L5 7',b,1.7);break;
+      }
+      case 'tent':case 'wedge':case 'funnel':
+        if(profile==='funnel')c.rotate(Math.PI);
+        p('M-12 7L-1 -10L6 -7L12 8L1 11Z');p('M-12 7L-1 -10L1 11Z',shadow,null);mark('M0 -8L8 6');break;
+      default:{
+        const tall=['box','block'].includes(profile),h=tall?7:3;
+        p('M-12 -3L3 -10L12 -4V'+(h-4)+'L-3 '+(h+4)+'L-12 '+(h-3)+'Z');
+        p('M-12 -3L-3 4L12 -4V'+(h-4)+'L-3 '+(h+4)+'L-12 '+(h-3)+'Z',shadow,null);
+        mark('M-12 -3L-3 4L12 -4M-3 4V'+(h+4),edge,1);
+        if(profile==='tray')p('M-9 -3L3 -8L9 -4L-3 2Z',shadow,null);
+        else if(profile==='fold'||profile==='pad')mark('M-6 -5Q-2 0 3 1M-3 -7L6 -1',shine,2);
+        else mark('M-9 -3L2 -8M-6 -1L5 -6M-3 1L8 -4');
+      }
+    }
+  }
   function item(c,i,x,y,scale=1){
-    if(!glyphs[i])return false;
+    const sample=i>=50&&window.GenesisAtlas?.at(i);if(!glyphs[i]&&!sample)return false;
     c.save();c.translate(x,y);c.scale(scale,scale);
-    c.lineCap=c.lineJoin='round';glyphs[i](c);c.restore();return true;
+    c.lineCap=c.lineJoin='round';if(sample)specimen(c,sample);else glyphs[i](c);c.restore();return true;
   }
   function meadow(c,rand){
     // Painted once per WebView. Only the foreground changes with the clock.

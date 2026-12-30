@@ -1,7 +1,8 @@
 // Unedited game from the first resident through a second generation and a succession.
+// Reproduce the 40.0 event using the original sources. The test imports this save into the full current game.
 const {load,assert}=require('./harness.cjs');
 module.exports=function village39(){
- const {run}=load(new Map(),...Array(26).fill(true),{seed:3,start:'origin'});
+ const {run}=load(new Map(),...Array(26).fill(true),{seed:3,start:'origin',legacyCatalog:true,isolated:true});
  const sample=run('('+function(){
   batching=true;
   let lesson,departure;

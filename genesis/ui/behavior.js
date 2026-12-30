@@ -3,8 +3,9 @@
 (function(root){
 'use strict';
 const limit=40,fields=['leaf','copy','look','clink','stir','bounce','roll','sit','spoon','toss'];
-const actions=new Set([...fields,'eat','drink','plant','water','harvest','bake','simmer','pie','stew','stone','rope']);
+const actions=new Set([...fields,'eat','drink','plant','water','harvest','bake','simmer','pie','stew','stone','rope','probe','bend','weigh','vessel']);
 const objectTypes=new Set([0,1,3,5,7,20,21,22,23,30,47,48,49]);
+const recognized=i=>objectTypes.has(i)||i>=50&&!!root.GenesisAtlas?.at(i);
 const point=o=>o&&Number.isFinite(o.x)&&o.x>=0&&o.x<=360&&Number.isFinite(o.y)&&o.y>=0&&o.y<=280;
 const ref=id=>typeof id==='string'&&/^p[1-9][0-9]{0,11}$/.test(id);
 const valid=id=>typeof id==='string'&&/^(?:A|B|C[1-9][0-9]{0,5})$/.test(id);
@@ -21,7 +22,7 @@ function restore(old,tick){
     if(valid(id))out.practice[id]=Object.fromEntries(fields.map(k=>[k,count(row?.[k])]));
   }
   for(const e of (Array.isArray(old?.recent)?old.recent:[]).slice(0,limit)){
-    if(!valid(e?.actor)||!Number.isSafeInteger(e.tick)||e.tick<0||e.tick>tick||!point(e)||!actions.has(e.kind)||!objectTypes.has(e.i))continue;
+    if(!valid(e?.actor)||!Number.isSafeInteger(e.tick)||e.tick<0||e.tick>tick||!point(e)||!actions.has(e.kind)||!recognized(e.i))continue;
     out.recent.push({actor:e.actor,tick:e.tick,kind:e.kind,i:e.i,x:e.x,y:e.y,...meal(e.kind,e.i,e.recipe)});
   }
   for(const e of (Array.isArray(old?.offers)?old.offers:[]).slice(0,4)){
@@ -32,7 +33,7 @@ function restore(old,tick){
 }
 function offer(w,o){
   const v=w.life?.behavior;
-  if(!v||!ref(o?.provenanceId)||!objectTypes.has(o.i)||o.foodPrepared)return;
+  if(!v||!ref(o?.provenanceId)||!recognized(o.i)||o.foodPrepared)return;
   v.offers=[{ref:o.provenanceId,tick:w.tick},...v.offers.filter(q=>q.ref!==o.provenanceId&&w.tick-q.tick<=100)].slice(0,4);
 }
 function interested(w,a,id,busy){
@@ -42,7 +43,7 @@ function interested(w,a,id,busy){
   for(const q of v.offers){
     if(w.tick-q.tick>100)continue;
     const o=w.objects.find(item=>item.provenanceId===q.ref);
-    if(!o||distance(a,o)>radius||busy(o)||o.foodPrepared||![0,5,7,47,48,49].includes(o.i))continue;
+    if(!o||distance(a,o)>radius||busy(o)||o.foodPrepared||(![0,5,7,47,48,49].includes(o.i)&&!(o.i>=50&&root.GenesisAtlas?.at(o.i)?.group==='explore')))continue;
     if(o.i===47&&a.fatigue<10||o.i===0&&a.hunger>=30)continue;
     // After the second arrival, ordinary food routes decide what to do with fruit.
     if(o.i===0&&(!w.life.origin||w.life.origin.joined!==null||w.objects.filter(x=>x.i===0&&!x.foodPrepared).length>1))continue;
@@ -53,6 +54,13 @@ function interested(w,a,id,busy){
 function predict(w,a,id,o){
   const p=w.life?.behavior?.practice[id]||{};
   const seen=id==='B'?w.life?.meeting?.learned:null;
+  if(o.i>=50){
+    const r=root.GenesisAtlas?.at(o.i);
+    if(!r)return null;
+    if(r.group!=='explore')return r.group==='food'?'eat':'drink';
+    if(distance(a,o)>7)return 'probe';
+    return r.capacity>0?'vessel':r.flexibility>=1.2?'bend':'weigh';
+  }
   switch(o.i){
     case 0:return a.hunger<30&&!o.foodPrepared?'toss':'eat';
     case 1:case 23:return 'drink';
@@ -77,7 +85,7 @@ function predict(w,a,id,o){
   }
 }
 function intend(w,id,kind,o,i=o?.i){
-  if(!w.life?.behavior||!valid(id)||!point(o)||!kind||!actions.has(kind)||!objectTypes.has(i))return;
+  if(!w.life?.behavior||!valid(id)||!point(o)||!kind||!actions.has(kind)||!recognized(i))return;
   let flow=incoming.get(w);
   if(!flow||flow.tick!==w.tick){flow={tick:w.tick,byId:{}};incoming.set(w,flow)}
   flow.byId[id]={actor:id,tick:w.tick,kind,i,x:o.x,y:o.y,aim:true,...meal(kind,i,o.foodPrepared)};
@@ -88,7 +96,7 @@ function intent(w,id){
 }
 function result(w,id,kind,o,i=o?.i,recipe=o?.foodPrepared){
   const v=w.life?.behavior;
-  if(!v||!valid(id)||!point(o)||!actions.has(kind)||!objectTypes.has(i))return;
+  if(!v||!valid(id)||!point(o)||!actions.has(kind)||!recognized(i))return;
   const event={actor:id,tick:w.tick,kind,i,x:o.x,y:o.y,...meal(kind,i,recipe)};
   v.recent.unshift(event);if(v.recent.length>limit)v.recent.length=limit;
   if(fields.includes(kind)){
@@ -130,7 +138,7 @@ function foodEvent(w,id,kind,e){
   if(!a&&kind!=='cook')return;
   const recipe=e.recipe==='pie';
   const end=kind==='cook'?w.objects.find(o=>o.foodUid===e.output):a;
-  const what={eat:['eat',e.type??(recipe?21:0)],drink:['drink',e.type??1],plant:['plant',0],water:['water',1],harvest:['harvest',0],
+  const what={eat:['eat',e.type??(recipe?21:0)],drink:['drink',e.type??1],plant:['plant',e.type??0],water:['water',1],harvest:['harvest',e.type??0],
     'cook-start':[recipe?'bake':'simmer',0],cook:[recipe?'pie':'stew',recipe?21:0]}[kind];
   if(what)result(w,id,what[0],end,what[1],e.recipe);
 }
@@ -139,11 +147,11 @@ function foodRoute(w,id,j){
   const f=w.life.foodSystem,find=uid=>w.objects.find(o=>o.foodUid===uid);
   const tree=f.trees.find(t=>t.id===j.tree);
   if(j.kind==='source'&&j.cook)intend(w,id,find(j.cook.ids[1])?.i===21?'bake':'simmer',w.life.spring,1);
-  if(j.kind==='harvest')intend(w,id,'harvest',tree,0);
+  if(j.kind==='harvest')intend(w,id,'harvest',tree,tree?.fruit??0);
   if(j.kind==='water')intend(w,id,'water',j.stage==='carry'?tree:j.source==='spring'?w.life.spring:find(j.water),1);
   if(j.kind==='plant'||j.kind==='cook'){
     const item=j.stage==='fetch'&&find(j.ids[j.index]);
-    intend(w,id,j.kind==='plant'?'plant':j.recipe==='pie'?'bake':'simmer',item||j.target,item?.i??0);
+    intend(w,id,j.kind==='plant'?'plant':j.recipe==='pie'?'bake':'simmer',item||j.target,item?.i??(j.kind==='plant'?find(j.ids[0])?.i:0)??0);
   }
 }
 const api={restore,offer,interested,predict,intend,intent,result,contact,expertise,foodEvent,foodRoute};

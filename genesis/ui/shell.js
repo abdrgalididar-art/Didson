@@ -140,7 +140,7 @@
   }
   window.goBackGenesis=()=>{
     if(spanJob){spanCancel();return true}
-    if(!$('veil').hidden){closeSheet();return true}
+    if(!$('veil').hidden){if(guide.back())return true;closeSheet();return true}
     if(meadow.cancel())return true;
     if(tab!=='home'){go('home');return true}
     return false;
@@ -380,6 +380,7 @@
   }
   const meadow=window.makeMeadow({notify,text,closeSheet});
   window.placeGenesisGift=meadow.place;
+  const guide=window.GenesisGuide.attach(sheet,i=>{closeSheet();meadow.choose(i)});
   const memoryView=window.GenesisMemory.attach(sheet,d=>{
     if(!d)return;
     if(tab!=='home')go('home');else closeSheet();
@@ -390,11 +391,11 @@
     select('kind',kind);
     const box=$('controls');
     $('removal').hidden=true;box.replaceChildren();
-    text('pickerHint','Подарки и обычные предметы: '+s.objects.filter(o=>o.workshopRaw!==true&&!o.supplyReserve).length+'/40. Всего '+s.objects.length+'/52, резерв еды и зерна '+s.objects.filter(o=>o.supplyReserve).length+'/6. '+'Выберите предмет, затем точку на карте.');
+    text('pickerHint','На поляне '+ordinaryCount(s)+' из 40 обычных предметов. Выбери подарок и коснись поляны.');
     box.hidden=kind==='found';
     window.GenesisCollection.inventory(s,kind,d=>{closeSheet();meadow.choose(GenesisDiscoveries.type(d),d)});
     if(box.hidden)return;
-    types.forEach(([label,symbol,group],i)=>{
+    types.slice(0,50).forEach(([label,symbol,group],i)=>{
       if(kind==='life'&&group==='explore'||kind==='explore'&&group!=='explore')return;
       const b=el('button');b.append(el('span',symbol),label);
       b.onclick=()=>{
@@ -473,7 +474,7 @@
     const p=properties[o.i],box=$('inspectSheet');
     const facts=el('p',p.material+' · '+p.rarity+'\nТемпература '+p.temperature+' °C · масса '+p.mass+' · твёрдость '+p.hardness,'report');
     const words=el('p',founders().map(id=>display(id)+' — '+(chooseWord(agent(id),o.i)?.word||'нет названия')).join('\n'),'report');
-    const proof=s.life.workshopEvolution?.products[o.uid];box.replaceChildren(facts,words,el('p',[...GenesisProvenance.lines(s,o),...(proof?['Качество '+Math.round(proof.quality*100)+'% · мастер '+proof.actor+' · оборудование '+proof.equipmentIds.join(', ')+(proof.upstream?' · предшествующая деталь UID '+proof.upstream:'')]:[])].join('\n'),'report'));meadow.inspect(box,o);window.GenesisCollection.inspect(s,box,o);sheet('inspect',GenesisFood.label(o)||optName(o.i));
+    const proof=s.life.workshopEvolution?.products[o.uid];box.replaceChildren(facts,words,el('p',[...GenesisProvenance.lines(s,o),...(proof?['Качество '+Math.round(proof.quality*100)+'% · мастер '+proof.actor+' · оборудование '+proof.equipmentIds.join(', ')+(proof.upstream?' · предшествующая деталь UID '+proof.upstream:'')]:[])].join('\n'),'report'));meadow.inspect(box,o);window.GenesisCollection.inspect(s,box,o);window.GenesisGuide.inspect(box,o);sheet('inspect',GenesisFood.label(o)||optName(o.i));
   };
   function lessonHelp(){
     text('lessonHint',mode==='show'?'Одно слово до 16 букв. Можно использовать кириллицу или латиницу.':'Выберите знакомые слова или введите их через пробел. Порядок слов задаёт маршрут.');

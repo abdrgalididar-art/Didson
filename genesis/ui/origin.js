@@ -30,9 +30,9 @@ function restore(old,tick){
  const s=start(time(old.started,tick)?old.started:tick);
  s.joined=time(old.joined,tick)&&old.joined>=s.started?old.joined:null;
  s.solo.contacts=cnt(old.solo?.contacts);
- s.solo.distinct=[...new Set((Array.isArray(old.solo?.distinct)?old.solo.distinct:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<=255))].slice(0,64);
+ s.solo.distinct=[...new Set((Array.isArray(old.solo?.distinct)?old.solo.distinct:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<1000))].slice(0,64);
  const last=old.solo?.last;
- if(last&&time(last.tick,tick)&&Number.isInteger(last.type)&&last.type>=0&&last.type<=255&&typeof last.kind==='string'&&last.kind.length<=32)s.solo.last={tick:last.tick,type:last.type,kind:last.kind};
+ if(last&&time(last.tick,tick)&&Number.isInteger(last.type)&&last.type>=0&&last.type<1000&&typeof last.kind==='string'&&last.kind.length<=32)s.solo.last={tick:last.tick,type:last.type,kind:last.kind};
  // No restored social history may introduce a second person before real entry.
  if(s.joined===null)return s;
  s.lastTick=time(old.lastTick,tick)&&old.lastTick>=s.joined?old.lastTick:null;s.serial=cnt(old.serial);

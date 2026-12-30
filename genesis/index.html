@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 40.0</title>
+<title>EGO Genesis 41.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <script src="ui/craft.js"></script>
 <script src="ui/economy.js"></script>
@@ -32,6 +32,7 @@
 <script src="ui/regionalculture.js"></script>
 <script src="ui/healthcheck.js"></script>
 <script src="ui/evolution.js"></script>
+<script src="ui/atlas.js"></script>
 <script src="ui/origin.js"></script>
 <script src="ui/behavior.js"></script>
 <script src="ui/meeting.js"></script>
@@ -58,11 +59,12 @@
 <script defer src="ui/dialogue.js"></script>
 <script defer src="ui/mind.js"></script>
 <script defer src="ui/chronicle.js"></script>
+<script defer src="ui/fieldguide.js"></script>
 <script defer src="ui/shell.js"></script>
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">40.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">41.0</small></div>
   <button id="musicSwitch" aria-label="Музыка" aria-pressed="true">
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="mute" d="M16.5 9.5l5 5m0-5-5 5"/></svg>
   </button>
@@ -537,7 +539,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 40.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 41.0 · данные на этом устройстве</p>
 </section>
 </main>
 <nav><div>
@@ -551,9 +553,28 @@
   <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <div class="line sheetTop"><h2 id="sheetTitle"></h2><button class="iconbtn" id="close" aria-label="Закрыть"><i data-icon="close"></i></button></div>
     <div id="objectSheet" hidden>
-      <div class="choices wide categories"><button data-kind="all">Все</button><button data-kind="found" id="foundTab">Изобретения <span id="foundCount"></span></button><button data-kind="life">Запасы</button><button data-kind="explore">Опыты</button><button data-kind="remove">Убрать</button></div>
+      <div class="choices wide categories"><button data-kind="all">База</button><button data-kind="found" id="foundTab">Изобретения <span id="foundCount"></span></button><button data-kind="life">Запасы</button><button data-kind="explore">Опыты</button><button data-kind="remove">Убрать</button></div>
+      <button id="atlasOpen"><span class="atlasMark" aria-hidden="true">✧</span><span>Каталог предметов<small>Свойства и применение</small></span><strong>1 000 ›</strong></button>
       <p class="muted" id="pickerHint"></p><section id="designList" hidden></section><div id="controls"></div><div id="removal"></div>
     </div>
+    <section id="atlasSheet" hidden>
+      <div id="atlasIndex">
+        <input id="atlasSearch" type="search" placeholder="Что ищем? Например, дуб" aria-label="Поиск по названию, свойству и материалу" maxlength="60" autocomplete="off">
+        <div class="atlasFilters">
+          <select id="atlasFamily" aria-label="Категория"><option value="">Все категории</option></select>
+          <select id="atlasUse" aria-label="Применение"><option value="">Для чего</option></select>
+        </div>
+        <div class="atlasPager">
+          <small id="atlasTotal" aria-live="polite"></small>
+          <button id="atlasClear" aria-label="Сбросить фильтры" hidden>Сброс</button>
+          <button id="atlasPrev" aria-label="Предыдущая страница">‹</button>
+          <span id="atlasPage"></span>
+          <button id="atlasNext" aria-label="Следующая страница">›</button>
+        </div>
+        <div id="atlasRows"></div>
+      </div>
+      <section id="atlasDetails" hidden></section>
+    </section>
     <form id="profileSheet" hidden>
       <label>Имя<input id="actorName" maxlength="16" autocomplete="off"></label>
       <label>Предпочтение<select id="inclination"><option value="free">Самостоятельно</option><option value="science">Исследования</option><option value="social">Общение</option><option value="mastery">Практика</option></select></label>
@@ -621,7 +642,9 @@
 </div>
 <div id="snack" role="status" hidden></div>
 <script>
-const types=[['Яблоко','🍎','food'],['Вода','💧','water'],['Кровать','🛏️','rest'],['Камень','🪨','explore'],['Зеркало','🪞','explore'],['Книга','📕','explore'],['Цветок','🌷','explore'],['Мяч','⚽','explore'],['Дерево','🌳','explore'],['Кристалл','💎','explore'],['Перо','🪶','explore'],['Ракушка','🐚','explore'],['Фонарь','🏮','explore'],['Кубик','🧊','explore'],['Колокол','🔔','explore'],['Гриб','🍄','explore'],['Ключ','🔑','explore'],['Часы','⌚','explore'],['Песок','🏖️','explore'],['Магнит','🧲','explore'],['Груша','🍐','food'],['Хлеб','🍞','food'],['Кокос','🥥','food'],['Чай','🍵','water'],['Подушка','🛋️','rest'],['Деревянный куб','🟫','explore'],['Металлический шар','⚙️','explore'],['Глина','🟤','explore'],['Стекло','🔍','explore'],['Губка','🧽','explore'],['Верёвка','🪢','explore'],['Бумага','📄','explore'],['Снег','❄️','explore'],['Тёплый камень','🪨','explore'],['Барабан','🥁','explore'],['Свисток','🎵','explore'],['Лист','🍃','explore'],['Янтарь','🟠','explore'],['Серебро','⚪','explore'],['Компас','🧭','explore']];const materialRows=[['органика',20,1,2],['вода',15,1,0],['ткань',20,8,1],['камень',18,5,8],['стекло',20,2,7],['бумага',20,1,2],['органика',20,1,1],['резина',20,1,3],['дерево',20,20,5],['кристалл',18,2,9],['органика',20,.1,1],['минерал',20,.2,6],['металл',25,2,6],['лёд',-5,1,3],['металл',20,2,7],['органика',20,.2,1],['металл',20,.1,7],['металл',20,.2,6],['песок',20,2,2],['металл',20,1,7],['органика',20,.2,2],['органика',20,.3,2],['органика',20,1,6],['вода',40,.3,0],['ткань',20,1,1],['дерево',20,1,5],['металл',20,3,8],['глина',20,1,2],['стекло',20,1,7],['пена',20,.1,1],['волокно',20,.3,2],['бумага',20,.1,1],['снег',-3,.5,1],['камень',40,2,8],['дерево',20,3,5],['металл',20,.1,6],['органика',20,.1,1],['смола',20,.2,3],['металл',20,1,6],['металл',20,.3,6]];if(globalThis.GenesisMaterials)for(const t of GenesisMaterials.types){types.push([t.label,t.icon,t.group]);materialRows.push([t.material,t.temperature,t.mass,t.hardness]);}if(globalThis.GenesisWorkshopEvolution)for(const t of GenesisWorkshopEvolution.types){types.push([t.label,t.icon,t.group]);materialRows.push([t.material,t.temperature,t.mass,t.hardness]);}if(globalThis.GenesisChains)for(const t of GenesisChains.types){types.push([t.label,t.icon,t.group]);materialRows.push([t.material,t.temperature,t.mass,t.hardness]);}if(globalThis.GenesisOrigin){types.push(["Стул","🪑","rest"],["Ложка","🥄","explore"],["Сковорода","🍳","explore"]);materialRows.push(["дерево",20,4,5],["металл",20,.1,7],["металл",20,1.3,7]);}const properties=materialRows.map(([material,temperature,mass,hardness],i)=>({material,temperature,mass,hardness,rarity:[9,37,38,39].includes(i)?'редкий':'обычный'}));function objectReward(i){const p=properties[i];return p.temperature<0?-12:i===7?15:p.temperature>=35?10:5}
+const types=[['Яблоко','🍎','food'],['Вода','💧','water'],['Кровать','🛏️','rest'],['Камень','🪨','explore'],['Зеркало','🪞','explore'],['Книга','📕','explore'],['Цветок','🌷','explore'],['Мяч','⚽','explore'],['Дерево','🌳','explore'],['Кристалл','💎','explore'],['Перо','🪶','explore'],['Ракушка','🐚','explore'],['Фонарь','🏮','explore'],['Кубик','🧊','explore'],['Колокол','🔔','explore'],['Гриб','🍄','explore'],['Ключ','🔑','explore'],['Часы','⌚','explore'],['Песок','🏖️','explore'],['Магнит','🧲','explore'],['Груша','🍐','food'],['Хлеб','🍞','food'],['Кокос','🥥','food'],['Чай','🍵','water'],['Подушка','🛋️','rest'],['Деревянный куб','🟫','explore'],['Металлический шар','⚙️','explore'],['Глина','🟤','explore'],['Стекло','🔍','explore'],['Губка','🧽','explore'],['Верёвка','🪢','explore'],['Бумага','📄','explore'],['Снег','❄️','explore'],['Тёплый камень','🪨','explore'],['Барабан','🥁','explore'],['Свисток','🎵','explore'],['Лист','🍃','explore'],['Янтарь','🟠','explore'],['Серебро','⚪','explore'],['Компас','🧭','explore']];const materialRows=[['органика',20,1,2],['вода',15,1,0],['ткань',20,8,1],['камень',18,5,8],['стекло',20,2,7],['бумага',20,1,2],['органика',20,1,1],['резина',20,1,3],['дерево',20,20,5],['кристалл',18,2,9],['органика',20,.1,1],['минерал',20,.2,6],['металл',25,2,6],['лёд',-5,1,3],['металл',20,2,7],['органика',20,.2,1],['металл',20,.1,7],['металл',20,.2,6],['песок',20,2,2],['металл',20,1,7],['органика',20,.2,2],['органика',20,.3,2],['органика',20,1,6],['вода',40,.3,0],['ткань',20,1,1],['дерево',20,1,5],['металл',20,3,8],['глина',20,1,2],['стекло',20,1,7],['пена',20,.1,1],['волокно',20,.3,2],['бумага',20,.1,1],['снег',-3,.5,1],['камень',40,2,8],['дерево',20,3,5],['металл',20,.1,6],['органика',20,.1,1],['смола',20,.2,3],['металл',20,1,6],['металл',20,.3,6]];if(globalThis.GenesisMaterials)for(const t of GenesisMaterials.types){types.push([t.label,t.icon,t.group]);materialRows.push([t.material,t.temperature,t.mass,t.hardness]);}if(globalThis.GenesisWorkshopEvolution)for(const t of GenesisWorkshopEvolution.types){types.push([t.label,t.icon,t.group]);materialRows.push([t.material,t.temperature,t.mass,t.hardness]);}if(globalThis.GenesisChains)for(const t of GenesisChains.types){types.push([t.label,t.icon,t.group]);materialRows.push([t.material,t.temperature,t.mass,t.hardness]);}if(globalThis.GenesisOrigin){types.push(["Стул","🪑","rest"],["Ложка","🥄","explore"],["Сковорода","🍳","explore"]);materialRows.push(["дерево",20,4,5],["металл",20,.1,7],["металл",20,1.3,7]);}const properties=materialRows.map(([material,temperature,mass,hardness],i)=>({material,temperature,mass,hardness,rarity:[9,37,38,39].includes(i)?'редкий':'обычный'}));
+globalThis.GenesisAtlas?.install(types,properties);
+function objectReward(i){const p=properties[i];return p.temperature<0?-12:i===7?15:p.temperature>=35?10:5}
 const $=id=>document.getElementById(id), fresh=()=>({x:180,y:140,hunger:20,thirst:20,fatigue:10,curiosity:60,objects:[],experience:{},log:[],tick:0});let s;function traits(){return {curiosity:0.7+worldRandom()*.6,caution:0.7+worldRandom()*.6}}function migrate(){s.traits=s.traits||traits();s.values=s.values||{};s.discoveries=s.discoveries||{};s.cooldowns=s.cooldowns||{};s.skills=s.skills||{};s.goal=s.goal||null;s.completedGoals=s.completedGoals||0}function second(){return {x:70,y:70,hunger:25,thirst:20,fatigue:15,curiosity:55,experience:{},values:{},discoveries:{},cooldowns:{},skills:{},goal:null,completedGoals:0,traits:traits(),trust:0,socialAt:0}}const emotionKeys=['fear','pleasure','frustration','attachment','loneliness'];function clampEmotion(v){return Math.max(0,Math.min(100,v))}const temperamentKeys=['sensitivity','sociability','risk','resilience'];function initTemperament(a){const old=a.temperament||{};a.temperament=Object.fromEntries(temperamentKeys.map(k=>[k,Number.isFinite(old[k])?Math.max(.5,Math.min(1.5,old[k])):.7+worldRandom()*.6]))}function adapt(a,k,d){a.temperament[k]=Math.max(.5,Math.min(1.5,a.temperament[k]+d))}function initLearning(a){const old=a.learning||{};a.learning={};for(let i=0;i<types.length;i++){const v=old[i];if(v&&Number.isFinite(v.value)&&Number.isSafeInteger(v.count)&&v.count>0)a.learning[i]={value:Math.max(-100,Math.min(100,v.value)),count:Math.min(1000000,v.count)}}}function learn(a,i,reward){const v=a.learning[i]||{value:0,count:0};v.value+=.25*(Math.max(-100,Math.min(100,reward))-v.value);v.count=Math.min(1000000,v.count+1);a.learning[i]=v}function learnedBonus(a,i){const v=a.learning[i];return v?Math.max(-25,Math.min(25,v.value*.35)):0}function initRelationship(a){const old=a.relationship||{};a.relationship={helped:Number.isSafeInteger(old.helped)&&old.helped>=0?old.helped:0,received:Number.isSafeInteger(old.received)&&old.received>=0?old.received:0,conflicts:Number.isSafeInteger(old.conflicts)&&old.conflicts>=0?old.conflicts:0,lastHelp:Number.isSafeInteger(old.lastHelp)?old.lastHelp:-100,history:Array.isArray(old.history)?old.history.filter(e=>e&&Number.isSafeInteger(e.tick)&&['help','received','conflict','contact'].includes(e.kind)).slice(0,30).map(e=>({tick:e.tick,kind:e.kind})):[]}}function relationshipEvent(a,tick,kind){a.relationship.history.unshift({tick,kind});a.relationship.history=a.relationship.history.slice(0,30);recordPermanentEvent(a,tick,'social',socialMemoryLabel(kind));recordWorldview(a,kind,tick);if(kind==='contact'||kind==='help')recordMilestone(a,kind+':'+tick,tick)}
 // Mutual aid is resolved by a transfer of one particular object at a meeting.
 // In memory we hold the real object, not a lookup by category. A save uses its exact coordinates.
@@ -915,7 +938,7 @@ const scienceLimits={mass:[0,100000],hardness:[0,100],temperature:[-1000,1000]};
 const scienceRelations=['LT','EQ','GT'];
 const scienceMaxRecords=48,scienceMaxTested=160;
 function hypothesisDefinition(id){
-  const m=typeof id==='string'&&/^hypothesis:(\d{1,2}):(\d{1,2}):(mass|hardness|temperature)$/.exec(id);
+  const m=typeof id==='string'&&/^hypothesis:(\d{1,3}):(\d{1,3}):(mass|hardness|temperature)$/.exec(id);
   if(!m)return null;
   const a=Number(m[1]),b=Number(m[2]),metric=m[3];
   if(id!=='hypothesis:'+a+':'+b+':'+metric||a>=b||types[a]?.[2]!=='explore'||types[b]?.[2]!=='explore')return null;
@@ -980,7 +1003,7 @@ function restoreHypothesis(raw,d,tick){
 const claimLimit=72,claimLedgerLimit=192;
 function claimDefinition(key){
   if(typeof key!=='string'||key.length>25)return null;
-  const m=/^fact:(\d{1,2}):(mass|hardness|temperature)$/.exec(key);
+  const m=/^fact:(\d{1,3}):(mass|hardness|temperature)$/.exec(key);
   if(m){
     const a=Number(m[1]),metric=m[2];
     return key==='fact:'+a+':'+metric&&types[a]?.[2]==='explore'?{key,a,b:null,metric}:null;
@@ -2367,9 +2390,9 @@ function pruneSciencePlanOutcomes(a){
   for(const [id] of all.slice(160)){delete a.planning.outcomes[id];delete a.planning.neural.bias[id]}
 }
 function planDefinition(id){
-  if(typeof id!=='string'||id.length>30)return null;
+  if(typeof id!=='string'||id.length>32)return null;
   const dynamic=hypothesisDefinition(id)||verificationDefinition(id);if(dynamic)return dynamic;
-  const m=/^(research|discover|mastery|social):(\d{1,2})$/.exec(id);
+  const m=/^(research|discover|mastery|social):(\d{1,3})$/.exec(id);
   if(!m)return null;
   const kind=m[1],i=Number(m[2]);if(id!==kind+':'+i)return null;
   if(kind==='research'&&recipes[i]){const r=recipes[i];return {kind,i,label:r.name,steps:['Изучить '+types[r.a][0],'Изучить '+types[r.b][0],'Соединить наблюдения в эксперименте']}}
@@ -3274,7 +3297,7 @@ if(target){
  behavior?.intend(world,actorId,act,target);
  s.x+=dx/d*5;s.y+=dy/d*5}else{
  behavior?.contact(world,s,actorId,target,act);
- let k=types[target.i][2];const before=s.hunger+s.thirst+s.fatigue;const novelty=!s.experience[target.i];s.experience[target.i]=(s.experience[target.i]||0)+1;if(k==='food'||k==='water'){const beforeHunger=s.hunger;globalThis.GenesisProvenance?.consume(world,target,s===world?'A':'B',k==='food'?'food':'water');s[k==='food'?'hunger':'thirst']=Math.max(0,s[k==='food'?'hunger':'thirst']-65);s.objects.splice(s.objects.indexOf(target),1);if(k==='food')normFoodConsumed(world,s,target,beforeHunger,s.hunger)}else if(k==='rest')s.fatigue=Math.max(0,s.fatigue-65);else {s.curiosity=Math.max(0,s.curiosity-35);const reward=objectReward(target.i);s.values[target.i]=.7*(s.values[target.i]||0)+.3*reward;s.traits.curiosity=Math.max(.5,Math.min(1.5,s.traits.curiosity+reward*.001));s.traits.caution=Math.max(.5,Math.min(1.5,s.traits.caution-reward*.001));s.cooldowns[target.i]=s.tick+20;observeScience(s,target.i,s.tick);const discoveries={3:'Твёрдость камня',4:'Отражение',5:'Символы',7:'Качение',13:'Холод',19:'Магнетизм'};if(discoveries[target.i]&&!s.discoveries[target.i]){s.discoveries[target.i]=discoveries[target.i];note('Открытие: '+discoveries[target.i])}if(reward<0)note('Неприятный опыт: холод');}const outcome=k==='explore'?objectReward(target.i):before-s.hunger-s.thirst-s.fatigue;learn(s,target.i,outcome+(k==='explore'&&novelty?8:0));rememberObject(s,target.i,outcome,s.tick);if(k==='explore'){recordWorldview(s,outcome<0?'danger':novelty?'novelty':'repeat',s.tick,types[target.i][0]);if(novelty)recordMilestone(s,'discover:'+target.i,s.tick)}else if(outcome>0){recordWorldview(s,'relief',s.tick,types[target.i][0]);if(outcome>=25)recordMilestone(s,k,s.tick)}emotionalExperience(s,target.i,k);rememberEpisode(s,s.tick,k,types[target.i][0]+'; '+(k==='food'?'голод '+Math.round(s.hunger):k==='water'?'жажда '+Math.round(s.thirst):k==='rest'?'усталость '+Math.round(s.fatigue):'исследование'));note((k==='food'?'Съел ':k==='water'?'Выпил ':k==='rest'?'Отдохнул: ':'Исследовал: ')+types[target.i][0]);target=null;if(s.planning.active&&planDone(s,s.planning.active))finishPlan(s,'completed','Подтверждено действием')}}else{s.x=Math.max(15,Math.min(345,s.x+(worldRandom()-.5)*8));s.y=Math.max(15,Math.min(265,s.y+(worldRandom()-.5)*8))} }function communicate(w,p){if(w.tick%24!==0||Math.hypot(w.x-p.x,w.y-p.y)>65)return;const pairs=[[w,p,'A','B'],[p,w,'B','A']];for(const [a,b,from,to] of pairs){if(b.trust< -20)continue;let msg=null;const unknown=Object.keys(a.discoveries).find(k=>!b.discoveries[k]&&!b.heard['knowledge:'+k]);const food=w.objects.find(o=>types[o.i][2]==='food'&&Math.hypot(a.x-o.x,a.y-o.y)<80);if(a.values[13]<0&&!b.heard.cold){b.heard.cold=true;b.values[13]=Math.min(b.values[13]||0,-3);msg='Предупреждение: холод'}else if(unknown!==undefined){b.heard['knowledge:'+unknown]=a.discoveries[unknown];msg='Знание: '+a.discoveries[unknown]}else if(food&&b.hunger>40){b.heard.food={x:food.x,y:food.y,until:w.tick+40};msg='Еда поблизости'}else if(a.trust>=15){msg='Приглашение к контакту';b.trust=Math.min(100,b.trust+1)}if(msg){rememberEpisode(b,w.tick,'social',from+': '+msg);w.signals.unshift({from,to,text:msg,tick:w.tick});w.signals=w.signals.slice(0,30);note(from+' → '+to+': '+msg)}}}function urgentNeed(a,objects){const available=new Set(objects.map(o=>types[o.i][2]));return [['water',a.thirst],['food',a.hunger],['rest',a.fatigue]].filter(([k,v])=>v>=70&&available.has(k)).sort((a,b)=>b[1]-a[1])[0]?.[0]||null}function audit(t){s.audit.unshift('Такт '+s.tick+': '+t);s.audit=s.audit.slice(0,40)}
+ let k=types[target.i][2];const before=s.hunger+s.thirst+s.fatigue;const novelty=!s.experience[target.i];s.experience[target.i]=(s.experience[target.i]||0)+1;if(k==='food'||k==='water'){const beforeHunger=s.hunger;globalThis.GenesisProvenance?.consume(world,target,s===world?'A':'B',k==='food'?'food':'water');s[k==='food'?'hunger':'thirst']=Math.max(0,s[k==='food'?'hunger':'thirst']-(globalThis.GenesisAtlas?.relief(target.i)??65));s.objects.splice(s.objects.indexOf(target),1);if(k==='food')normFoodConsumed(world,s,target,beforeHunger,s.hunger)}else if(k==='rest')s.fatigue=Math.max(0,s.fatigue-65);else {s.curiosity=Math.max(0,s.curiosity-35);const reward=objectReward(target.i);s.values[target.i]=.7*(s.values[target.i]||0)+.3*reward;s.traits.curiosity=Math.max(.5,Math.min(1.5,s.traits.curiosity+reward*.001));s.traits.caution=Math.max(.5,Math.min(1.5,s.traits.caution-reward*.001));s.cooldowns[target.i]=s.tick+20;observeScience(s,target.i,s.tick);const discoveries={3:'Твёрдость камня',4:'Отражение',5:'Символы',7:'Качение',13:'Холод',19:'Магнетизм'};if(discoveries[target.i]&&!s.discoveries[target.i]){s.discoveries[target.i]=discoveries[target.i];note('Открытие: '+discoveries[target.i])}if(reward<0)note('Неприятный опыт: холод');}const outcome=k==='explore'?objectReward(target.i):before-s.hunger-s.thirst-s.fatigue;learn(s,target.i,outcome+(k==='explore'&&novelty?8:0));rememberObject(s,target.i,outcome,s.tick);if(k==='explore'){recordWorldview(s,outcome<0?'danger':novelty?'novelty':'repeat',s.tick,types[target.i][0]);if(novelty)recordMilestone(s,'discover:'+target.i,s.tick)}else if(outcome>0){recordWorldview(s,'relief',s.tick,types[target.i][0]);if(outcome>=25)recordMilestone(s,k,s.tick)}emotionalExperience(s,target.i,k);rememberEpisode(s,s.tick,k,types[target.i][0]+'; '+(k==='food'?'голод '+Math.round(s.hunger):k==='water'?'жажда '+Math.round(s.thirst):k==='rest'?'усталость '+Math.round(s.fatigue):'исследование'));note((k==='food'?'Съел ':k==='water'?'Выпил ':k==='rest'?'Отдохнул: ':'Исследовал: ')+types[target.i][0]);target=null;if(s.planning.active&&planDone(s,s.planning.active))finishPlan(s,'completed','Подтверждено действием')}}else{s.x=Math.max(15,Math.min(345,s.x+(worldRandom()-.5)*8));s.y=Math.max(15,Math.min(265,s.y+(worldRandom()-.5)*8))} }function communicate(w,p){if(w.tick%24!==0||Math.hypot(w.x-p.x,w.y-p.y)>65)return;const pairs=[[w,p,'A','B'],[p,w,'B','A']];for(const [a,b,from,to] of pairs){if(b.trust< -20)continue;let msg=null;const unknown=Object.keys(a.discoveries).find(k=>!b.discoveries[k]&&!b.heard['knowledge:'+k]);const food=w.objects.find(o=>types[o.i][2]==='food'&&Math.hypot(a.x-o.x,a.y-o.y)<80);if(a.values[13]<0&&!b.heard.cold){b.heard.cold=true;b.values[13]=Math.min(b.values[13]||0,-3);msg='Предупреждение: холод'}else if(unknown!==undefined){b.heard['knowledge:'+unknown]=a.discoveries[unknown];msg='Знание: '+a.discoveries[unknown]}else if(food&&b.hunger>40){b.heard.food={x:food.x,y:food.y,until:w.tick+40};msg='Еда поблизости'}else if(a.trust>=15){msg='Приглашение к контакту';b.trust=Math.min(100,b.trust+1)}if(msg){rememberEpisode(b,w.tick,'social',from+': '+msg);w.signals.unshift({from,to,text:msg,tick:w.tick});w.signals=w.signals.slice(0,30);note(from+' → '+to+': '+msg)}}}function urgentNeed(a,objects){const available=new Set(objects.map(o=>types[o.i][2]));return [['water',a.thirst],['food',a.hunger],['rest',a.fatigue]].filter(([k,v])=>v>=70&&available.has(k)).sort((a,b)=>b[1]-a[1])[0]?.[0]||null}function audit(t){s.audit.unshift('Такт '+s.tick+': '+t);s.audit=s.audit.slice(0,40)}
 function takePending(id,mode){
   if(!aiPending||aiPending.id!==id||aiPending.mode!==mode)return null;
   const pending=aiPending;aiPending=null;
@@ -4041,7 +4064,13 @@ const lifeBad={field:'Нет притяжения',press:'Следа нет',war
 const lifeLabels={food:'Еда',water:'Вода',farm:'Полив'};
 // Natural samples are uncovered by a visit. The search never manufactures tools.
 const lifeSources={spring:[3,18,27,11,33],grove:[6,36,10,37]};
-const lifeFind=(w,k)=>lifeSources[k]?.find(i=>!w.objects.some(o=>o.i===i));
+const lifeFind=(w,k)=>{
+  const base=lifeSources[k]?.find(i=>!w.objects.some(o=>o.i===i));
+  const p=w.life;
+  if(globalThis.GenesisAtlas&&p?.technology&&p?.population?.births>0&&
+    (base===undefined||p.technology.failed>0||p.technology.made>0))return GenesisAtlas.sample(w,k)??base;
+  return base;
+};
 const lifeSeeking=h=>h?.kind==='spring'||h?.kind==='grove';
 const lifeNeed={water:'thirst',food:'hunger',rest:'fatigue'};
 const lifePair=(act,i,j)=>act+'-'+i+'-'+j;
@@ -4055,7 +4084,7 @@ const lifeTestable=(act,i,j)=>lifeTool(i)&&lifeTool(j)&&i!==j&&properties[i].mas
 function lifePhysics(act,i,j){
   // Fixed properties of this simulated world, never handed to the decision maker.
   // Being metallic doesn't imply ferromagnetism (e.g. silver).
-  if(act==='field')return [14,16,26].includes(i);
+  if(act==='field')return [14,16,26].includes(i)||properties[i].magnetic===true;
   if(act==='press')return properties[i].hardness-properties[j].hardness>=3;
   const a=properties[i],b=properties[j];
   return (b.temperature-a.temperature)*b.mass/(a.mass+b.mass)>=5;
@@ -4171,6 +4200,7 @@ function supplyConstruction(w){
   if(id)source.jobs[id]={i:kind,stage:'get',uid:null,start:w.tick,construction:true};
 }
 function craftMaterial(i){
+  if(i>=50&&globalThis.GenesisAtlas){const {mass,hardness,length,flexibility,tensile}=properties[i];return {mass,hardness,length,flexibility,tensile}}
   const p=properties[i],m=p.material;
   return {mass:p.mass,hardness:p.hardness,length:m==='дерево'?4:1,
     flexibility:['ткань','волокно','резина'].includes(m)?3:0,tensile:['волокно','ткань','смола'].includes(m)?20:1};
@@ -4290,7 +4320,7 @@ function practicePlan(w,id,reserved){
 }
 // A full gift map is not a prerequisite for a pre-existing tool. Commit to a real
 // workshop delivery first; only use a small natural-material reserve for missing samples.
-const supplyLimit=6,supplyTypes=[0,1,21,40,41,46];
+const supplyLimit=6,supplyTypes=[0,1,21,40,41,46,...(globalThis.GenesisAtlas?.orchard||[])];
 function baseObjects(w){return w.objects.filter(o=>o.supplyReserve!==true)}
 function ordinaryCount(w){return baseObjects(w).filter(o=>o.workshopRaw!==true).length}
 function reserveRoom(w){return w.objects.length<52&&w.objects.filter(o=>o.supplyReserve===true).length<supplyLimit}
@@ -4607,7 +4637,7 @@ function initLife(w){
   }
   // The notebook rolls over, but an investigated pair stays familiar.
   const known=new Set();
-  if(Array.isArray(old.known))for(const key of old.known.slice(0,types.length**2)){
+  if(Array.isArray(old.known))for(const key of old.known.slice(0,Math.min(4096,types.length**2))){
     if(typeof key!=='string'||key.length>15)continue;
     const [act,i,j]=key.split('-');
     if(lifeActs.includes(act)&&lifeTestable(act,+i,+j)&&key===lifePair(act,+i,+j))known.add(key);
@@ -4623,7 +4653,7 @@ function initLife(w){
   if(globalThis.GenesisProvenance)v.provenance=GenesisProvenance.restore(old.provenance,w.tick,w.objects);
   if(globalThis.GenesisMaterials){v.materials=GenesisMaterials.restore(old.materials,w.tick,w.objects,materialActors(w));v.materialRoutes=materialRoutesRestore(w,old.materialRoutes);}
   if(globalThis.GenesisWorkshopEvolution){v.workshopEvolution=GenesisWorkshopEvolution.restore(old.workshopEvolution,w.tick,w.objects,materialActors(w));v.workshopRoutes=workshopRoutesRestore(w,old.workshopRoutes);}
-  if(globalThis.GenesisEcology){v.ecology=GenesisEcology.restore(old.ecology,w.tick);for(const t of v.foodSystem?.trees||[])if(t.watered!==null)t.ripe=GenesisEcology.growth(w,t,GenesisFood.GROWTH);}
+  if(globalThis.GenesisEcology){v.ecology=GenesisEcology.restore(old.ecology,w.tick);for(const t of v.foodSystem?.trees||[])if(t.watered!==null)t.ripe=GenesisEcology.growth(w,t,globalThis.GenesisAtlas?.grow(t)??GenesisFood.GROWTH);}
   if(globalThis.GenesisLogistics){v.logistics=GenesisLogistics.restore(old.logistics,w.tick,w.objects,materialActors(w),logisticsStations(w));v.logistics.accounts=Object.fromEntries(materialActors(w).map(id=>[id,{delivered:planNumber(old.logistics?.accounts?.[id]?.delivered)}]));}
   if(globalThis.GenesisChains){v.chains=GenesisChains.restore(old.chains,w.tick,w.objects,materialActors(w));v.chainRoutes=chainRoutesRestore(w,old.chainRoutes);}
   if(globalThis.GenesisHealthcheck)v.healthcheck=GenesisHealthcheck.restore(old.healthcheck,w.tick);
@@ -4755,7 +4785,7 @@ function lifeWork(w,a,id){
     const positive=lifePhysics(act,i,j);
     if(positive&&act==='field'){x.x+=(y.x-x.x)*.16;x.y+=(y.y-x.y)*.16}
     const r={lead,act,i,j,start,tick:w.tick,positive,guess,distance,carry,shared:null,verified:null};
-    v.known.push(lifePair(act,i,j));
+    v.known.push(lifePair(act,i,j));if(v.known.length>4096)v.known.shift();
     v.book.unshift(r);v.book.length=Math.min(lifeLimit,v.book.length);incSpeech(v,'trials');
     lifeLearn(w,a,r);
     globalThis.GenesisVocations?.record(w,v.population,id,'research');
@@ -5181,7 +5211,7 @@ function originWork(w){
  const apples=w.objects.filter(o=>o.i===0&&!o.foodPrepared);
  const orchard=f.trees.some(t=>t.watered===null||t.ripe);
  const trained=apples.length&&b.expertise(w,'A').prefer;
- if(!f.jobs.A&&!orchard&&apples.length<2&&!trained)return false;
+ if(!f.jobs.A&&!orchard&&apples.length<2&&!trained&&!w.objects.some(o=>globalThis.GenesisAtlas?.isCrop(o.i)))return false;
  return GenesisFood.action(w,w,'A',(a,p)=>moveToPlan(a,p.x,p.y,5));
 }
 function originStep(w){
@@ -5218,7 +5248,7 @@ function originStep(w){
    behavior?.contact(w,a,'A',item,act);
    a.experience[i]=(a.experience[i]||0)+1;
    o.solo.contacts=Math.min(1000000,o.solo.contacts+1);if(!o.solo.distinct.includes(i))o.solo.distinct.push(i);o.solo.last={tick:w.tick,type:i,kind};soloContacts.set(o.solo.last,item);
-   if(kind==='food'||kind==='water'){a[kind==='food'?'hunger':'thirst']=Math.max(0,a[kind==='food'?'hunger':'thirst']-65);globalThis.GenesisProvenance?.consume(w,item,'A',kind);w.objects.splice(w.objects.indexOf(item),1)}
+   if(kind==='food'||kind==='water'){a[kind==='food'?'hunger':'thirst']=Math.max(0,a[kind==='food'?'hunger':'thirst']-(globalThis.GenesisAtlas?.relief(i)??65));globalThis.GenesisProvenance?.consume(w,item,'A',kind);w.objects.splice(w.objects.indexOf(item),1)}
    else if(kind==='rest')a.fatigue=Math.max(0,a.fatigue-65);
    else{a.curiosity=Math.max(0,a.curiosity-35);a.cooldowns[i]=w.tick+45;observeScience(a,i,w.tick);recordWorldview(a,'novelty',w.tick,types[i][0]);if(a.experience[i]===1)recordMilestone(a,'discover:'+i,w.tick);}
    const outcome=kind==='explore'?objectReward(i):before-a.hunger-a.thirst-a.fatigue;learn(a,i,outcome);

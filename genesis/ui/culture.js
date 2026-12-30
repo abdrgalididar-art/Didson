@@ -7,7 +7,7 @@
 const CAP=12, LOG=72, ARCHIVE=36, COOLDOWN=24, LEARN_WINDOW=100;
 const kinds=['food','water'], sites={food:'grove',water:'spring',camp:'camp'}, syllables=['ka','ta','mi','so','lu','na','ri','fe','bo','ze','ha','vi'];
 const validId=x=>typeof x==='string'&&(/^(?:[AB]|C[1-9][0-9]{0,5})$/).test(x);
-const validKey=k=>typeof k==='string'&&(Object.hasOwn(sites,k)||/^o(?:[0-9]|[1-9][0-9])$/.test(k));
+const validKey=k=>typeof k==='string'&&(Object.hasOwn(sites,k)||/^o(?:[0-9]|[1-9][0-9]{1,2})$/.test(k));
 const validWord=x=>typeof x==='string'&&/^[a-z]{4,8}$/.test(x);
 const time=(v,t)=>Number.isSafeInteger(v)&&v>=0&&v<=t;
 const count=x=>Number.isSafeInteger(x)&&x>=0?Math.min(1000000,x):0;

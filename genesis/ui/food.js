@@ -66,12 +66,14 @@ function restore(old,tick){
   const x={kind:e.kind,actor:e.actor,tick:e.tick};
   for(const key of ['object','tree','output'])if(uid(e[key]))x[key]=e[key];
   if(recipeTypes(e.recipe))x.recipe=e.recipe;
+  if([...EDIBLES,...DRINKS].includes(e.type))x.type=e.type;
   if(Array.isArray(e.ingredients)&&e.ingredients.length<=3&&e.ingredients.every(uid))x.ingredients=e.ingredients.slice();
   f.log.push(x);
  }
  return f;
 }
 function record(w,id,kind,extra={}){
+ root.GenesisBehavior?.foodEvent(w,id,kind,extra);
  const f=w.life.foodSystem;
  f.log.unshift({kind,actor:id,tick:w.tick,...extra});f.log.length=Math.min(64,f.log.length);
  if(Object.hasOwn(blank(),kind)){const s=f.skills[id]||(f.skills[id]=blank());s[kind]++;f.stats[kind]++}
@@ -106,7 +108,9 @@ function reserved(w,o,except=null){
  if(!o||!uid(o.foodUid))return false;
  const f=w.life?.foodSystem;return !!f&&Object.entries(f.jobs).some(([id,j])=>id!==except&&(j.ids?.includes(o.foodUid)||j.water===o.foodUid));
 }
-function available(w,id,o,options){return eligible(o)&&!reserved(w,o,id)&&!options?.reserved?.(o)}
+function available(w,id,o,options){
+ return eligible(o)&&!reserved(w,o,id)&&!options?.reserved?.(o)&&(!w.aid?.active||root.aidResource?.(w)!==o);
+}
 function remove(w,o,id,reason){const i=w.objects.indexOf(o);if(i<0)return false;root.GenesisProvenance?.consume?.(w,o,id,reason);w.objects.splice(i,1);return true}
 function normalRoom(w){const base=w.objects.filter(o=>o.supplyReserve!==true);return base.length<46&&base.filter(o=>o.workshopRaw!==true).length<40}
 function reserveRoom(w){return w.objects.length<52&&w.objects.filter(o=>o.supplyReserve===true).length<6}
@@ -137,13 +141,14 @@ function clear(w,id,delay=60,lost=false){
 function goal(a,id,k){if(id.startsWith('C'))a.goal=k}
 function move(a,target,walk){walk(a,target);return at(a,target)}
 function takeNearby(w,a,id,o,walk,kind){
+ root.GenesisBehavior?.intend(w,id,kind,o);
  goal(a,id,kind==='eat'?'food':'water');
  if(!move(a,o,walk))return true;
  if(!remove(w,o,id,kind==='eat'?'food':'water'))return false;
  const key=kind==='eat'?'hunger':'thirst',relief=o.foodPrepared==='pie'?95:65;
  a[key]=Math.max(0,a[key]-relief);
  const counter=kind==='eat'?'food':'water';if(id.startsWith('C'))a[counter]=count(a[counter])+1;
- record(w,id,kind,{object:o.foodUid,...(o.foodPrepared?{recipe:o.foodPrepared}:{})});
+ record(w,id,kind,{object:o.foodUid,type:o.i,...(o.foodPrepared?{recipe:o.foodPrepared}:{})});
  return true;
 }
 function carry(a,o,target,walk){
@@ -170,6 +175,7 @@ function cookInputs(w,a,id,j,options){
  return {apple,bread:bread?.i===BREAD&&!bread.foodPrepared&&available(w,id,bread,options)?bread:null,target:j.cook.target};
 }
 function perform(w,a,id,j,walk,options){
+ if(j.kind!=='cook')root.GenesisBehavior?.foodRoute(w,id,j);
  const f=w.life.foodSystem;
  if(w.tick-j.start>TIMEOUT){clear(w,id,60,true);return false}
  if(j.kind==='source'){
@@ -193,10 +199,14 @@ function perform(w,a,id,j,walk,options){
   record(w,id,k==='fruit'?'source-fruit':'source-water',{output:o.foodUid});
   a.fatigue=Math.min(100,a.fatigue+2);
   if(inputs){f.jobs[id]=cookJob(w,inputs.apple,o,inputs.bread,inputs.target);return true}
+  if(k==='fruit'&&f.trees.length&&w.life.behavior&&root.GenesisBehavior?.expertise(w,id).prefer==='cook'&&Math.max(a.hunger,a.thirst,a.fatigue)<36){
+    const plan=planCook(w,a,id,options,o);
+    if(plan){startCook(w,id,plan);return true}
+  }
   // A gatherer may keep surplus fruit to start a small orchard. It stays on the map
   // until the ordinary planting route physically delivers it to vacant soil.
-  if(k==='fruit'&&p.supply>=1&&f.trees.length<2&&Math.max(a.hunger,a.thirst,a.fatigue)<36&&
-      (f.trees.length===0||f.trees[0].watered!==null&&f.trees[0].harvests>0)&&
+  if(k==='fruit'&&p.supply>=1&&f.trees.length<3&&Math.max(a.hunger,a.thirst,a.fatigue)<36&&
+      (f.trees.length===0||f.trees.some(t=>t.watered!==null||t.harvests>0))&&
       !Object.values(f.jobs).some(other=>other.kind==='plant')&&
       (w.life.spring?.supply>1||nearest(w,a,id,x=>x.i===WATER,options))&&
       score(w,id,'cooking')<=score(w,id,'gardening')+2){
@@ -206,10 +216,28 @@ function perform(w,a,id,j,walk,options){
   clear(w,id,24);return true;
  }
  if(j.kind==='plant'||j.kind==='cook'){
-  const isCook=j.kind==='cook',types=isCook?recipeTypes(j.recipe):[APPLE];
+  const isCook=j.kind==='cook';
+  // A missing loaf must not strand the apple and water. Never count it as
+  // delivered. It can still be replaced by an actual free loaf at the hearth.
+  if(isCook&&j.recipe==='pie'){
+   const bread=find(w,j.ids[2]);
+   if(!bread||bread.i!==BREAD||bread.foodPrepared||!available(w,id,bread,options)){
+    j.ids.length=2;j.recipe='stew';j.index=Math.min(2,j.index);
+    if(j.index===2)j.stage='finish';
+   }
+  }
+  if(isCook&&j.recipe==='stew'&&j.stage!=='finish'&&j.index<2){
+    // Include bread baked during the trip, but never send a tired cook across
+    // the whole map for it. The exact UID must still make the journey.
+    const loaf=nearest(w,a,id,x=>x.i===BREAD&&!x.foodPrepared&&dist(x,j.target)<=32,options);
+    if(loaf){j.ids.push(loaf.foodUid);j.recipe='pie'}
+  }
+  if(isCook)root.GenesisBehavior?.foodRoute(w,id,j);
+  const types=isCook?recipeTypes(j.recipe):[APPLE];
   if(isCook?!hearth(w,j.target):!groveSoil(w,j.target)||f.trees.length>=TREES){clear(w,id);return false}
   const inputs=j.ids.map(find.bind(null,w));
-  if(inputs.some((o,index)=>!o||o.i!==types[index]||o.foodPrepared||options?.reserved?.(o))){clear(w,id);return false}
+  if(new Set(j.ids).size!==types.length||inputs.length!==types.length){clear(w,id);return false}
+  if(inputs.some((o,index)=>!o||o.i!==types[index]||o.foodPrepared||!available(w,id,o,options))){clear(w,id);return false}
   goal(a,id,'gather');
   if(j.index<inputs.length){
    const o=inputs[j.index];
@@ -240,7 +268,12 @@ function perform(w,a,id,j,walk,options){
    const tree={id:++f.treeSerial,x:j.target.x,y:j.target.y,planter:id,seed:j.ids[0],planted:w.tick,watered:null,mature:false,ripe:false,harvests:0};
    f.trees.push(tree);record(w,id,'plant',{object:tree.seed,tree:tree.id});
   }
-  a.fatigue=Math.min(100,a.fatigue+3);clear(w,id,24);return true;
+  a.fatigue=Math.min(100,a.fatigue+3);clear(w,id,24);
+  if(!isCook && Math.max(a.thirst,a.hunger,a.fatigue)<36){
+   const water=nearest(w,a,id,o=>o.i===WATER,options);
+   if(water||w.life.spring?.supply>1)f.jobs[id]={kind:'water',tree:f.treeSerial,start:w.tick,source:water?'object':'spring',...(water?{water:water.foodUid}:{}),stage:'fetch'};
+  }
+  return true;
  }
  const t=f.trees.find(t=>t.id===j.tree);
  if(!t||!groveSoil(w,t)){clear(w,id,60,true);return false}
@@ -294,16 +327,22 @@ function planCook(w,a,id,options,apple=null){
  if(!rawApple(apple)||!available(w,id,apple,options))return null;
  const water=nearest(w,a,id,o=>o.i===WATER,options),bread=nearest(w,a,id,o=>o.i===BREAD&&!o.foodPrepared,options);
  const garden=score(w,id,'gardening'),cooking=score(w,id,'cooking');
+ const preference=w.life.behavior&&root.GenesisBehavior?.expertise(w,id).prefer;
  const learning=root.GenesisLifePlans?.metric(w.life.population,id)==='cook';
  const novice=!(f.skills[id]?.cook),soil=plot(w,f);
  // Establish at least one orchard unless cooking is a learned stronger preference.
  // Thereafter an untried recipe competes fairly even against a mature orchard's constant wet/ripe work.
- if(!f.trees.length&&soil&&cooking<=garden+2)return null;
+ const skilledCook=preference==='cook';
+ if(!f.trees.length&&soil&&!skilledCook&&cooking<=garden+2)return null;
+ // While the first tree is getting established, use another fruit for
+ // planting if we have a source of water. An experienced cook keeps priority.
+ if(w.life.behavior&&f.trees.length===1&&soil&&!skilledCook&&!learning&&f.stats.harvest<2&&(water||w.life.spring?.supply>1)&&!Object.values(f.jobs).some(o=>o.kind==='plant'))return null;
+ if(preference==='plant'&&!learning&&soil&&f.trees.length<2&&!Object.values(f.jobs).some(job=>job.kind==='plant'))return null;
  // After the first harvest, pass on fruit for a second planting if there is
  // no bread and the community has already learned to cook.
- if(!learning&&!bread&&f.trees.length===1&&f.trees[0].harvests&&soil&&garden>=cooking&&
+ if(!learning&&!skilledCook&&!bread&&f.trees.length===1&&f.trees[0].harvests&&soil&&garden>=cooking&&
     f.stats.cook>0&&!Object.values(f.jobs).some(job=>job.kind==='plant'))return null;
- if(!learning&&!novice&&soil&&cooking+2<garden&&f.stats.harvest<=2*f.stats.cook+2)return null;
+ if(!learning&&!skilledCook&&!novice&&soil&&cooking+2<garden&&f.stats.harvest<=2*f.stats.cook+2)return null;
  if(water)return cookJob(w,apple,water,bread,fire);
  if(canSource(w,f,'water')){
   const inputs=[apple.foodUid,...(bread?[bread.foodUid]:[])];
@@ -343,7 +382,7 @@ function action(w,a,id,walk,options={}){
  });
  const dry=f.trees.find(t=>t.watered===null&&!t.ripe&&!Object.values(f.jobs).some(j=>j.kind==='water'&&j.tree===t.id));
  const apple=nearest(w,a,id,rawApple,options),water=nearest(w,a,id,o=>o.i===WATER,options);
- const gardenScore=score(w,id,'gardening'),cookScore=score(w,id,'cooking');
+
  const task=root.GenesisLifePlans?.metric(w.life.population,id);
  const gardening=task==='water'||task==='plant'||task==='harvest';
  const wantsHarvest=task==='harvest'&&harvest&&room(w);

@@ -43,6 +43,12 @@ function verify(version){
         for(let i=0;i<40&&!state().life.origin.solo.last;i++)w.clockPulse();
         const observation=state().life.origin.solo.last;
         check(observation?.type===48&&find('#taskA').textContent==='Изучил ложку','Actual first observation');
+        check(find('#focusAction').textContent==='A · Изучил ложку'&&find('#focusMoment').dataset.phase==='result','Contact caption');
+        const observed=JSON.stringify(state().life.behavior);
+        click('#focusMoment');
+        check(!find('#observedSheet').hidden&&find('#observedSheet .momentRow b').textContent==='Изучил ложку','Completed actions sheet');
+        click('#close');
+        check(observed===JSON.stringify(state().life.behavior),'Viewing a result cannot teach it twice');
         const occupied=state().objects.find(o=>o.i===observation.type);
         tap(occupied.x-21,occupied.y-6);
         check(!find('#moveItem')&&find('#inspectSheet .busyNote')?.textContent.includes('A · изучает'),'Tap a real owner marker');

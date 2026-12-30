@@ -57,6 +57,33 @@ window.glade=(()=>{
         line(c,'M-2 -7L-2 -3',ink,.85);
       }
     },
+    21(c){
+      shape(c,'M-12 3Q-13 -6 0 -8Q11 -10 12 0Q14 7 2 9Q-10 11 -12 3Z','#ba632e');
+      oval(c,-.6,-1.7,11.2,6.6,'#f1a64a',-.18);
+      for(const x of [-7,-2,3])line(c,'M'+x+' -5l3 5','#fff1a4',2);
+    },
+    pie(c){
+      shape(c,'M-12 -2L-9 7Q0 12 9 7L12 -2Z','#a05032');
+      oval(c,0,-2,12,7,ink);oval(c,0,-2,11,6,'#ffce75');oval(c,0,-2,9,4.8,'#ad432c');
+      for(const x of [-6,-1,4]){
+        line(c,'M'+(x-2)+' -4l6 6M'+(x-1)+' 1l5 -6','#ffd779',1.6);
+      }
+    },
+    stew(c){
+      shape(c,'M-12 -2Q-11 9 0 10Q11 9 12 -2Z','#9cd1c8');
+      oval(c,0,-2,12,6,ink);oval(c,0,-2,10.8,4.8,'#ffe1a5');oval(c,0,-1,10,3.8,'#b74624');
+      for(const x of [-6,-2,2,6])oval(c,x,x%3,2.2,1.5,x<0?'#f9c869':'#fff3ab');
+      line(c,'M-7 4Q-4 7 1 7','#429785',1.8);
+    },
+    sprout(c){
+      oval(c,0,8,9,3,'#633e2a');line(c,'M0 8Q2 3 -2 -5','#203a30',3);
+      shape(c,'M0 2 Q-13 1 -10 -8 Q-1 -8 0 2Z','#9ec850');
+      shape(c,'M1 1 Q-1 -11 11 -11Q12 -1 1 1Z','#cef06e');
+    },
+    tree(c){
+      line(c,'M0 10L0 -4M0 7L7 0',ink,5);line(c,'M0 10L0 -4M0 7L7 0','#cf904d',3);
+      for(const x of [-5,5,0]){const y=x===0?-6:-2;oval(c,x,y,8,7,ink);oval(c,x,y,7,6,x===0?'#bbdf6c':'#70b469')}
+    },
     30(c){
       for(let i=0;i<4;i++){
         c.save();c.translate(0,3-i*2);

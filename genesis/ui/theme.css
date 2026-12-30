@@ -587,3 +587,26 @@ html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#canc
 @media(prefers-reduced-motion:reduce){
  #motes i,#arena.dawn:before{animation:none}
 }
+
+/* Genesis 34. The gesture overlay tracks the exact playable canvas. */
+#gesture{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
+#focusMoment{--accent:var(--mint);display:flex;align-items:center;text-align:left;margin-top:9px;padding:8px 11px;gap:10px;min-height:54px;background:linear-gradient(112deg,#173732,#14282d);border:1px solid #32534d;border-radius:16px}
+#focusMoment[data-phase=intent]{--accent:#ffdb95;background:linear-gradient(112deg,#302f26,#15292c);border-color:#544d36}
+#focusMoment[data-phase=last],#focusMoment[data-phase=idle]{--accent:#b5d1c8;background:#14262b;border-color:#2d4547}
+#focusIcon,.momentRow>span{flex:none;display:grid;place-items:center;width:29px;height:29px;border-radius:50%;border:1px solid currentColor;font-size:15px;font-weight:700;color:var(--accent)}
+#focusMoment .flex,.momentRow div{display:grid;gap:2px;min-width:0;line-height:1.25}
+#focusAction,.momentRow b{font-size:13px;font-weight:600;color:var(--txt)}
+#focusReason,.momentRow small{color:#bbd0cb;font-weight:400;font-size:12px}
+#focusMoment i{color:var(--accent)}
+#observedSheet{padding:4px 16px 16px}
+#observedSheet>p{padding-block:14px;color:var(--soft)}
+.momentRow{display:flex;gap:11px;align-items:center;padding:13px 0}
+.momentRow+.momentRow{border-top:1px solid var(--hair)}
+.momentRow>span{--accent:var(--mint);font-size:12px;min-width:33px;width:auto;height:33px;border-radius:15px;padding:0 3px}
+.momentRow time{font-size:11px;color:var(--soft);margin-left:auto;white-space:nowrap}
+@media(max-width:365px),(max-height:685px){
+ #focusMoment{margin-top:6px;min-height:48px;padding:6px 9px;gap:7px}
+ #focusReason{font-size:11px}
+ #placing{min-height:34px}
+ .toolbar{margin-top:7px}
+}

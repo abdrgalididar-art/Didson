@@ -117,6 +117,24 @@ async function main(){
   assert.equal(restored.length,added.length);
   assert.ok(restored.filter(o=>o.provenanceId===spoon.provenanceId&&near(o,244,218)).length===1,'one saved move');
   await tap(center('#musicSwitch'));await until('!'+audio+'.paused && '+audio+'.currentTime>0');
+  await evaluate('const soundEl=document.querySelector("#panClink");soundEl.preload="auto";soundEl.load()');
+  await until('document.querySelector("#panClink").readyState>=2 && document.querySelector("#panClink").duration>0');
+  // Independent fresh start in the same file:// WebView. Test intent, the
+  // subsequent completed action and its history through the public controls.
+  assert.ok(await evaluate(`(()=>{
+    if(!window.makeNewWorld('origin'))return false;
+    document.querySelector('[data-speed="1"]').click();
+    window.clockPulse();
+    const row=document.querySelector('#focusMoment');
+    if(row.dataset.phase!=='intent')return false;
+    for(let i=0;i<55&&!row.textContent.includes('Подбросил мяч');i++)window.clockPulse();
+    document.querySelector('#pause').click();
+    return row.dataset.phase==='result'&&row.textContent.includes('Подбросил мяч');
+  })()`),'intent followed by a completed bounce');
+  await sleep(130);await screenshot('ball');
+  await tap(center('#focusMoment'));
+  await until('document.querySelectorAll("#observedSheet .momentRow").length>=2&&!document.querySelector("#observedSheet").hidden');
+  await screenshot('actions');
   assert.deepEqual(errors,[]);
   console.log('GENESIS_TOUCH_OK 320 360 384 · audio, cancel, drag, tap, identity, restart');
 }

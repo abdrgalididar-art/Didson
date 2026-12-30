@@ -10,10 +10,10 @@
     try{enabled=localStorage.getItem(key)!=='off'}catch(_){}
     function reflect(){
       button.setAttribute('aria-pressed',String(enabled&&!failed));
-      const action=failed?'Повторить запуск музыки':enabled?'Выключить музыку':'Включить музыку';
+      const action=failed?'Повторить запуск музыки':enabled?'Выключить звук':'Включить звук';
       button.setAttribute('aria-label',action);button.title=action;
     }
-    function pause(){request++;track.pause()}
+    function pause(){request++;track.pause();$('panClink').pause()}
     function play(explicit=false){
       if(!activated||!enabled||document.hidden||!track.paused)return;
       const token=++request;
@@ -94,6 +94,7 @@
         lifeObjectKeys(s);GenesisFood.ensureIds(s);
         GenesisProvenance.gift(s,s.objects.at(-1));note('На поляне появился подарок · '+name);
       }
+      window.GenesisBehavior?.offer(s,pick.object||s.objects.at(-1));
       help=false;show();draw(); // draw() checkpoints the change, including while paused
       if(saveProblem)notify(saveProblem);
     }

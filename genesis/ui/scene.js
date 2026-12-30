@@ -62,7 +62,11 @@
     const a=projectAgent(w,role),x=Math.max(17,Math.min(343,a.x+dx)),y=Math.max(23,Math.min(263,a.y)),colors=faces[role];
     c.save();c.translate(x,y);
     oval(c,1,12,15,5,'#092c30af');ring(c,0,0,17.5,colors[1]+'75',1);
-    const blink=w.tick%19===(role==='A'?5:12);
+    const pose=c===ctx?window.GenesisMoments.pose(w,role):null;
+    const blink=pose==='sit'||w.tick%19===(role==='A'?5:12);
+    if(pose==='sit'){c.translate(0,3);c.scale(1.04,.86)}
+    if(pose==='clink'){c.translate(0,-3);c.rotate(-.15)}
+    if(pose==='bounce'||pose==='roll')c.rotate(.12);
     const bob=Math.sin(w.tick*.75+(role==='A'?0:2))*1.2;
     c.translate(0,bob);
     for(const sign of [-1,1]){
@@ -171,7 +175,7 @@
       if(w.life?.active?.stage==='carry'&&w.life.active.left===o.uid)continue;
       if(o===stock&&aid.phase==='carry')continue;
       oval(ctx,o.x,o.y+9,11,3.6,'#0a2a2b77');
-      if(!o.foodPrepared&&window.glade.item(ctx,o.i,o.x,o.y,w.objects.length>27?.77:1))continue;
+      if(window.glade.item(ctx,o.foodPrepared==='pie'?'pie':o.foodPrepared==='stew'?'stew':o.i,o.x,o.y,w.objects.length>27?.77:1))continue;
       ctx.fillStyle='#fff';
       ctx.fillText(o.foodPrepared==='pie'?'🥧':o.foodPrepared==='stew'?'🍲':types[o.i][1],o.x,o.y);
     }
@@ -181,8 +185,11 @@
       ctx.font='14px sans-serif';ctx.fillStyle='#fff';ctx.fillText('⚒',tool.x,tool.y);ctx.restore();
     }
     for(const tool of w.life.technology?.tools||[]){ctx.save();oval(ctx,tool.x,tool.y,11,11,'#102c30');ring(ctx,tool.x,tool.y,10,'#98d5c9',1.5);ctx.font='14px sans-serif';ctx.fillStyle='#fff';ctx.fillText(({support:'▤',cushion:'▧',insulate:'▥',carrier:'▱',fastener:'⊗'})[tool.kind],tool.x,tool.y);ctx.restore();}
-    for(const tree of w.life.foodSystem?.trees||[]){ctx.save();ctx.font='19px sans-serif';ctx.fillText(tree.ripe?'🍎':tree.mature?'🌳':'🌱',tree.x,tree.y);ctx.restore();}
-    for(const pot of w.life.foodSystem?.pots||[]){ctx.save();ctx.font='14px sans-serif';ctx.fillText('🍳',pot.x,pot.y);ctx.restore();}
+    for(const tree of w.life.foodSystem?.trees||[]){
+      window.glade.item(ctx,tree.mature?'tree':'sprout',tree.x,tree.y,.9);
+      if(tree.ripe)window.glade.item(ctx,0,tree.x+5,tree.y-5,.55);
+    }
+    for(const pot of w.life.foodSystem?.pots||[])window.glade.item(ctx,'stew',pot.x,pot.y-5,.75);
     for(const f of w.life.chains?.fixtures||[]){ctx.save();oval(ctx,f.x,f.y,10,10,'#8b7354');ring(ctx,f.x,f.y,10,'#e9e0b6',1);ctx.font='14px sans-serif';ctx.fillStyle='#fff';ctx.fillText('▤',f.x,f.y);ctx.restore();}
     for(const b of w.life.population?.territories?.outposts||[]){ctx.save();oval(ctx,b.x,b.y,10,10,'#465f5e');ring(ctx,b.x,b.y,10,'#f0d596',1.5);ctx.font='14px sans-serif';ctx.fillStyle='#fff';ctx.fillText('⌂',b.x,b.y);ctx.restore();}
     for(const b of (w.life?.population?.civic?.buildings||[])){
@@ -222,6 +229,7 @@
       oval(ctx,x,y,11,11,'#0b2226');ring(ctx,x,y,11,faces[carrier.role][1]);
       ctx.save();ctx.fillStyle='#fff';ctx.font='14px "Noto Color Emoji",sans-serif';if(!window.glade.item(ctx,stock.i,x,y,.63))ctx.fillText(types[stock.i][1],x,y);ctx.restore();
     }
+    window.GenesisMoments.paint(w,hit);
   };
   window.activateGladePoint=(x,y)=>{
     if(window.placeGenesisGift?.(x,y))return;

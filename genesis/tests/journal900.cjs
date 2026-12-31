@@ -65,6 +65,20 @@ async function main(){
   const dest=pathToFileURL(path.resolve(process.argv[2])).href;
   await send('Page.navigate',{url:dest});
   await until('document.readyState==="complete" && document.querySelector("#uDevice900") && !document.querySelector("#desk900").hidden');
+  if(process.argv.includes('--decision')){
+   await until('!!document.querySelector("#demoHint")&&paused');
+   const press=async q=>{await evaluate("document.querySelector("+JSON.stringify(q)+").scrollIntoView({block:'center'})");await sleep(200);await tap(center(q))};
+   await until('document.querySelector(".fResult b").innerText.includes("Отклонено")');
+   await screenshot('demo-rejected');
+   await press('.fResult button');
+   await until('document.querySelector(".fResult b").innerText.includes("Применено")');
+   await screenshot('demo-repaired');
+   await press('#fBack');await until('!document.querySelector("#futures1100")');
+   assert(await evaluate('s.united.tick===2400&&paused'));
+   await press('#uPause');await until('!paused&&s.united.tick>2400');
+   await screenshot('demo-play');assert.deepEqual(errors,[]);
+   console.log('GENESIS_DEMO_CHROME_OK');return
+  }
   await sleep(1000);
   for(let i=0;i<380;i++){
     if(await evaluate("Crafts900.program().length>0"))break;

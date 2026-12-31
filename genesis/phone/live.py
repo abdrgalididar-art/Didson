@@ -38,6 +38,13 @@ def find(text,swipe=False,tries=10):
    if text.lower() in t.lower() and n.get('enabled')=='true':
     a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds')))
     if d<=b or c<=a:continue
+    # WebView exposes clipped cards in the accessibility tree even when the
+    # fixed bottom tabs intercept their centre on the 1080x2160 emulator.
+    if swipe and text in ('Изобретения','Автосборка EGO','Школа мастеров','Цена решения','APK №2 готов','Сборка на телефоне') and (b+d)//2>=1880:
+     print('SCROLL_ABOVE_NAV',text,b,d,flush=True)
+     shell('input','swipe','490','1660','490','1220','560')
+     time.sleep(1)
+     break
     print('FOUND',text,t[:80],flush=True)
     return str((a+c)//2),str((b+d)//2)
   missed+=1

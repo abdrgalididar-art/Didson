@@ -11,6 +11,32 @@ permissions:
   contents: read
   actions: read
 jobs:
+  decision:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check the isolated playable decision in Chrome
+        env:
+          GENESIS_SCREEN_DIR: ${{ runner.temp }}/genesis-demo
+        run: |
+          set -euo pipefail
+          DEMO="$RUNNER_TEMP/Genesis1100-Demo.html"
+          WORLD="$RUNNER_TEMP/Genesis1100-4988.json"
+          node genesis/lab/case1100.cjs "$DEMO" "$WORLD"
+          sha256sum "$DEMO" "$WORLD"
+          node genesis/lab/checkcase1100.cjs "$DEMO" "$WORLD"
+          node genesis/lab/replaycase1100.cjs "$WORLD"
+          node genesis/tests/journal900.cjs "$DEMO" --decision
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Genesis-1100-demo-check
+          retention-days: 1
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/genesis-demo/*.png
   phone:
     runs-on: ubuntu-latest
     strategy:
@@ -19,7 +45,7 @@ jobs:
         project: [app]
     timeout-minutes: 18
     env:
-      GENESIS_SIGNED: ${{ contains(github.event.head_commit.message, '[verify 1000.0]') && '1' || '0' }}
+      GENESIS_SIGNED: ${{ contains(github.event.head_commit.message, '[verify 1100.0]') && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,19 +54,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Get the existing signed build for the 1000.0 device check
+      - name: Get the existing signed build for the 1100.0 device check
         if: env.GENESIS_SIGNED == '1'
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 53009972278
-          name: Genesis-1000.0
+          run-id: 53023374513
+          name: Genesis-1100.0
           path: ${{ runner.temp }}/release/
       - name: Verify the release checksum
         if: env.GENESIS_SIGNED == '1'
         run: |
           cd "$RUNNER_TEMP/release"
-          echo '9e82c8919c6f096f62487b241fcdae13815c23f207166adc73d81d904d6c664f  EGO-Genesis-1000.0.apk' | sha256sum -c -
+          echo '445c17e8294cd0d90c91b177adc98caf7a3fa100b25e6123220190bfe6a79812  EGO-Genesis-1100.0.apk' | sha256sum -c -
       - uses: gradle/actions/setup-gradle@v4
         if: env.GENESIS_SIGNED != '1'
         with:
@@ -61,7 +87,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Genesis-1000-device-views-${{ matrix.project }}
+          name: Genesis-1100-device-views-${{ matrix.project }}
           retention-days: 1
           if-no-files-found: warn
           path: |

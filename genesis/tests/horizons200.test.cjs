@@ -12,7 +12,7 @@ test('121–125 · 120.0 at a real return from a trail, exact backup and 24 day 
  const old=legacy.world,raw=JSON.stringify(old),m=new Map([['genesis01',raw]]);
  assert.ok(old.united.people.some(a=>a.work?.kind==='field'&&a.work.load?.length));
  const f=play(m),w=JSON.parse(f('exportWorld()')).world;
- assert.equal(w.united.v,300);assert.equal(w.united.horizon.since,old.tick);
+ assert.equal(w.united.v,400);assert.equal(w.united.horizon.since,old.tick);
  assert.deepEqual(w.united.people.map(x=>x.work),old.united.people.map(x=>x.work));
  for(const k of ['homes','trails','commons','issued','spent','totals'])assert.deepEqual(w.united[k],old.united[k]);
  assert.equal(m.get('genesis.before200'),raw);assert.equal(f('runUnitedSpan(24)'),24);

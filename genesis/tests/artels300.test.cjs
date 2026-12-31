@@ -8,13 +8,13 @@ const seek=(w,p,limit=w.tick+36000)=>{
 };
 const to=(w,tick)=>seek(w,w=>w.tick>=tick,tick);
 let sample;
-function demo(){if(!sample)sample=to(R.start(6),28989);return copy(sample)}
+function demo(){if(!sample)sample=to(R.start(6,{classic300:true}),28989);return copy(sample)}
 test('201–205 · upgrade 200.0 from its real APK. Preserve 8 homes, numbered loads and restore points',()=>{
  const source=JSON.stringify(old.world),earlier=JSON.stringify(require('./fixtures/united120.json').world);
  const files=new Map([['genesis01',source],['genesis.before200',earlier]]);
  const f=native(files),w=JSON.parse(f('exportWorld()')).world.united;
- assert.equal(w.v,300);assert.equal(w.artels.since,26057);assert.equal(w.artels.stats.assemblies,0);
- const {artels,v,...carry}=w;assert.deepEqual({...carry,v:200},old.world.united);
+ assert.equal(w.v,400);assert.equal(w.artels.since,26057);assert.equal(w.artels.stats.assemblies,0);
+ const {ego,artels,v,...carry}=w;assert.deepEqual({...carry,v:200},old.world.united);
  assert(w.people.some(a=>a.work?.load?.length));
  assert.equal(files.get('genesis.before300'),source);assert.equal(f('runUnitedSpan(24)'),24);
  assert(f('s.united.artels.stats.assemblies>0'));const now=f('exportWorld()');
@@ -26,7 +26,7 @@ test('201–205 · upgrade 200.0 from its real APK. Preserve 8 homes, numbered l
  const a=copy(w);R.upgrade(a);assert.deepEqual(a,w)
 });
 test('206–213 · the council cannot create a cistern. Two builders must reach the site',()=>{
- const w=seek(R.start(6),w=>find(w,'joinTank')),a=find(w,'joinTank'),z=w.artels.local[a.home],j=a.work;
+ const w=seek(R.start(6,{classic300:true}),w=>find(w,'joinTank')),a=find(w,'joinTank'),z=w.artels.local[a.home],j=a.work;
  const b=w.people.find(x=>x.id===j.mate),n=j.load[0].n;
  assert(z.vote.ok&&z.vote.yes>z.vote.n/2);assert.equal(z.parts.length,0);assert.equal(b.work.mate,a.id);
  assert.equal(b.work.kind,'brace');assert(!w.homes[a.home].bin[2].some(x=>x.n===n));
@@ -37,7 +37,7 @@ test('206–213 · the council cannot create a cistern. Two builders must reach 
  assert.equal(new Set(z.parts.map(x=>x.n)).size,4);assert.equal(z.stock.length,0)
 });
 test('214–218 · losing a partner cancels work and returns precisely one part',()=>{
- const w=seek(R.start(6),w=>find(w,'joinTank')),a=find(w,'joinTank'),j=a.work,b=w.people.find(x=>x.id===j.mate),n=j.load[0].n;
+ const w=seek(R.start(6,{classic300:true}),w=>find(w,'joinTank')),a=find(w,'joinTank'),j=a.work,b=w.people.find(x=>x.id===j.mate),n=j.load[0].n;
  // Artificial death on the next sunset, before either worker may complete.
  b.life=b.age+1;j.end=w.tick+125;b.work.end=j.end+1;
  to(w,j.end);assert(!w.people.some(x=>x.id===b.id));assert.equal(w.artels.stats.broken,1);
@@ -46,7 +46,7 @@ test('214–218 · losing a partner cancels work and returns precisely one part'
  assert(!w.artels.bonds.some(x=>[x.a,x.b].includes(b.id)))
 });
 test('219–224 · the same numbered water is absent from the depot during travel and enters storage once',()=>{
- const w=seek(R.start(6),w=>find(w,'storeWater')),a=find(w,'storeWater'),j=a.work;
+ const w=seek(R.start(6,{classic300:true}),w=>find(w,'storeWater')),a=find(w,'storeWater'),j=a.work;
  const z=w.artels.local[a.home],numbers=j.load.map(u=>u.n);
  assert(j.load.length<=5);assert(j.load.every(u=>u.k===1));
  assert(w.homes[a.home].bin[1].every(u=>!numbers.includes(u.n)));
@@ -60,7 +60,7 @@ test('225–231 · isolate known vulnerable worlds. Compare an unmodified contro
  for(const seed of [32,162]){
   const c=to(R.start(seed,{classic200:true,isolated:true}),6600);
   assert(c.ended);assert.equal(c.day,55);assert.equal(c.totals.hunger,7);
-  const w=to(R.start(seed,{isolated:true}),6600);assert(!w.ended);
+  const w=to(R.start(seed,{isolated:true,classic300:true}),6600);assert(!w.ended);
   assert.equal(w.totals.gifts+w.totals.rescues,0);assert.equal(w.storm,56);
   assert(w.artels.stats.used>0);assert(w.artels.local[0].history.some(e=>e.day>=45))
  }
@@ -84,7 +84,7 @@ test('240–245 · surplus has a history beyond both founders. Separate use for 
  assert.equal(s.collected,207);assert.equal(s.bonus,211)
 });
 test('246–250 · irrigation reserves physical water. More food is credited only on actual harvest',()=>{
- const w=seek(R.start(6),w=>find(w,'irrigate')),a=find(w,'irrigate'),j=a.work,z=w.artels.local[a.home],ids=j.load.map(u=>u.n);
+ const w=seek(R.start(6,{classic300:true}),w=>find(w,'irrigate')),a=find(w,'irrigate'),j=a.work,z=w.artels.local[a.home],ids=j.load.map(u=>u.n);
  assert.equal(ids.length,2);assert(z.stock.every(u=>!ids.includes(u[0])));
  const s=w.artels.stats,prior=s.collected;
  const b=copy(w);to(w,j.end);to(b,j.end);assert.deepEqual(w,b);
@@ -93,7 +93,7 @@ test('246–250 · irrigation reserves physical water. More food is credited onl
  seek(w,w=>w.artels.stats.collected>prior);assert(w.artels.stats.collected<=s.bonus)
 });
 test('251–256 · refit returns old component. Confirmation requires water above the old capacity',()=>{
- const w=seek(R.start(6),w=>find(w,'refitTank')),a=find(w,'refitTank'),j=a.work,z=w.artels.local[a.home];
+ const w=seek(R.start(6,{classic300:true}),w=>find(w,'refitTank')),a=find(w,'refitTank'),j=a.work,z=w.artels.local[a.home];
  const old=z.parts[j.i].n,replacement=j.load[0].n;
  to(w,j.end);assert.equal(z.parts[j.i].n,replacement);assert(w.homes[a.home].bin[2].some(x=>x.n===old));
  assert.equal(z.refit.ok,false);assert(z.refit.cap>z.refit.previous);

@@ -718,7 +718,7 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     const {identifier}=await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem("genesis01",'+JSON.stringify(fixture)+');window.GenesisAI={ready:()=>false,hasModel:()=>false,isModelEnabled:()=>false}'});
     await send('Page.reload',{ignoreCache:true});await sleep(500);
     await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
-    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),300);
+    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),400);
     assert.equal(await evaluate("localStorage.getItem('genesis.before100')"),fixture);
     await send('Page.removeScriptToEvaluateOnNewDocument',{identifier});
     console.log('GENESIS_80_UPGRADE_OK');
@@ -726,7 +726,7 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     const init100=await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem("genesis01",'+JSON.stringify(prior)+');'});
     await send('Page.reload',{ignoreCache:true});await sleep(500);
     await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
-    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),300);
+    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),400);
     assert.equal(await evaluate("localStorage.getItem('genesis.before120')"),prior);
     assert.equal(await evaluate("localStorage.getItem('genesis.before100')"),fixture);
     await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:init100.identifier});
@@ -737,7 +737,7 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     const init120=await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem("genesis01",'+JSON.stringify(raw120)+');'});
     await send('Page.reload',{ignoreCache:true});await sleep(550);
     await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
-    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),300);
+    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),400);
     assert.equal(await evaluate("localStorage.getItem('genesis.before200')"),raw120);
     await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:init120.identifier});
     await tap(center('#openData'));await until("!!document.querySelector('[data-cmd=restore120]')");
@@ -798,13 +798,13 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
       'localStorage.setItem("genesis01",'+JSON.stringify(old200)+');'});
     await send('Page.reload',{ignoreCache:true});await sleep(600);
     await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
-    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),300);
+    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),400);
     assert.equal(await evaluate("localStorage.getItem('genesis.before300')"),old200);
     assert.equal(await evaluate("localStorage.getItem('genesis.before200')"),raw120);
     await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:init200.identifier});
     await tap(center('#openData'));await until("!!document.querySelector('[data-cmd=restore200]')");
     console.log('GENESIS_200_UPGRADE_OK');
-    const current300=R.start(6);while(current300.tick<28989)R.step(current300);
+    const current300=R.start(6,{classic300:true});while(current300.tick<28989)R.step(current300);
     const raw300=JSON.stringify({format:'genesis-world-1',world:{tick:current300.tick,united:current300}});
     assert.ok(await evaluate("paused=true;window.importWorld("+JSON.stringify(raw300)+")"));
     await until("!document.querySelector('#uAtlas').hidden&&document.querySelector('#uCrew').innerText.includes('Артели')");
@@ -837,6 +837,46 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     await tap(pinSpot({x:65,y:68}));await until("!document.querySelector('#uInfo').hidden&&!!document.querySelector('#uInfo .arLake')");
     assert.equal(await evaluate('window.exportWorld()'),raw300);
     console.log('GENESIS_300_OK eight tanks, numbered reserves, working pairs, meal receipts, refits and side-by-side irrigation');
+    // Migrate an exact 300 schema without any 400 state. The engine tests
+    // separately verify byte-for-byte native restoration of this backup.
+    const prior300=R.start(32,{isolated:true,classic300:true});while(prior300.tick<2640)R.step(prior300);
+    delete prior300.ego;prior300.v=300;
+    const snapshot300=JSON.stringify({tick:prior300.tick,united:prior300});
+    const boot400=await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem("genesis01",'+JSON.stringify(snapshot300)+');'});
+    await send('Page.reload',{ignoreCache:true});await sleep(650);
+    await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
+    assert.equal(await evaluate("localStorage.getItem('genesis.before400')"),snapshot300);
+    await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:boot400.identifier});
+    await tap(center('#openData'));await until("!!document.querySelector('[data-cmd=restore300]')");
+    const exp=R.start(6);while(exp.tick<15630)R.step(exp);
+    const raw400=JSON.stringify({format:'genesis-world-1',world:{tick:exp.tick,united:exp}});
+    assert.ok(await evaluate("paused=true;window.importWorld("+JSON.stringify(raw400)+")"));
+    await until("!document.querySelector('#uAtlas').hidden&&document.querySelector('#uEgo')?.textContent.includes('Разум EGO')");
+    await widthFits();await screenshot('ego-map');await trTap('#uEgo');
+    await until("!!document.querySelector('.egCase .egCompare')");
+    await groupShot('ego-trials');
+    for(const [k,sel] of [['mind','.egNet'],['world','.egPlot'],['dev','.egCode']]){
+      await trTap('.egNav [data-ego='+k+']');
+      await until('!!document.querySelector('+JSON.stringify(sel)+')');
+      await groupShot('ego-'+k);
+    }
+    assert.equal(await evaluate('window.exportWorld()'),raw400);
+    await trTap('[data-brain=auto]');
+    assert.equal(await evaluate('JSON.parse(exportWorld()).world.united.ego.auto'),false);
+    await trTap('[data-brain=auto]');
+    assert.equal(await evaluate('window.exportWorld()'),raw400);
+    // Protocol-only Android stub. No model files in CI.
+    await evaluate("GenesisAI.ready=()=>true;GenesisAI.hasModel=()=>true;GenesisAI.isModelEnabled=()=>true;GenesisAI.think=(id,input)=>{window.testEgo={id,job:JSON.parse(input)};return true}");
+    await trTap('.egNav [data-ego=mind]');await trTap('[data-brain=ask]');
+    await until("window.testEgo?.job?.kind==='PLAN'");
+    assert.equal(await evaluate("window.egoResult('other','A','words')"),false);
+    assert.equal(await evaluate("window.egoResult(testEgo.id,'C','words')"),true);
+    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.ego.advice.code"),2);
+    await trTap('.egNav [data-ego=dev]');await trTap('[data-brain=code]');
+    await until("window.testEgo?.job?.kind==='CODE'");
+    assert.equal(await evaluate("window.egoResult(testEgo.id,'eval()','words')"),false);
+    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.ego.proposal"),null);
+    console.log('GENESIS_400_OK migration, EGO traces, observer, resident memory, protected grammar and controller bridge');
     console.log('GENESIS_UNITED_OK');
   }
   assert.deepEqual(errors,[]);

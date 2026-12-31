@@ -16,7 +16,7 @@ const fields=Object.keys(R.start().artels.stats);
 const labels=['gatherer','carrier','farmer','cook','inventor','builder','guide','courier','teacher'];
 console.log(['mode','seed','ticks','alive','day','gen','homes','bridge','firstGone','births','deaths','hunger','gifts','laterBirths','laterPractice','laterCargo','laterWork','miss','lives','delivered','help','promised','fulfilled','learned','legacy','size','peakBytes','roles',...labels,...fields].join(','));
 for(let seed=first;seed<first+count;seed++){
- const w=R.start(seed,{isolated,...modes[mode]});
+ const w=R.start(seed,{classic300:true,isolated,...modes[mode]});
  const sets=labels.map(()=>new Set()),t=w.totals,S=w.artels.stats,h=w.horizon.stats,c=w.commons.stats;
  let after=null,clone=null,peak=0;
  const trace=()=>[t.births,h.practice,t.delivered,S.used+S.collected+S.eaten];

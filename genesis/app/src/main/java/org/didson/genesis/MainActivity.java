@@ -24,6 +24,8 @@ public class MainActivity extends Activity {
     private native byte[] nativeGenerate(String path, byte[] prompt, int threads, byte[] instruction);
     private native String nativeInspect(String path);
     private native void nativeStop();
+    private native float[] nativeEmbed(String path, byte[] input, int threads);
+    private final EgoRecall recall = new EgoRecall();
     public void onNativeProgress(byte[] ignored) {}
 
     private static final int MODEL = 41, EXPORT = 42, IMPORT = 43;
@@ -139,6 +141,7 @@ public class MainActivity extends Activity {
     }
 
     private void importModel(Uri uri) {
+        recall.reset();
         File tmp = new File(getFilesDir(), "model.tmp");
         String message = "Не удалось загрузить GGUF. Проверьте формат и свободное место.";
         try {
@@ -188,6 +191,49 @@ public class MainActivity extends Activity {
             if (!value) nativeStop();
         }
         @JavascriptInterface public boolean ready() { return enabled && !closed && !importing && hasModel(); }
+        // Main world requests are independent of classical actions and user chat.
+        // Only a recognized A-F decision or a small expression can cross back.
+        @JavascriptInterface public boolean think(String id, String raw) {
+            if (!ready() || id == null || !id.matches("ego-[0-9]{1,12}") || raw == null ||
+                raw.length()>2300 || chatId.get()!=null || !busy.compareAndSet(false,true)) return false;
+            try {
+                worker.execute(() -> {
+                    String response="", mode="empty";
+                    try {
+                        if (!ready()) return;
+                        JSONObject job = new JSONObject(raw);
+                        String kind = job.getString("kind");
+                        boolean code = "CODE".equals(kind);
+                        if (!code && !"PLAN".equals(kind)) return;
+                        String who = code ? "developer" : job.getString("id");
+                        if (!code && !who.matches("A|B|[UCI][0-9]{1,7}|P[012]")) return;
+                        String context = job.getString("context");
+                        if (context.length()>440) return;
+                        org.json.JSONArray lines = job.getJSONArray("records");
+                        java.util.List<String> facts = new java.util.ArrayList<>();
+                        for (int i=0;i<Math.min(lines.length(),6);i++) {
+                            String fact=lines.getString(i);
+                            if (fact.length()<=150) facts.add(fact.replace('<',' ').replace('>',' '));
+                        }
+                        String path = model().getAbsolutePath();
+                        EgoRecall.Result recalled = recall.retrieve(who, context, facts, value ->
+                            ready() ? nativeEmbed(path,value.getBytes(StandardCharsets.UTF_8),3) : null);
+                        if (!ready()) return;
+                        mode=recalled.mode;
+                        String prompt = context + "\n" + recalled.text;
+                        byte[] rawAnswer=nativeGenerate(path,prompt.getBytes(StandardCharsets.UTF_8),4,
+                            EgoRecall.instruction(code).getBytes(StandardCharsets.UTF_8));
+                        if (rawAnswer != null && ready()) response=EgoRecall.reply(new String(rawAnswer,StandardCharsets.UTF_8),code);
+                    } catch (Exception unavailable) { response=""; }
+                    finally {
+                        busy.set(false);
+                        evaluate("window.egoResult && window.egoResult("+JSONObject.quote(id)+","+
+                            JSONObject.quote(response)+","+JSONObject.quote(mode)+")");
+                    }
+                });
+                return true;
+            } catch (RuntimeException stopped) { busy.set(false);return false; }
+        }
         @JavascriptInterface public boolean decide(String id, String snapshot) {
             return submit(DecisionProtocol.Mode.ACTION, id, snapshot);
         }

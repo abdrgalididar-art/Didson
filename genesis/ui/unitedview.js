@@ -23,7 +23,7 @@ root.innerHTML='<div class="uTop"><h1 id="uTitle"></h1><span id="uSeason"></span
  '<div id="uAtlas"><div class="cxModes"><button data-scope="map">Карта</button><button data-scope="food">Запасы</button><button data-scope="trails">Тропы</button><button data-scope="lab">Что, если?</button></div><div id="uBanks" class="hzBanks"></div><canvas id="uMap" width="1080" height="840" aria-label="Поселения и жители. Коснитесь жителя, чтобы узнать его цель"></canvas>'+
  '<div class="uStrip" id="uStats"></div><div class="uBar"><button id="uPause" aria-label="Пауза">Ⅱ</button>'+buttons('rate',[1,8,30,60].map(i=>[i,i+'×']))+'<button id="uGift">Дать</button></div>'+
  '<div id="uNotice"></div><div id="uGiftList" hidden>'+buttons('item',['Яблоко','Вода',...R.names,'Семена','Сковорода','Кувшин','Мотыга',...R.horizon.giftNames,'Отмена'].map((v,i)=>[i,v]))+'</div>'+
- '<div id="uPaths" hidden></div><button id="uCrew" data-board="water"></button><button class="uPanel" id="uFocus"></button><div class="hzLinks"><button data-era="jobs">Профессии</button><button data-era="shop">Мастерские</button><button data-era="ally">Договоры</button></div><button id="uEstate"></button><div id="uRecent"></div></div>'+
+ '<div id="uPaths" hidden></div><button id="uEgo" data-ego="trials"></button><button id="uCrew" data-board="water"></button><button class="uPanel" id="uFocus"></button><div class="hzLinks"><button data-era="jobs">Профессии</button><button data-era="shop">Мастерские</button><button data-era="ally">Договоры</button></div><button id="uEstate"></button><div id="uRecent"></div></div>'+
  '<div id="uList" hidden><div id="uPeople" class="uRow"></div><div id="uProfile"></div><form id="uQuestion"><input maxlength="165" autocomplete="off" id="uAsk" placeholder="Что ты делаешь?" aria-label="Вопрос жителю"><button>Спросить</button></form><div id="uAnswer"></div><div id="uStory"></div></div>'+
  '<div id="uInfo" hidden></div><div class="uTabs">'+tabs.map(([id,name,d])=>'<button data-pane="'+id+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/></svg>'+name+'</button>').join('')+'</div>';
 const canvas=$('uMap'),ctx=canvas.getContext('2d'),paper=document.createElement('canvas');
@@ -766,12 +766,13 @@ function history(w){
  sub('Вехи мира',lines(w.landmarks))+sub('Память об ушедших',lines(w.graves.map(a=>({day:a.day,text:a.id+' · '+a.cause+' · поколение '+a.gen+(a.parent?' · родитель '+a.parent:'')}))))
 }
 function save(w){
+ let prev300=false;try{prev300=!!localStorage.getItem('genesis.before400')}catch(_){}
  let prev200=false;try{prev200=!!localStorage.getItem('genesis.before300')}catch(_){}
  let prev120=false;try{prev120=!!localStorage.getItem('genesis.before200')}catch(_){}
  let prior=false;try{prior=!!localStorage.getItem('genesis.before120')}catch(_){}
  let original=false;
  try{original=!!localStorage.getItem('genesis.before100')}catch(_){}
- return box('Единый мир · 300.0','День '+(w.day+1)+' · такт '+w.tick+' · '+(paused?'на паузе':'идёт расчёт'),'Решения и ответы жителей рассчитываются на устройстве. GGUF доступна на классической поляне.')+
+ return box('Единый мир · 400.0','День '+(w.day+1)+' · такт '+w.tick+' · '+(paused?'на паузе':'идёт расчёт'),'Малая сеть учится на походах. Модель GGUF для советов можно подключить в разделе «Разум EGO» → «Память».')+
  sub('Пока меня нет','<p>При возвращении считаем один день за 10 минут отсутствия, до '+spanMax+' дней. Пауза останавливает расчёт.</p>'+
  control('away',spanEnabled?'Отключить расчёт в отсутствие':'Включить расчёт в отсутствие')+
  control('advance','Прожить 10 дней без вмешательства')+
@@ -782,19 +783,164 @@ function save(w){
  (w.away?.hubs!=null?box('Поселений · '+w.away.hubs,'Профессий получено '+w.away.awards+' · собрано устройств '+w.away.built+' · доставлено по договорам '+w.away.grants+' ед.'): '')+
  (w.away?.newTanks!=null?box('Артели · новых цистерн '+w.away.newTanks,'Рабочих пар '+w.away.friendships+' · на раздаче из цистерн '+w.away.waterSaved+' ед. воды · из помощи '+w.away.consumedAid+' ед.'): '')+
  sub('Сохранения',control('export','Экспортировать мир в JSON')+control('import','Открыть мир из файла')+
- (hasPrevious?control('restore','Вернуть предыдущий мир · такт '+previousTick):'')+control('copy','Обновить резервную копию')+ (prev200?control('restore200','Восстановить мир при обновлении с 200.0'):'')+(prev120?control('restore120','Восстановить мир при обновлении со 120.0'):'')+(prior?control('restore100','Восстановить мир при обновлении со 100.0'):'')+(original?control('restore80','Восстановить мир при обновлении с 80.0'):''))+
+ (hasPrevious?control('restore','Вернуть предыдущий мир · такт '+previousTick):'')+control('copy','Обновить резервную копию')+ (prev300?control('restore300','Восстановить мир при обновлении с 300.0'):'')+(prev200?control('restore200','Восстановить мир при обновлении с 200.0'):'')+(prev120?control('restore120','Восстановить мир при обновлении со 120.0'):'')+(prior?control('restore100','Восстановить мир при обновлении со 100.0'):'')+(original?control('restore80','Восстановить мир при обновлении с 80.0'):''))+
  sub('Начать сначала',control('fresh','Новый единый мир')+control('origin','Классическая поляна')+control('map','Вернуться на карту'))
 }
+// EGO lives in the same view. External inference never runs during a replay.
+const E=R.ego;
+let egoPage='trials',selectedMind='',ticket=null,seq=0,after=0,nextStatus=0,modelReady=false,lastReply='',wantCode=false;
+const egoTabs=[['trials','Опыты'],['mind','Память'],['world','Мир'],['dev','Код']];
+const modeTitle={vector:'векторный поиск',words:'поиск по словам',empty:'без воспоминаний'};
+function canThink(){try{return !!window.GenesisAI?.ready?.()&&typeof window.GenesisAI.think==='function'}catch{return false}}
+function askEgo(mode,manual=false){
+ const w=s.united;
+ if(ticket||!w?.ego?.on||w.ended||!canThink())return false;
+ const req=E.request(w,mode,manual?selectedMind:'');if(!req)return false;
+ const id='ego-'+(++seq);
+ ticket={id,req,w,time:Date.now()};
+ try{
+  if(window.GenesisAI.think(id,JSON.stringify(req))){lastReply='';after=Date.now()+30000;return true}
+ }catch{}
+ ticket=null;return false
+}
+window.egoResult=(id,text,mode)=>{
+ if(!ticket||ticket.id!==id)return false;
+ const t=ticket;ticket=null;
+ if(!s.united||t.w!==s.united||!canThink()||Date.now()-t.time>120000)return false;
+ const ok=E.accept(t.w,t.req,text,mode);
+ lastReply=ok?'Ответ принят · '+modeTitle[mode]:'Совет устарел или не прошёл проверку';
+ if(ok){wantCode=t.req.kind==='PLAN';persistWorld()}
+ frame();return ok
+};
+function egoTick(){
+ const now=Date.now();if(now<nextStatus)return;
+ nextStatus=now+1800;
+ if(ticket&&now-ticket.time>120000){ticket=null;lastReply='Время ожидания истекло'}
+ modelReady=canThink();
+ const e=s.united?.ego;
+ if(!paused&&!document.hidden&&modelReady&&e?.on&&!ticket&&after<=now){
+  after=now+15000;
+  askEgo(wantCode&&e.auto&&!e.proposal&&e.archive.length>=4?'CODE':'PLAN')
+ }
+ if(tab==='ego'&&egoPage==='mind')frame()
+}
+const egoButton=(k,v)=>'<button class="egAction" data-brain="'+k+'">'+esc(v)+'</button>';
+const egoBadge=(k,v)=>'<span class="egLabel">'+esc(k)+'　/　'+esc(v)+'</span>';
+function neuralChart(e){
+ let svg='<svg class="egNet" viewBox="0 0 132 130" aria-label="Веса сети. Семь входов, пять скрытых узлов, один выход">';
+ const line=(x,y,u,v,f)=>'<path d="M'+x+' '+y+'L'+u+' '+v+'" stroke="'+(f>0?'#a1efcf':'#ffaf80')+'" stroke-opacity="'+Math.min(.92,.17+Math.abs(f)*1.1)+'" fill="none" stroke-width="1.2"/>';
+ const dot=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" stroke="#23363e" stroke-width="1.5"/>';
+ let nodes='';
+ for(let r=0;r<5;r++){
+  for(let k=0;k<7;k++)svg+=line(14,11+k*18,65,19+r*23,e.weights[r*8+k]);
+  svg+=line(65,19+r*23,115,65,e.weights[40+r]);nodes+=dot(65,19+r*23,5.5,'#b2bfef')
+ }
+ for(let k=0;k<7;k++)nodes+=dot(14,11+k*18,4.6,'#8adfbd');
+ return svg+nodes+dot(115,65,8,'#ffcf99')+'</svg>'
+}
+function egoStrip(w){
+ const S=w.ego.stats;
+ return '<span class="egOrb"><svg viewBox="0 0 32 32"><path d="M5 16 14 5 26 11 24 24 9 25 5 16 26 11 9 25 14 5 24 24" fill="none" stroke="currentColor" stroke-width="1.5"/>'+
+ [[5,16],[14,5],[26,11],[24,24],[9,25]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="3" fill="currentColor"/>').join('')+
+ '</svg></span><b>Разум EGO</b><small>'+(!w.ego.on?'Воспроизведение 300.0':S.tried?'Опыты '+S.tried+'　·　Код +'+S.adopted:'Наблюдает за миром')+'</small><strong>›</strong>'
+}
+function testRecord(w,r){
+ const first=r.source==='GGUF'?'GGUF':r.source==='lesson'?'По примеру '+r.teacher:r.source==='network'?'Малая сеть':'Правила';
+ const whoDid=r.repeat?'Повторил опыт':first;
+ return '<article class="egCase '+(r.ok?'':'egNo')+'">'+egoBadge(w.homes[r.at].name+' · день '+r.when,'№'+r.i)+
+  '<div class="egLead">'+esc(E.describe(r))+'</div><p>'+who(w,r.by)+'　'+esc(whoDid)+' · '+R.goods[r.k]+'</p>'+
+  '<div class="egCompare"><div>Без предмета<b>'+r.plain+' ед.</b></div><span>→</span><div>Принесено<b>'+r.got+' ед.</b></div></div>'+
+  '<p class="egVerdict">'+(r.ok?'Выгодно даже с учётом времени':'Без выигрыша по времени')+'</p>'+
+  '<small>Прогноз до похода · '+(r.forecast?'выгода':'риск')+' · '+(r.forecast===r.ok?'совпал':'не совпал')+'</small>'+
+  '<small>Детали №'+r.ids.join(' и №')+'　·　'+r.time+' такт.</small>'+
+  (r.avoided?'<small>После неудачи изменил сочетание.</small>':'')+
+  (r.before!=null?'<small>Оценка сети после похода　'+r.before.toFixed(2)+' → '+r.after.toFixed(2)+'</small>':'')+'</article>'
+}
+function testsPane(w){
+ const e=w.ego,S=e.stats,active=w.people.filter(a=>a.work?.kind==='egoTest');
+ let out=arStats([S.ideas,'гипотез'],[S.tried,'походов'],[S.won,'с выгодой']);
+ if(active.length){
+  out+=sub('В работе',active.slice(0,3).map(a=>'<div class="uLine">'+who(w,a.id)+'　'+esc(a.job)+'<small>Прогноз · '+(a.work.design.forecast?'выгода':'риск')+' · '+esc(a.why)+'</small></div>').join(''))
+ }
+ const recent=e.diary;
+ out+=recent.length?sub('Проверка на деле',recent.slice(0,7).map(r=>testRecord(w,r)).join('')):
+  box('Первые гипотезы','Жители начнут сравнивать материалы, когда у них будет достаточно сырья, еды и воды.','Наблюдай за картой или ускорь время. Участие игрока необязательно.');
+ return out+'<p>Сравниваем с расчётом обычного похода к тому же источнику. Повторные походы с одним изобретением считаются отдельно.</p>'
+}
+function mindPane(w){
+ const e=w.ego,S=e.stats,has=!!window.GenesisAI?.hasModel?.(),ready=canThink();
+ const people=w.people.slice().sort((a,b)=>E.memory(w,b.id).length-E.memory(w,a.id).length);
+ const a=people.find(x=>x.id===selectedMind)||people[0];
+ let out='<div class="egHero"><div>'+egoBadge('EGO',e.learn?'обучение':'пауза')+'<b>'+S.updates+'</b><span>обновлений весов</span><small>7 входов · 5 узлов · 1 оценка</small></div>'+neuralChart(e)+'</div>';
+ if(a){
+  const m=e.minds[a.id],rows=E.memory(w,a.id);
+  out+='<div class="egTitle"><h2>Личная память</h2>'+who(w,a.id)+'</div>'+
+   '<div class="egScroll">'+people.map(p=>'<button aria-pressed="'+(p===a)+'" data-mind="'+p.id+'">'+esc(p.id)+'</button>').join('')+'</div>'+
+   '<p>'+esc(w.homes[a.home].name)+' · '+(m?.won||0)+' удачных походов из '+(m?.tried||0)+'</p>';
+  out+=rows.slice(0,4).map(t=>{
+   const [x,y]=t.key.split('.');
+   return '<div class="uLine"><em>'+t.day+' д.</em> '+esc(E.describe({a:x,b:y,op:t.op}))+'<small>'+R.goods[t.k]+' · '+t.got+' вместо '+t.plain+' · '+(t.ok?'полезно':'невыгодно')+'</small></div>'
+  }).join('')||'<p>Ещё не проверял собственные гипотезы.</p>'
+ }
+ out+=sub('Локальная модель GGUF',box(ready?'Подключена на устройстве':has?'Модель выключена или занята':'Модель не подключена',
+   'Житель получает совет о цели опыта. Для выбора используются только его игровые воспоминания. Малая сеть работает независимо.',
+   ticket?'Идёт расчёт…':lastReply||'Личные сообщения из EGO в игру не переносятся.'));
+ out+=arStats([S.accepts,'ответов'],[S.usedAdvice,'в деле'],[S.proposals,'формул']);
+ if(window.GenesisAI?.pickModel)out+=egoButton('pick',has?'Сменить GGUF':'Выбрать GGUF на телефоне');
+ if(has)out+=egoButton('toggle',window.GenesisAI.isModelEnabled()?'Отключить GGUF':'Включить GGUF');
+ if(ready&&!ticket)out+=egoButton('ask','Обдумать следующий опыт');
+ out+=e.receipts.slice(0,3).map(t=>box((t.kind==='CODE'?'Формула':t.id+' · '+R.goods[Math.floor((t.text.charCodeAt(0)-65)/3)])+' · день '+t.day,
+  t.kind==='CODE'?E.kernel.explain(t.text):E.joins[(t.text.charCodeAt(0)-65)%3],modeTitle[t.mode])).join('');
+ return out
+}
+function worldPane(w){
+ const e=w.ego,S=e.stats;
+ const data=e.forecasts.slice().reverse();
+ let out=arStats([S.retried,'смен замысла'],[S.borrowed,'чужих опытов'],[S.legacy,'после автора']);
+ if(!data.length)return out+box('Собираем наблюдения','Первая сводка появится на '+e.next+'-й день.');
+ out+='<div class="egPlot">'+egoBadge('Наблюдатель','успехи и отказы')+'<svg viewBox="0 0 316 144" role="img" aria-label="Доли удачных и неудачных походов по периодам">'+data.map((r,i)=>{
+  const w=306/data.length,x=i*w+6,h=r.view[0]?Math.round(96*r.view[1]/r.view[0]):0;
+  return '<rect x="'+x+'" y="17" width="'+(w-6)+'" height="96" rx="4" fill="'+(r.view[0]?'#e4a375':'#35505c')+'"/><rect x="'+x+'" y="'+(113-h)+'" width="'+(w-6)+'" height="'+h+'" rx="4" fill="#85dcba"/><text x="'+(x+(w-6)/2)+'" y="131" text-anchor="middle" font-size="11" fill="#dfeded">'+r.day+'</text>'
+ }).join('')+'</svg><p>Зелёный · с выгодой　 Рыжий · без неё</p></div>';
+ const r=e.forecasts[0];
+ out+=box('Итог к дню '+r.day,r.view[1]+' из '+r.view[0]+' походов дали выигрыш. Пропущено пайков '+r.view[3]+' из '+r.view[7]+'.',
+  'Новая проверка в день '+e.next);
+ out+=box('Прогноз до похода','Совпало с результатом '+S.right+' из '+S.estimates+'.','Модуль EGO · поколение '+E.forecast.generation+'. Прогноз не меняет груз и запасы.');
+ return out+sub('Выводы по периодам',data.reverse().slice(0,6).map(x=>box('День '+x.day,'Удачных походов '+x.view[1]+' · отказов '+x.view[6]+' · живут '+x.view[5])).join(''))
+}
+function devPane(w){
+ const e=w.ego,S=e.stats;
+ let out='<div class="egCode">'+egoBadge('Выбор конструкции','версия '+E.built.generation)+'<b>'+esc(E.kernel.explain(e.program))+'</b><small>Правило мира　'+esc(e.program)+'</small></div>';
+ out+=arStats([S.drafts,'проверок'],[S.adopted,'принято'],[S.blocked,'отклонено']);
+ out+='<p>Разработчик меняет способ оценки деталей и сравнивает две копии за 10 дней. В основном мире меняется только формула. APK остаётся прежним.</p>'+
+  egoButton('auto',e.auto?'Остановить автопроверки':'Возобновить автопроверки');
+ if(e.checkpoint)out+=egoButton('revert','Вернуть предыдущее правило');
+ if(canThink()&&!ticket&&e.archive.length>=4)out+=egoButton('code','Запросить формулу у GGUF');
+ if(e.proposal)out+=box('Ждёт проверки',E.kernel.explain(e.proposal.program),'Источник · GGUF');
+ if(e.last)out+=box('Откат в день '+e.last.day,'Возвращено правило '+e.last.program+'. Прожитые дни сохранены.');
+ out+=sub('Журнал разработчика',e.board.slice(0,6).map(r=>'<article class="egCase '+(r.ok?'':'egNo')+'">'+egoBadge('День '+r.day,(r.ok?'принято':'отказ')+' · '+(r.source==='GGUF'?'GGUF':'поиск'))+
+  '<div class="egLead">'+esc(E.kernel.explain(r.program))+'</div><small>Слева прежнее правило, справа кандидат</small>'+
+  [['С выгодой',1],['Неудачи',6],['Сверх обычного груза',2],['Пропущено пайков',3],['Живы',5]].map(([label,i])=>'<div class="egRow"><span>'+label+'</span><b>'+r.a[i]+'</b><b>'+r.b[i]+'</b></div>').join('')+'</article>').join('')||
+   '<p>Нужно не менее четырёх измерений. Первая проверка возможна в день '+e.next+'.</p>');
+ return out+box('Для следующей сборки','Экспортируй мир в JSON. Разработчик в репозитории может использовать опыт этого мира, создать модуль и проверить его на других мирах. Установка остаётся за тобой.')+control('export','Экспортировать мир в JSON')
+}
+function egoScreen(w){
+ const e=w.ego;
+ const nav='<div class="egNav">'+egoTabs.map(([k,v])=>'<button data-ego="'+k+'" aria-pressed="'+(k===egoPage)+'">'+v+'</button>').join('')+'</div>';
+ if(!e.on)return nav+box('Контрольный мир','Для воспроизведения прошлой версии EGO не участвует в экспериментах.');
+ return nav+({trials:testsPane,mind:mindPane,world:worldPane,dev:devPane})[egoPage](w)
+}
+
 function frame(){
  const w=s.united;if(!w||root.hidden)return;
  if(bank===1&&!w.homes[4])bank=0;
  const a=focus(w),t=w.totals;
- put('uTitle',tab==='board'?'Артели':tab==='era'?'Общество':tab==='lab'?'Что, если?':tab==='save'?'Мир и сохранения':tab==='map'?(trailMode?'Тропы':stockMode?'Запасы':'Единый мир'):tabs.find(t=>t[0]===tab)[1]);
+ put('uTitle',tab==='ego'?'Разум EGO':tab==='board'?'Артели':tab==='era'?'Общество':tab==='lab'?'Что, если?':tab==='save'?'Мир и сохранения':tab==='map'?(trailMode?'Тропы':stockMode?'Запасы':'Единый мир'):tabs.find(t=>t[0]===tab)[1]);
  put('uSeason',stages[season(w)]+' · день '+(w.day+1));
  put('uMessage',saveProblem||notice||(w.ended?'Мир опустел. История сохранилась.':w.away?.away&&w.tick-w.away.end<120?'Пока вас не было · '+w.away.days+' д.'+(w.away.capped?' (предел)':'')+' · отмена в меню «Мир»':''));
  if(tab==='map'){
   const n=w.homes.filter(h=>h.active).length;
-  markup('uBanks',menu(w));markup('uCrew',ribbon(w));$('uCrew').hidden=trailMode;
+  markup('uBanks',menu(w));markup('uEgo',egoStrip(w));$('uEgo').hidden=trailMode;markup('uCrew',ribbon(w));$('uCrew').hidden=trailMode;
   markup('uStats','<span>Жители <strong>'+w.people.length+'</strong></span><span>Дома <strong>'+n+'</strong></span><span>Поколение <strong>'+w.depth+'</strong></span>');
   put('uPause',paused?'▶':'Ⅱ');$('uPause').setAttribute('aria-label',paused?'Продолжить':'Пауза');
   for(const e of root.querySelectorAll('[data-rate]'))e.setAttribute('aria-pressed',String(+e.dataset.rate===clockSpeed&&!paused));
@@ -819,9 +965,9 @@ function frame(){
   markup('uProfile',a?'<div class="uPanel">'+details(w,a)+'</div>'+box(Hz.current(a)+' · '+R.roles[a.role]+' · '+a.age+' д. · поколение '+a.gen,
    'Здоровье '+a.health+'/7 · силы '+Math.round(a.energy)+' · доверие '+Math.round(a.trust)+(a.parent?' · родитель '+a.parent:''),
    a.method?(a.lesson||'опыт')+' · '+a.method.map(k=>R.names[k]).join(' + ')+(a.source?' от '+a.source:'')+(a.master?' · освоено':' · нужна проверка'):'Ищет свой способ'):'<p>Жителей не осталось.</p>');
-  markup('uStory',a?careerCard(w,a)+linksOf(w,a)+pathMemory(w,a)+lineage(w,a)+sub('Последние поступки',a.memory.map(j=>box('День '+j.day+' · '+j.verb,j.why,j.result)).join('')):'')
+  markup('uStory',a?'<button class="egAction" data-ego="mind" data-person="'+esc(a.id)+'">Память EGO · '+E.memory(w,a.id).length+' опытов</button>'+careerCard(w,a)+linksOf(w,a)+pathMemory(w,a)+lineage(w,a)+sub('Последние поступки',a.memory.map(j=>box('День '+j.day+' · '+j.verb,j.why,j.result)).join('')):'')
  }else{
-  markup('uInfo',({homes,history,craft,save,lab:experiment,era:panorama,board:collective})[tab](w));
+  markup('uInfo',({homes,history,craft,save,lab:experiment,era:panorama,board:collective,ego:egoScreen})[tab](w));
   if(tab==='board')for(const b of $('uInfo').querySelectorAll('[data-tank]'))b.setAttribute('aria-pressed',String(+b.dataset.tank===baseCamp));
   if(tab==='era')for(const b of $('uInfo').querySelectorAll('[data-era],[data-workshop],[data-skill]')){
    const d=b.dataset;
@@ -839,12 +985,13 @@ function show(next){
 }
 function tick(time){
  if(!s.united)return;
+ egoTick();
  if(!document.hidden&&!paused&&tab==='map'&&time-last>90){paint(s.united,time);last=time}
  raf=requestAnimationFrame(tick)
 }
 function changed(){
  const active=!!s.united;document.body.classList.toggle('united80',active);root.hidden=!active;
- cancelAnimationFrame(raf);baseCamp=0;board='water';bank=0;which=skill=-1;section="ford";stockMode=false;trailMode=false;trail=-1;comparison=null;village=-1;chosen='';put('uAnswer','');$('uAsk').value='';
+ cancelAnimationFrame(raf);ticket=null;lastReply='';after=Date.now()+5000;selectedMind='';egoPage='trials';baseCamp=0;board='water';bank=0;which=skill=-1;section="ford";stockMode=false;trailMode=false;trail=-1;comparison=null;village=-1;chosen='';put('uAnswer','');$('uAsk').value='';
  put('modelFlag',active?'Мир':window.GenesisAI?.isModelEnabled?.()?'GGUF':'Локально');
  if(active){show('map');raf=requestAnimationFrame(tick)}
 }
@@ -882,6 +1029,22 @@ $('uGift').onclick=()=>{gift=-1;notice='';$('uGiftList').hidden=!$('uGiftList').
 root.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||!s.united)return;
  const d=b.dataset;
+ if(d.ego){if(d.person)selectedMind=d.person;egoPage=d.ego;return show('ego')}
+ if(d.mind){selectedMind=d.mind;frame();return}
+ if(d.brain){
+  const k=d.brain,api=window.GenesisAI,w=s.united;
+  notice='';
+  if(k==='auto'){w.ego.auto=!w.ego.auto;persistWorld()}
+  if(k==='revert'&&confirm('Вернуть только прежнюю формулу и остановить автоматические изменения?')){
+   if(E.revert(w)){notice='Формула возвращена. Остальная история сохранена.';persistWorld()}
+  }
+  if(k==='pick')api?.pickModel?.();
+  if(k==='toggle'&&api){ticket=null;api.setModelEnabled(!api.isModelEnabled());lastReply=''}
+  if(k==='ask'||k==='code'){
+   if(!askEgo(k==='ask'?'PLAN':'CODE',true))notice='Модель пока не готова к расчёту.'
+  }
+  frame();return
+ }
  if(d.bank!==undefined){
   if(+d.bank===1&&!s.united.homes[4]){section='ford';return show('era')}
   bank=+d.bank;trail=-1;chosen='';put('uAnswer','');return show('map')
@@ -918,6 +1081,7 @@ root.addEventListener('click',e=>{
  if(k==='away')spanSet(!spanEnabled);
  if(k==='advance'&&confirm('Рассчитать 10 дней? Это заменит точку отката предыдущего расчёта.')){if(!runUnitedSpan(10))notice='Расчёт недоступен.'}
  if(k==='copy'&&confirm('Перезаписать предыдущую резервную копию?'))notice=checkpoint()?'Копия сохранена.':'Не удалось сохранить копию.';
+ if(k==='restore300'&&confirm('Восстановить снимок 300.0? Текущий мир заменит обычную резервную копию.')){if(!restore300())notice='Копия не открылась.'}
  if(k==='restore200'&&confirm('Восстановить мир из 200.0? Текущий мир заменит резервную копию.')){if(!restore200())notice='Копия не открылась.'}
  if(k==='restore120'&&confirm('Восстановить мир из 120.0? Текущий мир заменит резервную копию.')){if(!restore120())notice='Копия не открылась.'}
  if(k==='restore100'&&confirm('Вернуть сохранение из 100.0? Текущий мир займёт место предыдущей резервной копии.')){if(!restore100())notice='Копия не открылась.'}

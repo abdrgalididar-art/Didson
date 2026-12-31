@@ -134,3 +134,32 @@ body.united80>main,body.united80>nav{display:none!important}
 #union80 .arRoutes{width:100%;display:block;border-radius:14px;background:#15363b;margin:8px 0 12px}
 #union80 .arTry{display:flex;gap:6px;align-items:center;justify-content:center;font-size:14px;border-radius:12px;width:100%;color:#ace8eb;background:#1e4049;padding:11px 6px;margin:8px 0}
 @media(max-width:355px){#union80 .arPlaces button{font-size:12px}#union80 #uCrew{gap:6px;padding:7px}#union80 .arLake>div{padding:12px 0 12px 10px}#union80 .arLake small{letter-spacing:.1px}}
+/* 400 · EGO workspace */
+#union80 #uEgo{display:flex;width:100%;min-height:54px;padding:9px 13px;align-items:center;gap:9px;justify-content:flex-start;background:linear-gradient(113deg,#3d4166,#252f4c);color:#fcf8e8;border:1px solid #676693;border-radius:15px;margin:10px 0 7px;font-size:15px}
+#uEgo .egOrb{width:30px;height:30px;color:#d0c2ff;flex:none}
+#union80 #uEgo small{margin:0 0 0 auto;color:#e6e0ff;text-align:right;font-size:12px;flex:1}
+#uEgo strong{font-size:21px;color:#dcd0ff}
+#union80 .egNav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0 0 14px}
+#union80 .egNav button,#union80 .egScroll button{font-size:13px;padding:10px 3px;min-height:41px;border-radius:13px}
+#union80 .egNav button[aria-pressed=true],#union80 .egScroll button[aria-pressed=true]{background:#d0c7ff;color:#202744}
+#union80 .egHero,#union80 .egCode,#union80 .egPlot{border:1px solid #5b6282;padding:16px;border-radius:19px;background:radial-gradient(ellipse at top right,#494b79,#233048 65%,#1b2a39);overflow:hidden;margin:9px 0 14px}
+#union80 .egHero{display:grid;align-items:center;grid-template-columns:55% 45%;padding:14px}
+#union80 .egHero b{display:block;font-size:36px;font-weight:650;color:#fcdfb0;margin:6px 0;line-height:1.15}
+#union80 .egHero span,#union80 .egPlot p{font-size:13px;color:#ededfa}
+#union80 .egLabel{color:#cbc7f8;font-size:11px;letter-spacing:.9px;text-transform:uppercase;font-weight:620}
+#union80 .egNet,#union80 .egPlot svg{width:100%;display:block;min-width:0}
+#union80 .egAction{display:flex;width:100%;color:#e0dbff;padding:11px 12px;background:#2b3552;border:1px solid #515d81;min-height:44px;border-radius:12px;margin:9px 0}
+#union80 .egTitle{display:flex;align-items:center;justify-content:space-between}
+#union80 .egScroll{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding:9px 0}
+#union80 .egScroll button{flex:none;min-width:62px;padding:6px 9px}
+#union80 .egCase{margin:10px 0 14px;background:#162d35;border-radius:17px;padding:14px 15px;border:1px solid #33525a;overflow-wrap:anywhere}
+#union80 .egLead,#union80 .egCode b{display:block;font-size:19px;font-weight:630;margin:7px 0;color:#ffe1a6;line-height:1.32;overflow-wrap:anywhere}
+#union80 .egCase p{font-size:14px;margin:9px 0}
+#union80 .egCompare{display:grid;grid-template-columns:1fr 21px 1fr;text-align:center;align-items:center;background:#10222a;border-radius:12px;padding:10px 4px;color:#b6cad0;font-size:12px}
+#union80 .egCompare b{display:block;font-size:19px;color:#f1f5f5}
+#union80 .egCase .egVerdict,#union80 .egCompare div:last-child b{color:#93ebc4}
+#union80 .egNo .egVerdict,#union80 .egNo .egCompare div:last-child b{color:#ffc499}
+#union80 .egRow{display:grid;grid-template-columns:1fr 13% 13%;gap:5px;text-align:right;border-top:1px solid #34515a;padding:7px 0;font-size:14px}
+#union80 .egRow span{text-align:left;color:#ccdbdc}
+#union80 .egRow b:last-child{color:#d0c7ff}
+@media(max-width:350px){#union80 .egNav button{font-size:12px}#union80 #uEgo{padding:8px;gap:6px}#union80 .egCase{padding:12px}}

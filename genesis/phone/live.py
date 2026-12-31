@@ -30,7 +30,7 @@ def find(text,swipe=False,tries=10):
  for i in range(tries):
   try:
    tree=capture()
-  except ET.ParseError:
+  except (ET.ParseError,sp.CalledProcessError,sp.TimeoutExpired):
    time.sleep(1)
    continue
   for n in tree.iter('node'):
@@ -103,6 +103,7 @@ def drive():
  print('PHONE_AUTONOMOUS_BEFORE_TAP',flush=True)
  first=check(1)
  tap('Автосборка EGO',swipe=True)
+ find('К миру')
  find('APK №1 готов')
  screenshot('source')
  tap('Проверить сборку')
@@ -111,7 +112,7 @@ def drive():
  try:
   values=[x.get('text','') for x in capture().iter('node') if 'Оптимизировано файлов' in x.get('text','')]
   if values:print('ON_DEVICE_OPTIMIZATION',values[0][:230].replace('\n',' '),flush=True)
- except ET.ParseError:pass
+ except (ET.ParseError,sp.CalledProcessError,sp.TimeoutExpired):pass
  shell('input','swipe','520','640','520','1750','300')
  time.sleep(1)
  tap('Проверить сборку')
@@ -127,6 +128,7 @@ def drive():
   find('APK №2 готов',swipe=True)
   screenshot('second')
   tap('Автосборка EGO',swipe=True)
+  find('К миру')
   find('APK №2 готов')
   screenshot('receipt2')
  else:

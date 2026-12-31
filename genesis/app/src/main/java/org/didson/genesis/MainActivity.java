@@ -8,6 +8,8 @@ import android.os.Bundle;
 import android.webkit.*;
 import android.widget.Toast;
 import org.json.JSONObject;
+import org.json.JSONArray;
+import org.didson.genesis.phone.BranchBuilder;
 import org.json.JSONTokener;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -28,7 +30,8 @@ public class MainActivity extends Activity {
     private final EgoRecall recall = new EgoRecall();
     public void onNativeProgress(byte[] ignored) {}
 
-    private static final int MODEL = 41, EXPORT = 42, IMPORT = 43, WORKSHOP = 44;
+    private static final int MODEL = 41, EXPORT = 42, IMPORT = 43, WORKSHOP = 44, BRANCH = 45;
+    private final AtomicBoolean building = new AtomicBoolean();
     private static final int MAX_WORLD = 2 * 1024 * 1024;
     private static final String START = "file:///android_asset/index.html";
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -81,9 +84,10 @@ public class MainActivity extends Activity {
     private void selectFile(int action) {
         runOnUiThread(() -> {
             if (closed) return;
-            Intent i = new Intent(action == EXPORT || action == WORKSHOP ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
+            Intent i = new Intent(action == EXPORT || action == WORKSHOP || action == BRANCH ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
-            i.setType(action == WORKSHOP ? "text/html" : action == EXPORT ? "application/json" : "*/*");
+            i.setType(action == BRANCH ? "application/vnd.android.package-archive" : action == WORKSHOP ? "text/html" : action == EXPORT ? "application/json" : "*/*");
+            if (action == BRANCH) i.putExtra(Intent.EXTRA_TITLE, "Genesis-Branch.apk");
             if (action == WORKSHOP) i.putExtra(Intent.EXTRA_TITLE, "Genesis-" + BuildConfig.VERSION_NAME + "-EGO.html");
             if (action == EXPORT) i.putExtra(Intent.EXTRA_TITLE, "genesis-world-" + BuildConfig.VERSION_NAME + ".json");
             try { startActivityForResult(i, action); }
@@ -95,6 +99,22 @@ public class MainActivity extends Activity {
         super.onActivityResult(req, res, data);
         if (closed || res != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
+        if(req==BRANCH){
+            storage.execute(()->{
+                boolean ok=false;
+                try{
+                    File apk=BranchBuilder.last(this);
+                    String hash=new JSONObject(getPreferences(MODE_PRIVATE).getString("branch700","")).getString("sha");
+                    if(!BranchBuilder.hash(apk).equals(hash))throw new IOException("Changed build");
+                    try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                        if(out==null)throw new IOException();
+                        Files.copy(apk.toPath(),out);ok=true;
+                    }
+                }catch(Exception e){android.util.Log.e("GenesisBuild","Cannot save lab file",e);}
+                evaluate("window.genesisSaved && window.genesisSaved("+ok+")");
+            });
+            return;
+        }
         if (req == IMPORT) storage.execute(() -> readWorld(uri));
         if (req == EXPORT || req == WORKSHOP) {
             web.evaluateJavascript(req == WORKSHOP ? "window.buildWorkshop && window.buildWorkshop()" : "window.exportWorld && window.exportWorld()", value -> {
@@ -133,7 +153,7 @@ public class MainActivity extends Activity {
         int split = document.indexOf(mark);
         if (!document.startsWith("<!doctype html>") || split < 0) throw new IOException();
         StringBuilder result = new StringBuilder(document.substring(0, split));
-        final String[] assets = "commons trails horizons artels ego-forecast ego-policy ego-kernel ego-sensor ego-route ego-synth ego-born ego-forge ego-city ego united ego-portable ego-village".split(" ");
+        final String[] assets = "commons trails horizons artels ego-forecast ego-policy ego-kernel ego-sensor ego-route ego-synth ego-born ego-forge ego-city ego ego-dispatch ego-shipyard ego-ferry united ego-portable ego-village".split(" ");
         byte[] buf = new byte[16384];
         for (int i = 0; i < assets.length; i++) {
             if (i > 0) result.append("\n;\n");
@@ -199,6 +219,60 @@ public class MainActivity extends Activity {
     }
 
     public class Bridge {
+        @JavascriptInterface public int route700(String raw) {
+            if (raw == null || raw.length() > 24000) return -1;
+            try {
+                JSONArray a=new JSONArray(raw);
+                if(a.length()>112)return -1;
+                int[] x=new int[16];int best=-1,rank=Integer.MIN_VALUE;
+                for(int i=0;i<a.length();i++){
+                    JSONArray row=a.getJSONArray(i);
+                    if(row.length()!=16)return -1;
+                    for(int j=0;j<16;j++){
+                        x[j]=row.getInt(j);
+                        if(x[j]<0||x[j]>100000)return -1;
+                    }
+                    int score=EgoDispatch.score(x);
+                    if(score>rank){best=i;rank=score;}
+                }
+                return best;
+            }catch(Exception e){return -1;}
+        }
+        @JavascriptInterface public int revision700(){return EgoDispatch.REVISION;}
+        @JavascriptInterface public String lastBranch(){
+            if(!BranchBuilder.last(MainActivity.this).isFile())return "";
+            return getPreferences(MODE_PRIVATE).getString("branch700","");
+        }
+        @JavascriptInterface public void saveBranch(){
+            if(!building.get()&&!lastBranch().isEmpty())selectFile(BRANCH);
+        }
+        @JavascriptInterface public boolean buildBranch(int revision,String raw) {
+            if(closed||raw==null||raw.length()>340||revision<1||revision>999999||!building.compareAndSet(false,true))return false;
+            try {
+                JSONArray list=new JSONArray(raw);
+                if(list.length()<1||list.length()>67)throw new IllegalArgumentException();
+                final int[] tape=new int[list.length()];
+                for(int i=0;i<tape.length;i++){
+                    Object op=list.get(i);
+                    if(!(op instanceof Integer))throw new IllegalArgumentException();
+                    tape[i]=(Integer)op;
+                }
+                BranchBuilder.source(revision,tape);
+                storage.execute(()->{
+                    String receipt="";
+                    try{
+                        String hash=BranchBuilder.build(MainActivity.this,revision,tape);
+                        receipt=new JSONObject().put("revision",revision).put("tape",list).put("sha",hash)
+                          .put("size",BranchBuilder.last(MainActivity.this).length()).toString();
+                        getPreferences(MODE_PRIVATE).edit().putString("branch700",receipt).commit();
+                    }catch(Exception | LinkageError e){android.util.Log.e("GenesisBuild","Could not build the offline branch",e);}
+                    finally{building.set(false);}
+                    evaluate("window.genesisBuilt && window.genesisBuilt("+JSONObject.quote(receipt)+")");
+                });
+                return true;
+            }catch(Exception e){building.set(false);return false;}
+        }
+
         @JavascriptInterface public void exportWorkshop() { selectFile(WORKSHOP); }
         @JavascriptInterface public void exportBackup() { selectFile(EXPORT); }
         @JavascriptInterface public void importBackup() { selectFile(IMPORT); }

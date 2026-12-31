@@ -649,6 +649,7 @@ function sunset(w){
 function step(w,shadow=false){
  w.tick++;if(w.ended)return;
  for(const a of w.people)travel(w,a);
+ if(w.ferry)J.move(w,openRoad,note,shadow);
  if(w.tick%120===0){sunset(w);E.day(w,shadow);F.day(w,shadow);D.day(w,shadow)}
  if(w.tick%60===1&&!w.ended){
   const n=w.people.length,offset=choose(w,n);
@@ -692,6 +693,7 @@ function invariant(w){
  if(w.v>=200)H.validate(w,check,units);
  if(w.v>=300)G.validate(w,check,units);
  if(w.v>=400){E.validate(w,check,units);D.validate(w,check,units)}else check(w.ego===undefined,"future data");
+ if(w.ferry!==undefined)J.validate(w,check,units);
  units(w.loose.map(x=>x.item));
  check(tokens.size+w.spent===w.issued,'stock '+tokens.size+' + '+w.spent+' / '+w.issued);
  return true
@@ -874,6 +876,7 @@ const T=(root.GenesisTrails||(typeof require==='function'&&require('./trails.js'
 const H=(root.GenesisHorizons||(typeof require==='function'&&require('./horizons.js')))({artels:()=>G,unit,act,back,finish,push,person,remember,range,note,label,goods,members,names,home,commons:C,trails:T,physical});
 const G=(root.GenesisArtels||(typeof require==='function'&&require('./artels.js')))({act,back,finish,unit,note,push,person,members,range,physical,names,goods,label,H});
 const F=(root.GenesisForge||(typeof require==='function'&&require('./ego-forge.js')))({city:()=>D,act,finish,note,remember,unit,step,validateImport,push});
+const J=root.GenesisFerry||(typeof require==='function'&&require('./ego-ferry.js'));
 const D=(root.GenesisCity||(typeof require==='function'&&require('./ego-city.js')))({unit,act,back,finish,note,push,person,remember,step,openRoad,F,validateImport,names});
 const E=(root.GenesisEgo||(typeof require==='function'&&require('./ego.js')))({act,back,finish,unit,note,push,person,range,physical,names,goods,H,step,validateImport,F});
 function upgrade(w){
@@ -912,7 +915,8 @@ function compare(w,field='works',days=40){
  return {field,days,start:w.tick,branches}
 }
 function start600(seed,opts={}){return D.enter(start(seed,opts),opts)}
-const api={city:D,start600,forge:F,ego:E,artels:G,horizon:H,upgrade,ancestors,compare,titles:C.titles,costs:C.costs,site:C.site,validateImport,migrate,answer,start,step,invariant,gift,diagnose,physical,yieldFor,toolName,names,goods,roles,rules,label,sites};
+function start700(seed,opts={}){return J.enable(start600(seed,opts))}
+const api={ferry:J,start700,city:D,start600,forge:F,ego:E,artels:G,horizon:H,upgrade,ancestors,compare,titles:C.titles,costs:C.costs,site:C.site,validateImport,migrate,answer,start,step,invariant,gift,diagnose,physical,yieldFor,toolName,names,goods,roles,rules,label,sites};
 root.GenesisUnited=api;
 if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

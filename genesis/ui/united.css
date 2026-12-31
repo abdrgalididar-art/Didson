@@ -233,3 +233,7 @@ body.egoShowing{overflow:hidden!important}
 
 #union80 .fgSource{overflow-wrap:anywhere;max-height:345px;overflow:auto;max-width:100%;font-size:12px}
 #uVillage{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(115deg,#f8d19c,#ffe8b9);border:0;color:#1e3936;border-radius:16px;padding:12px 16px;margin:9px 0;text-align:left;line-height:1.28}#uVillage[hidden]{display:none}#uVillage b{font-size:17px}#uVillage small{display:block;color:#49635c;font-size:12px;margin-top:4px}#uVillage strong{font-size:24px;color:#24554b}.villageActive{overflow:hidden!important}#village600{position:fixed;inset:0;z-index:2147483000;overflow-y:auto;overscroll-behavior:contain;background:#102628}
+
+#union80 #uBuild700{display:flex;align-items:center;width:100%;justify-content:space-between;text-align:left;gap:10px;background:linear-gradient(120deg,#99eac8,#8acece);margin:9px 0 7px;color:#102c31;border-radius:16px;padding:12px 16px;border:0;line-height:1.27}
+#union80 #uBuild700[hidden]{display:none}#uBuild700 b{font-size:17px}#uBuild700 small{display:block;margin-top:3px;color:#2a5048;font-weight:550;font-size:13px}#uBuild700 strong{font-size:24px}
+body.dockOpen{overflow:hidden!important}#dock700{position:fixed;inset:0;z-index:2147483310;overflow:auto;overscroll-behavior:contain;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:#0d2226}

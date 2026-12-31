@@ -918,6 +918,19 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     assert.equal(await evaluate("spanLocks.has('ego-sample')"),false);
     console.log('GENESIS_DEMO_OK 52121 independent simulation, changed project, return to untouched world');
     // Run the village on an isolated world, then check Android stand-alone export.
+    await trTap('#uBuild700');
+    await until("document.querySelector('#dock700')?.dataset.ready==='yes'");
+    const dk=q=>"document.querySelector('#dock700').shadowRoot.querySelector("+JSON.stringify(q)+")";
+    assert.equal(await evaluate(dk('#badge')+".innerText"),'В игре №2');
+    await screenshot('ego-dev700');
+    await evaluate(dk('#java')+'.click()');
+    assert.ok(await evaluate(dk('#code')+".textContent.includes('int score')"));
+    await evaluate(dk('#diff')+'.click()');await sleep(170);
+    await screenshot('ego-source700');
+    await evaluate(dk('#back')+'.click()');
+    assert.equal(await evaluate('window.exportWorld()'),raw400);
+    assert.equal(await evaluate("spanLocks.has('dock700')"),false);
+    console.log('GENESIS_DOCK_700_OK code and intact world');
     await trTap('#uVillage');
     await until("document.querySelector('#village600')?.dataset.ready==='yes'");
     const vc=q=>"document.querySelector('#village600').shadowRoot.querySelector("+JSON.stringify(q)+")";
@@ -1019,6 +1032,22 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     assert.ok(await evaluate("document.querySelector('#hint').textContent.includes('Сковорода')"));
     await trTap('#ten');await until("!document.querySelector('#ten').disabled&&document.querySelector('#day').innerText==='День "+(exp.day+11)+"'");
     console.log('GENESIS_600_EXPORT_OK 320,384,1024, drop a pan and continue');
+    const preview=path.join(profile,'shipyard.html');
+    fs.writeFileSync(preview,require('../lab/preview700.cjs').preview());
+    await send('Page.navigate',{url:pathToFileURL(preview).href});
+    await until("document.body?.dataset.ready==='yes'&&!!document.querySelector('#evolve')");
+    for(const [width,height] of [[320,640],[384,840],[1024,780]]){
+     await metrics(width,height);await sleep(200);
+     assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1&&!/(NaN|undefined)/.test(document.body.innerText)"));
+     if(width===384)await screenshot('ego-html700');
+    }
+    await trTap('#before');await trTap('#after');await trTap('#swap');
+    await trTap('#evolve');
+    await until("!document.querySelector('#evolve').disabled&&document.querySelectorAll('[data-report]').length===3");
+    assert.ok(await evaluate("document.querySelector('#message').textContent.includes('переписал')"));
+    await trTap('#diff');await trTap('#java');
+    assert.ok(await evaluate("document.querySelector('#code').innerText.includes('REVISION = 3')"));
+    console.log('GENESIS_700_OK Node and mobile Chrome, new Java and JS source after local training');
 
   }
   assert.deepEqual(errors,[]);

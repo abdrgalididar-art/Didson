@@ -7,15 +7,15 @@ android {
         applicationId 'org.didson.genesis'
         minSdk 26
         targetSdk 34
-        versionCode 60000
-        versionName '600.0'
+        versionCode 70000
+        versionName '700.0'
         ndk { abiFilters 'arm64-v8a' }
     }
     buildFeatures { buildConfig true }
     buildTypes {
         release {
             // Keep the original install identity. CI provisions and verifies the pinned Genesis key.
-            signingConfig signingConfigs.debug
+            if (!project.hasProperty('genesisUnsigned')) signingConfig signingConfigs.debug
             debuggable false
             minifyEnabled false
         }
@@ -24,6 +24,8 @@ android {
     externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt'; version '3.22.1' } }
     sourceSets { main { assets.srcDirs = ["${rootProject.buildDir}/gameAssets"] } }
 }
+
+apply from: rootProject.file('phone/setup.gradle')
 
 tasks.register('copyGame', Sync) {
     from(rootProject.projectDir) { include 'index.html', 'ui/**' }

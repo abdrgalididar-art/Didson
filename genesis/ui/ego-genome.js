@@ -130,7 +130,7 @@ function rehearsal(R,w,from,to,days=6){
  const a=clone(w),b=clone(w);
  let n=0;
  function step(){
-  for(const [sim,p] of [[a,from],[b,to]])withPlan(p,()=>{for(let j=0;j<60;j++)R.step(sim,true)});
+  for(const [sim,p] of [[a,from],[b,to]])withPlan(p.edition?p:null,()=>{for(let j=0;j<60;j++)R.step(sim,true)});
   return ++n
  }
  function finish(){

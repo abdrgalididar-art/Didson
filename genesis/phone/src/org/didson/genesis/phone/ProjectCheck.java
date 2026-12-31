@@ -18,9 +18,10 @@ final class ProjectCheck {
     private WebView view;
     private volatile String failure="Check timed out";
     private boolean closed=false;
-    private ProjectCheck(WorldProject project)throws Exception{
+    private volatile String state;
+    private ProjectCheck(Context context,WorldProject project,boolean actual)throws Exception{
         StringBuilder group=new StringBuilder();
-        for(Map.Entry<String,byte[]> item:project.files.entrySet()){
+        if(actual)for(Map.Entry<String,byte[]> item:project.files.entrySet()){
             String name=item.getKey();
             if(!name.endsWith(".js")&&!name.equals("index.html"))continue;
             String body=WorldProject.str(item.getValue());
@@ -31,19 +32,29 @@ final class ProjectCheck {
         if(group.length()>0)tasks.add("(function(){"+group+"return 1})()");
         for(String module:("world800 commons trails horizons artels ego-forecast ego-policy ego-kernel ego-sensor ego-route ego-synth "+
                            "ego-born ego-forge ego-city ego ego-dispatch ego-shipyard ego-genome ego-ferry united").split(" ")){
-            byte[] b=project.files.get("ui/"+module+".js");
+            if(!actual&&module.equals("world800"))continue;
+            String file="ui/"+module+".js";
+            byte[] b=actual?project.files.get(file):WorldProject.bytes(context.getAssets(),file);
             if(b==null)throw new IOException("Missing game script");
             tasks.add(WorldProject.str(b)+"\n;1;");
         }
-        tasks.add("(function(){try{const R=GenesisUnited,w=R.start700(81);for(let i=0;i<720;i++)R.step(w,true);"+
-            "R.validateImport(w);return w.tick===720&&w.people.length>0&&World800.plan.edition==="+project.edition+
-            "&&GenesisDispatch.revision==="+(2+project.edition)+"?1:0}catch(e){return String(e)}})()");
+        String activate=actual?"":"GenesisGenome.install("+project.plan+");";
+        String gate=actual?"World800.plan.edition==="+project.edition+"&&GenesisDispatch.revision==="+(project.edition+2):"GenesisGenome.active";
+        tasks.add("(function(){try{const R=GenesisUnited,w=R.start700(81);"+activate+
+            "for(let i=0;i<720;i++)R.step(w,true);R.validateImport(w);"+
+            "if(w.tick!==720||!w.people.length||!("+gate+"))return 0;return JSON.stringify(w)}catch(e){return String(e)}})()");
     }
     static void verify(Context c,WorldProject project)throws Exception{
-        ProjectCheck p=new ProjectCheck(project);
+        String expected=run(c,project,false);
+        String compiled=run(c,project,true);
+        if(!expected.equals(compiled))throw new IOException("Compiled and interpreted games differ");
+    }
+    private static String run(Context c,WorldProject project,boolean actual)throws Exception{
+        ProjectCheck p=new ProjectCheck(c,project,actual);
         p.main.post(()->p.open(c.getApplicationContext()));
         try{
             if(!p.complete.await(50,TimeUnit.SECONDS)||p.failure!=null)throw new IOException("Generated code: "+p.failure);
+            return p.state;
         }finally{p.main.post(()->p.close("Stopped"));}
     }
     private void close(String reason){
@@ -56,8 +67,10 @@ final class ProjectCheck {
         if(tasks.isEmpty()){close(null);return;}
         try{
             view.evaluateJavascript(tasks.removeFirst(),answer->{
-                if("1".equals(answer))main.post(this::advance);
-                else close("Rejected "+tasks.size()+" / "+String.valueOf(answer));
+                if(tasks.isEmpty()&&answer!=null&&answer.startsWith("\"{")&&answer.length()>500){
+                    state=answer;close(null);
+                }else if("1".equals(answer)&&!tasks.isEmpty())main.post(this::advance);
+                else close("Rejected "+tasks.size()+" / "+String.valueOf(answer).substring(0,Math.min(200,String.valueOf(answer).length())));
             });
         }catch(RuntimeException e){close("Evaluation failed");}
     }

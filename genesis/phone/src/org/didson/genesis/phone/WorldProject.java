@@ -14,6 +14,7 @@ final class WorldProject {
     final int[][] rules=new int[5][];
     final int[] route;
     final JSONObject plan;
+    final CodeLearner optimizer;
     int sources=0,sites=0,conditions=0;
     final List<String> names=new ArrayList<>();
     final Map<String,byte[]> files=new TreeMap<>();
@@ -33,6 +34,7 @@ final class WorldProject {
         JSONArray look=p.getJSONArray("look"),decisions=p.getJSONArray("rules");
         if(look.length()!=3||decisions.length()!=5)throw new IOException("Program count");
         accent=integer(look.get(0),255);density=integer(look.get(1),2);order=integer(look.get(2),5);
+        optimizer=new CodeLearner(edition*10001L+accent*121+order*9+density);
         JSONArray out=new JSONArray();
         for(int j=0;j<5;j++){rules[j]=tape(decisions.getJSONArray(j));out.put(new JSONArray(rules[j]));}
         route=tape(p.getJSONArray("route"));
@@ -65,22 +67,31 @@ final class WorldProject {
         if(path.equals("ui/ego-dispatch.js"))return BranchBuilder.source(2+edition,route);
         int key=accent*101+order*71+density*23+index*17+edition*13;
         JSONArray a=pos.getJSONArray("points"),b=pos.getJSONArray("branches");
-        TreeMap<Integer,String> inserts=new TreeMap<>(Collections.reverseOrder());
+        TreeMap<Integer,String> inserts=new TreeMap<>();
         // A per-module session profile, without resident data or I/O.
         for(int j=0;j<Math.min(a.length(),1+order%3);j++){
             int at=a.getJSONArray((key+j)%a.length()).getInt(0);
             inserts.put(at,"globalThis.World800?.hit("+index+");");sites++;
         }
+        int left=-1,right=-1;
         if(b.length()>0){
             JSONArray branch=b.getJSONArray((key/3)%b.length());
             int begin=branch.getInt(0),end=branch.getInt(1);
+            left=begin;right=end;
             // Return precisely the same test value on both paths, including short circuiting.
             inserts.put(begin,"(globalThis.World800?globalThis.World800.test("+index+",(");
             inserts.put(end,")):("+source.substring(begin,end)+"))");conditions++;
         }
-        StringBuilder buffer=new StringBuilder(source);
-        for(Map.Entry<Integer,String> e:inserts.entrySet())buffer.insert(e.getKey().intValue(),e.getValue());
-        String next=buffer.toString();
+        ArrayList<int[]> ops=new ArrayList<>();
+        JSONArray edits=pos.getJSONArray("edits");
+        for(int i=0;i<edits.length();i++){
+            JSONArray row=edits.getJSONArray(i);
+            if(row.getInt(0)<right&&row.getInt(1)>left)continue;
+            int[] values=new int[row.length()];
+            for(int j=0;j<values.length;j++)values[j]=row.getInt(j);
+            ops.add(values);
+        }
+        String next=optimizer.rewrite(source,ops,inserts);
         if(path.equals("index.html")){
             next=next.replace("<title>EGO Genesis 800.0</title>","<title>Genesis · Мир "+edition+"</title>\n<script src=\"ui/world800.js\"></script>")
                 .replace("<small class=\"build\">800.0</small>","<small class=\"build\">Мир №"+edition+"</small>");

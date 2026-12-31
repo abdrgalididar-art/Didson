@@ -148,7 +148,7 @@ const markup=`<main>
 <section id="record"><div class="over">Проверка на копиях</div><h2>Два варианта · 30 дней</h2><div id="result"></div></section>
 <section id="chart"><div class="over">История</div><div id="history"></div></section>
 <section id="probes"><div class="over">Исполнение</div><h2>Какие файлы работают</h2><div id="counts"></div></section>
-<section><div class="over">Как это устроено</div><p id="explainer"></p><p>Сеть выбирает выражения из ограниченного набора операций. После отбора она сравнивает две копии мира. Новая версия не должна увеличить число голодных смертей и пропущенных пайков или сократить население.</p><p id="scope"></p></section>
+<section><div class="over">Как это устроено</div><p id="explainer"></p><p>Сеть выбирает выражения из ограниченного набора операций. В приложении EGO сравнивает две копии мира. Новая версия не должна увеличить число голодных смертей и пропущенных пайков или сократить население.</p><p id="scope"></p></section>
 <footer>GENESIS　 /　 EGO　 /　 800.0</footer></main>`;
 const css=`*{box-sizing:border-box}body,:host{display:block;margin:0;color:#fff7df;background:#0d2027;font:15px/1.45 system-ui,sans-serif;color-scheme:dark;font-variant-numeric:tabular-nums;letter-spacing:normal;min-height:100%}main{max-width:624px;padding:16px 16px 48px;margin:auto;text-align:left}
 header,.line,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -204,7 +204,7 @@ function mount(doc){
   for(const k of ['apk','zip','run','reset'])$(k).disabled=!!stage;
   say('toggle',memory.enabled?'Приостановить авторазработку':'Включить авторазработку');
   say('reset',memory.baseline?'Применить последние правила':'Вернуть исходные правила игры');
-  if(receipt)say('signature','APK · '+readable(receipt.size)+' байт\nТест движка · 720 тактов\nИзмеряемых функций · '+receipt.sites+'\nУсловий под наблюдением · '+receipt.conditions+'\nАрхив исходников · '+(receipt.zip?'Download/Genesis':'в игре')+'\n\nSHA-256 · APK\n'+receipt.sha+'\n\nSHA-256 · classes.dex\n'+receipt.dex+'\n\nSHA-256 · ZIP\n'+receipt.source);
+  if(receipt)say('signature','APK · '+readable(receipt.size)+' байт\nТест движка · 720 тактов\nПроверено вариантов сжатия · '+receipt.variants+'\nОптимизировано файлов · '+receipt.tuned+'\nПравок кода · '+receipt.edits+'\nЭкономия при сжатии · '+readable(receipt.bytes)+' Б\nИзмеряемых функций · '+receipt.sites+'\nУсловий под наблюдением · '+receipt.conditions+'\nАрхив исходников · '+(receipt.zip?'Download/Genesis':'в игре')+'\n\nSHA-256 · APK\n'+receipt.sha+'\n\nSHA-256 · classes.dex\n'+receipt.dex+'\n\nSHA-256 · ZIP\n'+receipt.source);
   say('hint',child?'Правила этого мира':r?'После отбора':'До отбора');
   say('title',r?r.applied?'Принято правил · '+(r.report.accepted.length+Number(r.report.route)):'Изменения отклонены':'Шесть решений');
   say('outcome',r?'Проверено '+r.report.candidates+' вариантов. Изменено '+r.report.changed+' из 509 параметров сети.':'Выбери решение, чтобы увидеть код, который определяет его результат.');
@@ -226,7 +226,7 @@ function mount(doc){
    $('counts').innerHTML=row('Файлов с событиями',list.length+' / '+child.modules.length)+list.slice(0,6).map(v=>row(v[0],readable(v[1]))).join('')
   }
   say('explainer',demo?'Этот файл запускает локальное обучение для пяти решений и переправы. Проверку в самой игре, генерацию файлов и сборку APK выполняет Android.':child?'Код этого мира скомпилирован на телефоне. Для создания следующего APK вернись в основную игру.':'Первая сборка начнётся автоматически. Затем EGO повторяет опыт через 30 игровых дней, пока приложение открыто. Если условия не выполнены, предыдущая сборка сохраняется.');
-  say('scope',demo?'Результаты синтетических проверок не гарантируют улучшение каждого мира.':child?'Счётчики показывают вызовы и проверки условий текущего сеанса. Личные данные не передаются.':'После проверки правила игры применяются автоматически. Пакет устанавливается отдельно и начинает собственную игру. Файлы в Download/Genesis обновляются при следующей успешной сборке. Сохрани интересную копию под другим именем.')
+  say('scope',demo?'Результаты синтетических проверок не гарантируют улучшение каждого мира.':child?'Счётчики показывают вызовы и проверки условий текущего сеанса. Личные данные не передаются.':'Сеть выбирает правила, а вторая сеть на телефоне ищет более короткую запись кода. После проверки правила применяются автоматически. Пакет устанавливается отдельно и начинает собственную игру. Файлы в Download/Genesis обновляются при следующей успешной сборке. Сохрани интересную копию под другим именем.')
  };
  $('close').onclick=close;$('run').onclick=begin;
  $('toggle').onclick=()=>{memory.enabled=!memory.enabled;notice=memory.enabled?'Автосборка включена.':'Новые опыты остановлены. Текущая сборка может завершиться.';save();if(memory.enabled&&!receipt)queue(400);refresh()};

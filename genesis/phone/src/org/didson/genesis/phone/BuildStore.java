@@ -49,7 +49,8 @@ public final class BuildStore {
         if(previous>0&&dex.equals(new JSONObject(record(slot(c,previous))).getString("dex")))throw new IOException("DEX unchanged");
         JSONObject result=new JSONObject().put("plan",project.plan).put("dex",dex).put("sha",sha).put("source",srcSha)
              .put("size",apk.length()).put("sources",project.sources+2).put("sites",project.sites).put("conditions",project.conditions)
-             .put("checked",true).put("saved",false).put("zip",false);
+             .put("tuned",project.optimizer.files).put("edits",project.optimizer.edits).put("bytes",project.optimizer.bytes)
+             .put("variants",project.optimizer.experiments).put("checked",true).put("saved",false).put("zip",false);
         File info=new File(slot,"receipt.json");
         Files.write(info.toPath(),result.toString().getBytes(StandardCharsets.UTF_8));
         if(!prefs(c).edit().putInt("active",id).commit())throw new IOException("Could not commit");

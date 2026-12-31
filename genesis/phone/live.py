@@ -104,6 +104,10 @@ def drive():
  tap('Автосборка EGO',swipe=True)
  find('APK №1 готов')
  screenshot('source')
+ tap('Проверить сборку')
+ find('Оптимизировано файлов',swipe=True)
+ screenshot('details')
+ tap('Проверить сборку')
  if signed:
   tap('К миру')
   tap('60×')

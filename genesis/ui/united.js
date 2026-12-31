@@ -52,13 +52,16 @@ function start(seed=1,options={}){
  resident(w,'A',0);w.initial=1;
  for(let k=0;k<3;k++)for(let j=0;j<(k===2?3:2);j++)h.bin[k].push(unit(w,k,0,'старт',choose(w,4)));
  note(w,'first','А осматривает Рощу. Рядом есть ручей, пища и материалы.','A',0);
- return w;
+ return C.upgrade(w,options);
 }
 function statistic(w,h){return h.bin.map(xs=>xs.length)}
-function gift(w,kind,x,y,mat=0){
+function gift(w,kind,x,y,mat=0,special=''){
+ if(special&&!['seeds','pan','jar','hoe'].includes(special))return false;
+ if(special){kind=special==='seeds'?0:2;mat=special==='jar'?4:special==='hoe'?3:0}
  if(![0,1,2].includes(kind)||!Number.isInteger(mat)||!matter[mat]||![x,y].every(Number.isFinite)||w.loose.length>=60||w.ended)return false;
  const h=w.homes.filter(b=>b.active).sort((a,b)=>range(a,{x,y})-range(b,{x,y}))[0];if(!h)return false;
  w.loose.push({item:unit(w,kind,h.i,'игрок',mat),x:clamp(x,8,352),y:clamp(y,12,272),name:kind===2?names[mat]:goods[kind],claim:''});
+ if(special){const o=w.loose.at(-1);o.item.special=special;o.name=({seeds:'Семена',pan:'Сковорода',jar:'Кувшин',hoe:'Мотыга'})[special]}
  w.totals.gifts++;note(w,'gift','Игрок оставил предмет. Жители сами решат, стоит ли его брать.');return true;
 }
 // 62–65. Diagnoses use what actually constrained the last trip.
@@ -126,12 +129,13 @@ function offerProject(w,h,a,k,why){
  note(w,'idea',label(a)+' · '+why+'. Нужна '+(k?'ёмкость для воды':'переноска для еды')+'.',a.id,h.i);return true;
 }
 function build(w,h,p,a){
- const step=p.parts.length,x=material(h,p.k,a,step);if(!x)return false;
+ const step=p.parts.length;if(!h.bin[2].length)return false;
+ const x=C.material(w,h,a,p,h.bin[2],material(h,p.k,a,step));
  h.bin[2].splice(h.bin[2].indexOf(x),1);p.parts.push(x);p.authors.push(a.id);p.last=w.day;p.maker=a.id;p.cost++;
  w.totals.material++;remember(a,2);
  if(p.parts.length===3){
   const t={n:++w.tools,parts:p.parts,k:p.k,authors:p.authors,by:p.by,author:a.id,held:'',hp:physical(p.parts).life,
-   used:0,proved:false,repairs:0,cost:p.cost,trial:0,reason:p.reason};
+   used:0,proved:false,repairs:0,cost:p.cost,trial:0,reason:p.reason,adjusted:!!p.adjusted};
   h.tools.push(t);h.projects.splice(h.projects.indexOf(p),1);w.totals.made++;
   note(w,'craft',label(a)+' закончил №'+t.n+' · '+toolName(t)+'. Ждут испытания.',a.id,h.i);
  }
@@ -207,7 +211,19 @@ function examine(w,h,a){
 function prospect(w,b,h){return Math.min(...b.wild.slice(0,2))*2+Math.max(...b.wild.slice(0,2))-range(b,h)/8-(b.i===3?6:0)}
 function arrival(w,a){
  const j=a.work,h=w.homes[j.origin],d=w.homes[j.dest],k=j.k,s=w.totals;
+ if(j.kind==='community'){C.complete(w,h,a,j);return}
  if(j.returning){
+  if(j.evaluation){
+   const t=h.tools.find(t=>t.n===j.tool&&t.held===a.id);
+   if(!t)throw Error('Нарушена передача инструмента');
+   const gain=C.delivery(w,h,a,t,j);
+   if(gain!==null)method(w,h,t,a,gain,j);
+   t.used++;t.hp=Math.max(0,t.hp-1);
+   if(t.proved&&!person(w,t.author))s.reused++;
+   if(t.used===6&&t.hp>0){const maker=person(w,t.author);if(maker){maker.trust++;remember(maker,2)}}
+   if(gain<0)j.msg+=' · много времени в пути. Нужна другая сборка.';
+   t.held=''
+  }
   if(j.load?.length){
    for(const x of j.load){x.owner=h.i;h.bin[x.k].push(x)}
    if(j.cancelled)manifest(w,a,j,'возврат');
@@ -230,13 +246,8 @@ function arrival(w,a){
    if(!got)a.failure[k]++;else a.failure[k]=0
   }
   if(t){
-   if(got){
-    method(w,h,t,a,got-Math.min(3,limit),j);t.used++;t.hp=Math.max(0,t.hp-1);
-    if(!t.hp&&t.used<4){const maker=person(w,t.author);if(maker)maker.trust--}
-    if(t.proved&&!person(w,t.author))s.reused++;
-    if(t.used===6&&t.hp>0){const maker=person(w,t.author);if(maker){maker.trust++;remember(maker,2)}}
-   }
-   t.held='';
+   if(got){j.evaluation=true;j.delay=C.delay(t,distance);j.power=power}
+   else t.held='';
   }
   s.harvest+=got;h.harvest+=got;
   if(got){
@@ -249,7 +260,7 @@ function arrival(w,a){
   }
   j.msg=got?'Доставлено · '+goods[k]+' +'+got:room?'Источник пуст. Меняю путь.':'Склад полон. Ищу получателя.';
   a.job=got?'Возвращается · +'+got:'Возвращается без груза';
-  back(w,a,j,h);return
+  back(w,a,j,h);if(j.delay)j.end+=j.delay;return
  }
  if(j.kind==='gift'){
   const n=w.loose.findIndex(x=>x.item.n===j.n&&x.claim===a.id);
@@ -277,6 +288,7 @@ function arrival(w,a){
    note(w,'found',label(a)+' основал поселение '+d.name+' · доставлены еда, вода и материалы.',a.id,d.i);
   }
   if(j.load){
+   C.exchange(w,h,d,a,j);
    for(const x of j.load){x.owner=d.i;d.bin[x.k].push(x)}
    manifest(w,a,j,'доставлен');s.delivered++;h.gave+=j.load.length;d.received+=j.load.length;
    if(j.kind==='aid'){s.relief+=j.load.length;d.helped=w.day;s.rescues++;note(w,'aid',h.name+' → '+d.name+' · '+goods[k]+' +'+j.load.length,a.id,d.i)}
@@ -335,7 +347,8 @@ function market(w,h,a,urgent){
  if(w.isolated||!h.chief||!road(w,h.i,h.i))return false;
  const ns=members(w,h.i).length;
  const homes=w.homes.filter(b=>b.active&&b!==h&&road(w,h.i,b.i));
- for(const b of homes.sort((u,v)=>v.scarce-u.scarce)){
+ const relation=w.commons.towns[h.i].relations;
+ for(const b of homes.sort((u,v)=>v.scarce-u.scarce||relation[v.i]-relation[u.i])){
   const n=members(w,b.i).length;if(!n)continue;
   for(const k of [b.request,0,1,2]){
    if(k<0)continue;
@@ -366,9 +379,10 @@ function plan(w,a){
   const j=b.work;
   if(j?.kind==='gather')incoming[j.k]+=j.returning?j.load.length:3;
  }
- const available=supply.map((q,i)=>q+incoming[i]),raw=h.bin[2].length;
+ const z=w.commons.towns[h.i];
+ const available=supply.map((q,i)=>q+incoming[i]+(i<2?z.meals.length:0)),raw=h.bin[2].length;
  const urgent=Math.min(available[0],available[1])<n;
- const value=k=>available[k]-(a.custom===k?1:0)-(h.deficit[k]?1:0);
+ const value=k=>available[k]-(a.custom===k?1:0)-(h.deficit[k]?1:0)-Math.min(z.outlook[k],Math.max(0,h.limit-1-available[k]));
  let k=value(0)===value(1)?(a.skill[0]>a.skill[1]?0:1):Number(value(1)<value(0));
  if(urgent)k=Number(available[1]<available[0]);
  const p=h.projects[0],problem=diagnose(a,h,k);
@@ -383,6 +397,7 @@ function plan(w,a){
  if(near&&(!urgent||range(a,near)<range(a,h.spots[k])||!h.wild[k])){
   near.claim=a.id;act(w,a,'gift',near,'Подбирает · '+near.name,'Предмет рядом и пригодится семье',{n:near.item.n});return
  }
+ if(C.service(w,h,a,n,peers,urgent))return;
  if(!urgent&&!w.isolated&&a.age>=9&&a.health>=4&&a.energy>=35&&n>=4&&a.id!==h.chief&&w.day-a.lastMove>4){
   if(a.idea){
    const b=w.homes[a.idea.dst];
@@ -409,10 +424,10 @@ function plan(w,a){
   }
   if(h.records.length&&!peers.some(x=>x.master)){act(w,a,'read',h,'Изучает запись','Живого мастера здесь нет');return}
  }
- const keep=Math.min(h.limit-1,n*(h.rule===1||h.failed>0?3:2)+2);
+ const keep=Math.min(h.limit-1,n*(h.rule===1||h.failed>0?3:2)+2+z.outlook[k]);
  const needStock=urgent||available[k]<keep;
  const broken=h.tools.find(t=>!t.hp&&!t.held);
- if(!urgent&&broken&&raw){
+ if(!urgent&&broken&&(raw||!broken.proved||broken.repairs>=2)){
   if(!broken.proved||broken.repairs>=2){
    recycle(w,h,broken);act(w,a,'rest',h,'Разбирает инструмент','Износ или неудачная проба',{msg:'Вернул детали на склад'});return
   }
@@ -467,7 +482,7 @@ function remove(w,a,cause){
   for(const p of b.projects)if(p.assigned===a.id)p.assigned='';
  }
  for(const x of w.loose)if(x.claim===a.id)x.claim='';
- w.people.splice(w.people.indexOf(a),1);s.deaths++;
+ C.death(w,a,cause);w.people.splice(w.people.indexOf(a),1);s.deaths++;
  if(cause==='старость')s.old++;if(cause==='нехватка запасов')s.hunger++;
  const founder=['A','B','I1','I2'].includes(a.id);
  if(founder)s.firstGone++;
@@ -550,9 +565,10 @@ function sunset(w){
    h.active=false;h.ruin=true;h.chief='';h.votes=0;
    note(w,'extinct',h.name+' пустует. Запасы остались на месте.','',i);continue
   }
+  C.observe(w,h,group.length);
   const turn=choose(w,group.length),queue=group.slice(turn).concat(group.slice(0,turn)).sort((a,b)=>a.health-b.health);
   for(const k of [0,1]){
-   const short=h.bin[k].length<queue.length;
+   const short=h.bin[k].length+w.commons.towns[i].meals.length<queue.length;
    if(short)s[k?'shortagesWater':'shortagesFood']++;
    h.deficit[k]=short?h.deficit[k]+1:0
   }
@@ -566,17 +582,19 @@ function sunset(w){
   }
   for(const a of queue){
    if(a.misheard&&a.terms.some((x,i)=>x!==h.lex[i]))communicate(w,a,h);
+   if(C.supper(w,h,a))continue;
    if(h.bin[0].length&&h.bin[1].length){
     h.bin[0].shift();h.bin[1].shift();w.spent+=2;s.consumed+=2;s.fed++;
     a.health=Math.min(7,a.health+1);a.energy=Math.min(100,a.energy+7)
    }else{
-    a.health--;a.energy=Math.max(0,a.energy-7);
+    w.commons.stats.shortMeals++;a.health--;a.energy=Math.max(0,a.energy-7);
     if(a.health<=0)remove(w,a,'нехватка запасов')
    }
   }
   const live=members(w,i);
   if(!live.length){h.active=false;h.ruin=true;note(w,'extinct',h.name+' опустел после голода.','',i);continue}
   if(w.day%4===0||!h.chief)council(w,h,live);
+  C.decide(w,h,live);
   if(h.projects.length&&w.day-h.projects[0].last>10){
    const p=h.projects.shift();h.bin[2].push(...p.parts);s.interrupted++;
    note(w,'work',h.name+' · проект остановлен, детали вернули.',p.by,i)
@@ -590,15 +608,16 @@ function sunset(w){
     for(const k of [0,1])h.bin[k].splice(0,2);
     w.spent+=4;s.consumed+=4;
     const a=resident(w,'U'+(++w.serial),i,parent.id,parent.gen+1,0);a.custom=parent.custom;a.terms=parent.terms.slice();
-    a.lastBirth=parent.lastBirth=h.lastBirth=w.day;s.births++;
+    C.birth(w,a);a.lastBirth=parent.lastBirth=h.lastBirth=w.day;s.births++;
     note(w,'birth',label(parent)+' → '+label(a)+' · поколение '+a.gen,a.id,i)
    }
   }
  }
  if(w.arrival&&w.day>=3&&w.people.length&&!w.ended){
-  w.arrival=false;const a=resident(w,'B',0);a.x=143;a.y=78;s.arrivals++;
+  w.arrival=false;const a=resident(w,'B',0);a.x=143;a.y=78;C.birth(w,a);s.arrivals++;
   note(w,'first','Б пришёл в Рощу · стартовое событие.',a.id,0)
  }
+ C.record(w);
  if(w.day%10===0||w.ended)push(w.history,{day:w.day,alive:w.people.length,depth:w.depth,
   homes:w.homes.filter(h=>h.active).length,methods:w.recipes.length,short:s.shortages,work:s.shifts,food:s.harvest},90)
 }
@@ -614,7 +633,7 @@ function step(w){
 function invariant(w){
  function check(condition,msg){if(!condition)throw Error(msg+' @'+w?.tick)}
  const ids=new Set(),tokens=new Set(),tools=new Set(),integer=n=>Number.isSafeInteger(n)&&n>=0;
- check(w?.v===80&&integer(w.tick)&&integer(w.day)&&integer(w.seed)&&integer(w.issued)&&integer(w.spent)&&integer(w.serial),'world');
+ check((w?.v===80||w?.v===100)&&integer(w.tick)&&integer(w.day)&&integer(w.seed)&&integer(w.issued)&&integer(w.spent)&&integer(w.serial),'world');
  check(w.homes.length===4&&w.people.length<=32&&w.loose.length<=80&&w.events.length<=72&&w.history.length<=90&&w.trips.length<=36,'bounds');
  check(w.people.length===w.initial+w.totals.arrivals+w.totals.births-w.totals.deaths&&w.ended===!w.people.length,'roster');
  check(countKeys.every(k=>integer(w.totals[k])),'counters');
@@ -643,6 +662,7 @@ function invariant(w){
    check(!tools.has(t.n)&&t.parts.length===3&&t.authors.length===3&&(!t.held||ids.has(t.held)),'tool');tools.add(t.n);units(t.parts,2)
   }
  }
+ if(w.v===100)C.validate(w,check,units);
  units(w.loose.map(x=>x.item));
  check(tokens.size+w.spent===w.issued,'stock '+tokens.size+' + '+w.spent+' / '+w.issued);
  return true
@@ -763,11 +783,16 @@ function migrate(old,types=[]){
  }
  w.initial=w.people.length;w.totals.imported=w.issued;
  note(w,'first','Переход · '+w.initial+' жителей и '+w.issued+' единиц имущества. Началась общая история.');
- invariant(w);return w
+ C.upgrade(w);invariant(w);return w
 }
 function answer(w,id,question){
  const a=person(w,id);if(!a)return 'Житель покинул мир. Его следы остались в истории.';
  const h=w.homes[a.home],q=String(question).toLowerCase();
+ const z=w.commons.towns[h.i],family=w.commons.kin;
+ if(/постро|строи|строй/.test(q))return z.lot?'Строим · '+C.titles[z.lot.i]+'. '+z.vote.why+'. Уже готово частей · '+z.lot.bits.length:'У нас есть '+(z.sites.map((b,i)=>b&&C.titles[i]).filter(Boolean).join(', ')||'место для будущей стройки')+'.';
+ if(/огород|урож|гряд/.test(q))return z.crop?'Посеял '+z.crop.by+'. Созреет к дню '+z.crop.ripe+'.':'Собрано в огороде · '+z.pick+'.';
+ if(/засух|резерв|водосбор/.test(q))return 'Сейчас в резерве '+z.water.length+' воды. Уже использовали '+z.draw+'.';
+ if(/предк|родосл/.test(q))return 'Моя линия · '+ancestors(w,a.id).map(f=>f.id).join(' ← ')+'.';
  if(/семь|родит|дети|дом/.test(q))return 'Мой дом — '+h.name+'. '+(a.parent?'Мой родитель — '+a.parent+'. ':'Я здесь с самого начала. ')+'Дети рядом · '+(w.people.filter(b=>b.parent===id&&b.home===a.home).map(label).join(', ')||'пока никого');
  if(/учил|уме|мастер|знаеш/.test(q))return !a.method?'Пока ищу свой способ.':(a.master?'Проверил на практике':'Ещё нужно попробовать')+' · '+a.method.map(m=>names[m]).join(' + ')+(a.source?' · от '+a.source:'');
  if(/совет|лидер|правил/.test(q))return (h.chief?'Сейчас ведёт '+h.chief:'Пока не договорились')+'. Наш выбор — '+rules[h.rule].toLowerCase()+'.';
@@ -790,7 +815,7 @@ function validateImport(w){
   need(!a.idea||!!w.homes[a.idea.dst]);
   const j=a.work;
   if(j){
-   need(['scout','share','rest','move','settle','trade','aid','gather','gift','study','build','show','read','propose','repair','inspect','listen','signal'].includes(j.kind));
+   need(['community','scout','share','rest','move','settle','trade','aid','gather','gift','study','build','show','read','propose','repair','inspect','listen','signal'].includes(j.kind));
    if(['scout','settle','aid','trade','move'].includes(j.kind))need(!!w.homes[j.dest]);
    if(j.kind==='gather')need([0,1,2].includes(j.k)&&(!j.returning||Array.isArray(j.load)));
    need(!j.record||plan(j.record.plan))
@@ -808,7 +833,32 @@ function validateImport(w){
  return true
 }
 
-const api={validateImport,migrate,answer,start,step,invariant,gift,diagnose,physical,yieldFor,toolName,names,goods,roles,rules,label,sites};
+const C=(root.GenesisCommons||(typeof require==='function'&&require('./commons.js')))({unit,note,act,finish,remember,push,person,physical,range,clamp,label,goods,members,names});
+function upgrade(w){
+ validateImport(w);if(w.v===100)return w;
+ C.upgrade(w);validateImport(w);return w;
+}
+function ancestors(w,id){
+ const line=[],seen=new Set();
+ for(let f=C.kin(w,id);f&&!seen.has(f.id);f=C.kin(w,f.parent)){line.push(f);seen.add(f.id)}
+ return line
+}
+function compare(w,field='works',days=40){
+ if(!['works','aid','adapt','teach','prepare'].includes(field)||!Number.isInteger(days)||days<1||days>80)throw Error('Вариант опыта');
+ const raw=JSON.stringify(w);
+ const branches=[true,false].map(flag=>{
+  const b=JSON.parse(raw);
+  if(['teach','aid'].includes(field))b[field]=flag;else b.commons[field]=flag;
+  for(let i=0;i<days*120;i++)step(b);
+  validateImport(b);const stats=b.commons.stats,prior=w.commons.stats;
+  return {people:b.people.length,survived:!b.ended,day:b.day,loss:stats.shortMeals-prior.shortMeals,
+    deaths:b.totals.deaths-w.totals.deaths,shortages:b.totals.shortages-w.totals.shortages,
+    served:stats.served-prior.served,water:stats.drawn-prior.drawn,food:stats.collected-prior.collected,
+    tools:b.totals.made-w.totals.made,taught:b.totals.taught-w.totals.taught,help:b.totals.relief-w.totals.relief}
+ });
+ return {field,days,start:w.tick,branches}
+}
+const api={upgrade,ancestors,compare,titles:C.titles,costs:C.costs,site:C.site,validateImport,migrate,answer,start,step,invariant,gift,diagnose,physical,yieldFor,toolName,names,goods,roles,rules,label,sites};
 root.GenesisUnited=api;
 if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

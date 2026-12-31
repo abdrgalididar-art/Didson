@@ -646,7 +646,7 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
   }
   {
     const R=require('../ui/united.js'),w=R.start(6);
-    while(w.tick<13200)R.step(w);
+    while(w.tick<20891)R.step(w);
     const data=JSON.stringify({format:'genesis-world-1',world:{tick:w.tick,united:w}});
     assert.ok(await evaluate("paused=true;window.importWorld("+JSON.stringify(data)+")"));
     await until("document.body.classList.contains('united80')&&document.querySelector('#uStats').textContent.length>0");
@@ -655,6 +655,17 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
       assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"));
       if(width===384)await screenshot('united-map');
     }
+    await tap(center('[data-scope=food]'));await until("document.querySelector('[data-scope=food]').getAttribute('aria-pressed')==='true'");
+    await tap(center('[data-scope=lab]'));await until("document.querySelector('[data-experiment=works]')!=null");
+    await tap(center('[data-experiment=works]'));await until("document.querySelectorAll('.cxRow').length===11");
+    await screenshot('communities-compare');
+    assert.equal(await evaluate('window.exportWorld()'),data);
+    await tap(center('[data-pane=homes]'));await until("document.querySelectorAll('.cxTown').length===4");
+    await tap(center('[data-village="2"]'));await until("document.querySelectorAll('.cxTown').length===1");
+    await screenshot('communities-settlement');
+    await tap(center('[data-pane=history]'));await until("!!document.querySelector('#uInfo svg')");
+    await tap(center('[data-pane=map]'));await tap(center('[data-scope=map]'));
+    console.log('GENESIS_COMMONS_OK reserves, comparison, 4 homes, seasonal records and snapshot isolation');
     await tap(center('#uFocus'));await until("!document.querySelector('#uList').hidden");
     await tap(center('#uQuestion button'));await until("document.querySelector('#uAnswer').textContent.length>0");
     await tap(center('[data-pane=craft]'));await sleep(160);await screenshot('united-work');
@@ -674,6 +685,15 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     assert.equal(await evaluate('JSON.parse(exportWorld()).world.united.people.length'),1);
     await tap(center('#uPause'));await until("paused===true");
     await screenshot('united-first');
+    // One running 80.0 world with a loaded courier. Preserve the original before conversion.
+    const fixture=JSON.stringify(require('./fixtures/united80.json').world);
+    const {identifier}=await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem("genesis01",'+JSON.stringify(fixture)+');window.GenesisAI={ready:()=>false,hasModel:()=>false,isModelEnabled:()=>false}'});
+    await send('Page.reload',{ignoreCache:true});await sleep(500);
+    await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
+    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),100);
+    assert.equal(await evaluate("localStorage.getItem('genesis.before100')"),fixture);
+    await send('Page.removeScriptToEvaluateOnNewDocument',{identifier});
+    console.log('GENESIS_80_UPGRADE_OK');
     console.log('GENESIS_UNITED_OK');
   }
   assert.deepEqual(errors,[]);

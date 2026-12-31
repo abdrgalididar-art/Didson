@@ -38,3 +38,19 @@ body.united80>main,body.united80>nav{display:none!important}
 #union80 #uGiftList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}
 #union80 #uGiftList button{padding:7px 3px;font-size:13px}
 @media(max-width:355px){#union80 h1{font-size:19px}#union80 .uStrip{font-size:12px}#union80 .uStrip strong{font-size:14px}#union80 .uBar button{font-size:12px}#union80 .uPanel{padding:10px}}
+#union80 .cxModes{display:flex;align-items:center;gap:4px;background:#14272d;padding:4px;border-radius:14px;margin-bottom:10px}
+#union80 .cxModes button{flex:1;font-size:13px;min-height:36px;padding:7px 3px;border-radius:11px;background:transparent;color:#c1d6d9}
+#union80 .cxModes [aria-pressed=true]{background:#30554e;color:#b7efda}
+#union80 .cxModes [data-scope=lab]{flex:1.2;color:#ffda9b}
+#union80 .cxRow{display:grid;grid-template-columns:minmax(0,1fr) 20% 20%;align-items:center;font-size:13px;min-height:34px;border-bottom:1px solid #254147}
+#union80 .cxRow span,#union80 .cxRow em{text-align:right;font-size:15px;font-weight:bold}
+#union80 .cxTown .uLine{margin-top:6px;padding:5px 0}
+#union80 #uEstate{display:block;width:100%;font-size:13px;color:#bfe2d9;line-height:1.45;padding:8px 11px;text-align:left;background:#14282e;border:1px solid #29434a}
+#union80 #uEstate strong{color:#ffda9b}
+#union80 #uEstate small{margin:0}
+#union80 .cxKin{padding:5px 10px;min-height:34px;flex:none;font-size:13px}
+#union80 #uPeople{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+#union80 .uBox svg{display:block;width:100%;height:auto;margin:5px 0}
+#union80 #uGiftList button{min-height:38px}
+#union80 .uStrip{padding:0 2px}
+#union80 .uBox button[disabled]{opacity:.72}

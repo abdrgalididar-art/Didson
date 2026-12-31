@@ -17,12 +17,13 @@ const stages=['Весна','Лето','Осень','Зима'],season=w=>Math.fl
 const buttons=(data,items)=>items.map(([id,v])=>'<button data-'+data+'="'+esc(id)+'">'+esc(v)+'</button>').join('');
 const control=(id,v)=>'<button class="uAction" data-cmd="'+id+'">'+v+'</button>';
 const sub=(name,v)=>'<h2>'+name+'</h2>'+v;
+let stockMode=false,comparison=null,village=-1;
 let tab='map',chosen='',gift=-1,hits=[],cached=-1,notice='',last=0,raf=0;
 root.innerHTML='<div class="uTop"><h1 id="uTitle"></h1><span id="uSeason"></span></div><div role="status" id="uMessage"></div>'+
- '<div id="uAtlas"><canvas id="uMap" width="1080" height="840" aria-label="Поселения и жители. Коснитесь жителя, чтобы узнать его цель"></canvas>'+
+ '<div id="uAtlas"><div class="cxModes"><button data-scope="map">Поселения</button><button data-scope="food">Запасы</button><button data-scope="lab">Что, если?</button></div><canvas id="uMap" width="1080" height="840" aria-label="Поселения и жители. Коснитесь жителя, чтобы узнать его цель"></canvas>'+
  '<div class="uStrip" id="uStats"></div><div class="uBar"><button id="uPause" aria-label="Пауза">Ⅱ</button>'+buttons('rate',[1,8,30,60].map(i=>[i,i+'×']))+'<button id="uGift">Дать</button></div>'+
- '<div id="uNotice"></div><div id="uGiftList" hidden>'+buttons('item',['Яблоко','Вода',...R.names,'Отмена'].map((v,i)=>[i,v]))+'</div>'+
- '<button class="uPanel" id="uFocus"></button><div id="uRecent"></div></div>'+
+ '<div id="uNotice"></div><div id="uGiftList" hidden>'+buttons('item',['Яблоко','Вода',...R.names,'Семена','Сковорода','Кувшин','Мотыга','Отмена'].map((v,i)=>[i,v]))+'</div>'+
+ '<button class="uPanel" id="uFocus"></button><button id="uEstate"></button><div id="uRecent"></div></div>'+
  '<div id="uList" hidden><div id="uPeople" class="uRow"></div><div id="uProfile"></div><form id="uQuestion"><input maxlength="165" autocomplete="off" id="uAsk" placeholder="Что ты делаешь?" aria-label="Вопрос жителю"><button>Спросить</button></form><div id="uAnswer"></div><div id="uStory"></div></div>'+
  '<div id="uInfo" hidden></div><div class="uTabs">'+tabs.map(([id,name,d])=>'<button data-pane="'+id+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/></svg>'+name+'</button>').join('')+'</div>';
 const canvas=$('uMap'),ctx=canvas.getContext('2d'),paper=document.createElement('canvas');
@@ -82,6 +83,112 @@ function cottage(x,y,c){
  path('M-14 -5L-4-17H8L15-5Z',c,'#674b38',1);path('M-14 -5L-4-17L5-5Z','#ffe5ae','#744d36',.75);
  oval(-4,-8,1.4,1.4,'#81564b');pen.restore()
 }
+function facilities(w,h,now){
+ const z=w.commons.towns[h.i];
+ for(let i=0;i<3;i++){
+  const b=z.sites[i],p=R.site(h,i);
+  if(!b&&z.lot?.i!==i)continue;
+  pen.save();pen.translate(p.x,p.y);
+  oval(0,5,11,4,'#3047345e');
+  if(!b){
+   path('M-8 5v-12m16 12v-12M-8 0H8M-8-5H8','','#7b512e',2);
+   txt(0,-2,z.lot.bits.length+'/'+R.costs[i],'#fff8dd',8)
+  }else if(i===0){
+   plate(-8,-5,16,10,'#b77a44',2);oval(0,4,8,3,'#855631');
+   path('M-8 1q8 4 16 0M-8-3q8 4 16 0','','#f6c38a',1.1);
+   oval(0,-5,8,3.6,'#483b31','#f4d1a5',1.3);
+   if(z.water.length)oval(0,-5,6.5,2.4,'#54c5e3','#a9edfa',.7)
+  }else if(i===1){
+   path('M-10-4L5-8L11 3L-4 7Z','#986038','#e1b570',1.6);
+   for(const k of [-1,0,1]){
+    path('M'+(k*4-2)+' -4l4 8','','#643927',1.5);
+    if(z.crop){oval(k*4-1,-3,2,3,'#9adb60');oval(k*4+1,1,1.8,2.4,w.day>=z.crop.ripe?'#ffce60':'#5fa541')}
+   }
+  }else{
+   plate(-7,-3,14,9,'#79543d',3);path('M-8-3L-5-9H4L8-3Z','#f2a06b','#723f32');
+   plate(-4,0,8,6,'#472e29',3);oval(0,3,2.4,2.9,'#ffbb49');plate(2,-12,3,7,'#8c5949');
+   if(!paused){const y=now/260%8;oval(4+y/4,-13-y,1+y/5,1.6,'#fff8ef8a')}
+  }
+  if(!b?.hp&&b){oval(6,-6,5,5,'#a54530');txt(6,-5,'!','#fff6e0',8)}
+  pen.restore()
+ }
+}
+function overlays(w){
+ for(const h of w.homes){
+  if(!h.active)continue;
+  const z=w.commons.towns[h.i],n=w.people.filter(a=>a.home===h.i).length;
+  const x=Math.max(62,Math.min(298,h.x)),y=h.y-6;
+  plate(x-58,y-29,116,58,'#102b32f5',9);
+  for(const [k,q] of [h.bin[0].length,h.bin[1].length,z.water.length].entries()){
+   const row=y-16+k*16,max=k===2?z.sites[0]?.cap||1:Math.max(n*3,q,1);
+   txt(x-32,row,['Еда','Вода','Резерв'][k],'#d9ebe3',9);
+   plate(x-9,row-2.6,42,5.2,'#335158',2.6);
+   if(q)plate(x-9,row-2.6,Math.max(2,42*q/max),5.2,['#ffca79','#77cde6','#9fe6bf'][k],2.6);
+   txt(x+45,row,q,k!==2&&q<n?'#ff9c7b':'#fffce9',10)
+  }
+ }
+}
+const variants={works:'Общие работы',aid:'Взаимопомощь',adapt:'Уроки испытаний',teach:'Обучение',prepare:'Прогноз запасов'};
+function experiment(w){
+ const x=comparison;
+ let out='<p>Две копии текущего мира проживут 40 дней. В одной выбранная механика работает, в другой отключена. Обе копии исчезнут после расчёта.</p>';
+ out+='<div class="uRow">'+buttons('experiment',Object.entries(variants))+'</div>';
+ if(!x)return out+box('Выбери условие сравнения','Например, как изменится питание, если жители перестанут строить, готовить и работать на огороде?','Игра продолжит идти с выбранной скоростью. Для точного повторения поставь её на паузу.');
+ const [a,b]=x.branches;
+ out+='<div class="uBox"><b>'+esc(variants[x.field])+' · '+x.days+' дней</b><small>От такта '+x.start+' · оба мира начали вместе</small>'+
+ '<div class="cxRow"><small>Итог</small><span>С</span><em>Без</em></div>';
+ for(const [k,name] of Object.entries({people:'Живы',deaths:'Умерли',loss:'Пропущено пайков',shortages:'Дней нехватки¹',served:'Порций из кухни',water:'Из водосборов',food:'Урожай',tools:'Инструменты',taught:'Уроки',help:'Помощь, ед.'})){
+  out+='<div class="cxRow"><div>'+name+'</div><span>'+a[k]+'</span><em>'+b[k]+'</em></div>'
+ }
+ const diff=a.loss-b.loss;
+ return out+'<p>¹ Сумма по всем домам. Вымершие миры перестают потреблять запасы.</p></div>'+
+ box(!a.survived||!b.survived?'Один или оба мира опустели':diff?'С механизмом пропусков на '+Math.abs(diff)+(diff<0?' меньше':' больше'):'Одинаковое число пропусков','Это один опыт. Дальнейшие решения жителей и события могут разойтись. Уже начатые дела могут завершиться в обеих копиях.')
+}
+function graph(w){
+ const items=w.commons.timeline.slice(0,36).reverse();
+ if(items.length<2)return '<p>График появится после двух замеров. Интервал — пять дней.</p>';
+ const pts=items.map((t,i)=>[6+i*288/(items.length-1),76-2*t.n]);
+ const line='M'+pts.map(p=>p.join(',')).join(' L'),first=items[0],end=items.at(-1);
+ return '<div class="uBox"><b>Жители · '+first.n+' → '+end.n+'</b><svg viewBox="0 0 300 86" role="img" aria-label="Изменение населения с дня '+first.day+' по день '+end.day+'">'+
+ '<path d="M6 20H294M6 48H294M6 76H294" stroke="#36515b" fill="none"/><path d="'+line+' L294 76H6Z" fill="#5acaae22"/><path d="'+line+'" fill="none" stroke="#9ce7cd" stroke-width="2.8" stroke-linejoin="round"/>'+
+ '<circle cx="294" cy="'+pts.at(-1)[1]+'" r="4" fill="#ffd186"/></svg><small>Дни '+first.day+'–'+end.day+' · пропусков питания '+(end.loss-first.loss)+' · взято из резерва '+(end.used-first.used)+'</small></div>'
+}
+function settlement(w,h){
+ const z=w.commons.towns[h.i],b=z.sites,v=z.vote;
+ const cells=['Водосбор','Огород','Кухня'];
+ let out='<div class="uBox cxTown"><b>'+esc(h.name)+' · хозяйство</b>';
+ if(v)out+='<small>Совет · '+esc(v.by)+' · '+esc(R.titles[v.i])+' · '+esc(v.yes)+' из '+esc(v.n)+' за. '+esc(v.why)+'.</small>';
+ for(let k=0;k<3;k++){
+  const t=b[k],p=z.lot;
+  if(!t&&p?.i!==k)continue;
+  const status=!t?(p.paused?'На паузе · ':'Строят · ')+p.bits.length+'/'+R.costs[k]:!t.hp?'Нужен ремонт':
+    k===0?z.water.length+' / '+t.cap+' ед. воды':k===1?z.crop?'Сбор с дня '+z.crop.ripe:'Свободен':z.meals.length+' порц. готово';
+  out+='<div class="uLine"><em>'+cells[k]+'</em> · '+esc(status);
+  if(t)out+='<small>Строили '+esc([...new Set(t.authors)].join(', '))+' · износ '+(t.life-t.hp)+'/'+t.life+(t.good?' · с подарком':'')+'</small>';
+  out+='</div>'
+ }
+ if(!v)out+='<small>Для начала стройки нужен совет и хотя бы трое жителей.</small>';
+ out+='<p>Из резерва '+z.draw+' · собрано '+z.pick+' · съедено порций '+z.serve+'</p>';
+ if(z.outlook.some(Boolean))out+='<p>Дополнительная цель на складе · еда +'+z.outlook[0]+' · вода +'+z.outlook[1]+'</p>';
+ if(z.prior.some(Boolean))out+='<p>Перед сменой сезона вспомнили прошлую нехватку.</p>';
+ return out+'</div>'
+}
+function lineage(w,a){
+ const line=R.ancestors(w,a.id),children=w.commons.kin.filter(b=>b.parent===a.id);
+ const entry=b=>'<button class="cxKin" data-who="'+esc(b.id)+'" '+(b.died!=null?'disabled':'')+'>'+esc(b.id)+(b.died!==null?' · †'+esc(b.died):'')+'</button>';
+ return '<div class="uBox"><b>Семья · '+esc(R.label(a))+'</b><small>От жителя к предкам · † день ухода</small><div class="uRow">'+line.slice(0,10).map(entry).join('')+'</div>'+
+ (line.at(-1)?.parent?'<small>Дальние записи не сохранились.</small>':'')+
+ (children.length?'<small>Дети</small><div class="uRow">'+children.map(entry).join('')+'</div>':'')+
+ (a.cooked?'<p>Приготовлено порций · '+esc(a.cooked)+'</p>':'')+'</div>'
+}
+function evidence(w){
+ const c=w.commons,S=c.stats;
+ return box('Испытано · '+S.reviews,'Улучшенных сборок '+S.revised+' · окупились '+S.adopted,'При оценке учитываются масса и время возвращения с грузом.')+
+ c.tests.slice(0,3).map(t=>box('№'+t.n+' · '+(t.ok?'Принят':'Отвергнут')+' · '+w.homes[t.i].name,
+  'С инструментом '+t.actual+' за '+t.full+' такт. Вручную '+t.base+' за '+t.bare+' такт. (расчёт)',
+  'Испытал '+t.by+' · '+t.plan.map(i=>R.names[i]).join(' + '))).join('')
+}
+
 function paint(w,now){
  const t=season(w);if(t!==cached)terrain(t);
  pen=ctx;ctx.setTransform(3,0,0,3,0,0);ctx.drawImage(paper,0,0,360,280);
@@ -102,6 +209,7 @@ function paint(w,now){
    }
    cottage(x,y-6,colors[i]);
    if(h.tools.length)cottage(x+16,y+3,'#c0784c');
+   facilities(w,h,now);
   }else{oval(x,y,12,8,'#415f5066','#d5dfae',1);txt(x,y,h.ruin?'×':'+','#fff6d8',14)}
   const count=w.people.filter(a=>a.home===i).length;
   const name=h.name+(count?' · '+count:'');
@@ -149,10 +257,11 @@ function paint(w,now){
    plate(xx-width/2,yy-7,width,14,'#102d32');txt(xx,yy+.5,tag,'#fff0af',9)
   }
  }
+ if(stockMode)overlays(w);
 }
 function focus(w){
  let a=w.people.find(p=>p.id===chosen);
- if(!a){a=w.people.find(p=>p.id===w.focus)||w.people.find(p=>p.work)||w.people[0];chosen=a?.id||'';put('uAnswer','')}
+ if(!a){a=w.people.find(p=>chosen&&p.parent===chosen)||w.people.find(p=>p.id===w.focus)||w.people.find(p=>p.work)||w.people[0];chosen=a?.id||'';put('uAnswer','')}
  return a
 }
 function details(w,a){
@@ -172,16 +281,17 @@ function craft(w){
   }
   if(!h.tools.length&&!p)out+='<p>Жители пока обходятся без инструмента.</p>'
  }
- return out+sub('Испытания',w.proof.map(x=>box('День '+x.day+' · '+w.homes[x.home].name+' · '+R.goods[x.k]+' '+x.base+' → '+x.actual,
+ return evidence(w)+out+sub('Успешные испытания',w.proof.map(x=>box('День '+x.day+' · '+w.homes[x.home].name+' · '+R.goods[x.k]+' '+x.base+' → '+x.actual,
   x.reason+'. Заметил '+x.by+', собрал '+x.maker+', испытал '+x.user+'.',
   x.plan.map(i=>R.names[i]).join(' + ')+' · деталей '+x.cost+' · по этапам '+x.steps.join(' → '))).join('')||'<p>Здесь появится сравнение с обычным походом.</p>')
 }
 function homes(w){
- let out='';
- for(const h of w.homes){
+ let out='<div class="uRow">'+buttons('village',[[-1,'Все'],...w.homes.map(h=>[h.i,h.name])])+'</div>';
+ for(const h of w.homes.filter(b=>village===-1||b.i===village)){
   const group=w.people.filter(a=>a.home===h.i),n=group.length;
   out+=box(h.name+' · '+(n?n+' жит.':h.building?'в пути '+h.building:h.ruin?'оставлен':'свободно')+(h.closed>w.day?' · дорога закрыта до дня '+h.closed:''),
    h.bin.map((v,k)=>R.goods[k]+' '+v.length).join(' · '),n?('Ведёт '+(h.chief||'совет не выбран')+' · '+R.rules[h.rule]+' · '+(h.proposal||'ожидают голосования')+'. Местные слова для еды, воды и сырья — '+h.lex.join(', ')+'.'):'');
+  if(n||w.commons.towns[h.i].vote)out+=settlement(w,h);
  }
  if(w.structures?.length)out+=sub('Наследие поляны',w.structures.map(b=>box(({well:'Колодец',garden:'Сад',hearth:'Очаг',outpost:'Пост '+b.id})[b.kind]||'Постройка',w.homes[b.home].name+' · '+b.by,b.extra?'Мест на складе +'+b.extra+' · исходные детали '+b.parts.join(', '):'Перенесённые запасы учтены в доме')).join(''));
  const transporting=w.people.filter(a=>a.work?.load?.length);
@@ -192,27 +302,30 @@ function homes(w){
 }
 function history(w){
  const t=w.totals;
- return box('День '+(w.day+1)+' · '+w.people.length+' жит.','Родилось '+t.births+' · умерло '+t.deaths+' · поколений '+w.depth,'Пришли на старте · '+(w.initial+t.arrivals)+' · подарков '+t.gifts+' · дней дефицита по всем домам '+t.shortages)+
+ return graph(w)+box('День '+(w.day+1)+' · '+w.people.length+' жит.','Родилось '+t.births+' · умерло '+t.deaths+' · поколений '+w.depth,'Пришли на старте · '+(w.initial+t.arrivals)+' · подарков '+t.gifts+' · дней дефицита по всем домам '+t.shortages)+
  (w.migrated?box('Переход из прежнего мира','Такт '+w.originTick+' · жителей '+w.initial+' · единиц имущества '+t.imported,'В общей истории отсчёт дней начался заново.'):'')+
- sub('Семьи и события',lines(w.events.slice(0,25)))+
+ sub('Жизнь поселений',lines(w.commons.events.slice(0,8)))+sub('Семьи и события',lines(w.events.slice(0,25)))+
  sub('Кризисы',w.crisisLog.map(e=>box('День '+e.day+' · '+w.homes[e.home].name,e.result||'Идёт наблюдение',e.victim?'Потерян мастер '+e.victim:'')).join('')||'<p>Кризисов ещё не было.</p>')+
  sub('Вехи мира',lines(w.landmarks))+sub('Память об ушедших',lines(w.graves.map(a=>({day:a.day,text:a.id+' · '+a.cause+' · поколение '+a.gen+(a.parent?' · родитель '+a.parent:'')}))))
 }
 function save(w){
- return box('Единый мир · 80.0','День '+(w.day+1)+' · такт '+w.tick+' · '+(paused?'на паузе':'идёт расчёт'),'Решения и ответы жителей рассчитываются на устройстве. GGUF доступна на классической поляне.')+
+ let original=false;
+ try{original=!!localStorage.getItem('genesis.before100')}catch(_){}
+ return box('Единый мир · 100.0','День '+(w.day+1)+' · такт '+w.tick+' · '+(paused?'на паузе':'идёт расчёт'),'Решения и ответы жителей рассчитываются на устройстве. GGUF доступна на классической поляне.')+
  sub('Пока меня нет','<p>При возвращении считаем один день за 10 минут отсутствия, до '+spanMax+' дней. Пауза останавливает расчёт.</p>'+
  control('away',spanEnabled?'Отключить расчёт в отсутствие':'Включить расчёт в отсутствие')+
  control('advance','Прожить 10 дней без вмешательства')+
  (w.away?box((w.away.away?'В отсутствие':'Пропуск')+' · '+w.away.days+' д.'+(w.away.capped?' · достигнут предел':''),'Родилось '+w.away.births+' · умерло '+w.away.deaths+' · доставок '+w.away.cargo,'Такты '+w.away.start+' — '+w.away.end):'')+
+ (w.away?.miss!=null?box('Итоги пропуска','С огорода '+w.away.food+' · воды из резерва '+w.away.drawn+' · порций кухни '+w.away.meals,'Пропущено пайков · '+w.away.miss):'')+
  (spanUndoKey?control('undo','Вернуть мир к началу расчёта'):''))+
  sub('Сохранения',control('export','Экспортировать мир в JSON')+control('import','Открыть мир из файла')+
- (hasPrevious?control('restore','Вернуть предыдущий мир · такт '+previousTick):'')+control('copy','Обновить резервную копию'))+
+ (hasPrevious?control('restore','Вернуть предыдущий мир · такт '+previousTick):'')+control('copy','Обновить резервную копию')+(original?control('restore80','Восстановить мир при обновлении с 80.0'):''))+
  sub('Начать сначала',control('fresh','Новый единый мир')+control('origin','Классическая поляна')+control('map','Вернуться на карту'))
 }
 function frame(){
  const w=s.united;if(!w||root.hidden)return;
  const a=focus(w),t=w.totals;
- put('uTitle',tab==='save'?'Мир и сохранения':tab==='map'?'Единый мир':tabs.find(t=>t[0]===tab)[1]);
+ put('uTitle',tab==='lab'?'Что, если?':tab==='save'?'Мир и сохранения':tab==='map'?'Единый мир':tabs.find(t=>t[0]===tab)[1]);
  put('uSeason',stages[season(w)]+' · день '+(w.day+1));
  put('uMessage',saveProblem||notice||(w.ended?'Мир опустел. История сохранилась.':w.away?.away&&w.tick-w.away.end<120?'Пока вас не было · '+w.away.days+' д.'+(w.away.capped?' (предел)':'')+' · отмена в меню «Мир»':''));
  if(tab==='map'){
@@ -222,6 +335,13 @@ function frame(){
   for(const e of root.querySelectorAll('[data-rate]'))e.setAttribute('aria-pressed',String(+e.dataset.rate===clockSpeed&&!paused));
   $('uGift').disabled=w.ended;
   markup('uFocus',a?details(w,a):'<b>История завершена</b>');
+  const house=w.homes[a?.home??0],z=w.commons.towns[house.i];
+  $('uEstate').hidden=!a;
+  const goal=z.lot?'Строят · '+R.titles[z.lot.i]+' '+z.lot.bits.length+'/'+R.costs[z.lot.i]:
+   z.crop?'Сбор урожая · день '+z.crop.ripe:z.meals.length?'Готово порций · '+z.meals.length:
+   z.water.length?'Водосбор · '+z.water.length+' ед.':z.sites.filter(Boolean).length?'Постройки · '+z.sites.filter(Boolean).length:'Запасы семьи';
+  markup('uEstate','<strong>'+esc(house.name)+' · '+esc(goal)+'</strong><small>Еда '+house.bin[0].length+'　 Вода '+house.bin[1].length+'　 Сырьё '+house.bin[2].length+'　 ›</small>');
+  for(const e of root.querySelectorAll('[data-scope]'))e.setAttribute('aria-pressed',String(e.dataset.scope===(stockMode?'food':'map')));
   markup('uRecent',lines(w.events.slice(0,2)));
   put('uNotice',gift>=0?'Коснитесь карты, чтобы оставить предмет.':w.tick<600?'Коснитесь жителя, чтобы узнать его замысел.':'');
   paint(w,performance.now())
@@ -232,8 +352,12 @@ function frame(){
   markup('uProfile',a?'<div class="uPanel">'+details(w,a)+'</div>'+box(R.roles[a.role]+' · '+a.age+' д. · поколение '+a.gen,
    'Здоровье '+a.health+'/7 · силы '+Math.round(a.energy)+' · доверие '+Math.round(a.trust)+(a.parent?' · родитель '+a.parent:''),
    a.method?(a.lesson||'опыт')+' · '+a.method.map(k=>R.names[k]).join(' + ')+(a.source?' от '+a.source:'')+(a.master?' · освоено':' · нужна проверка'):'Ищет свой способ'):'<p>Жителей не осталось.</p>');
-  markup('uStory',a?sub('Последние поступки',a.memory.map(j=>box('День '+j.day+' · '+j.verb,j.why,j.result)).join('')):'')
- }else markup('uInfo',({homes,history,craft,save})[tab](w))
+  markup('uStory',a?lineage(w,a)+sub('Последние поступки',a.memory.map(j=>box('День '+j.day+' · '+j.verb,j.why,j.result)).join('')):'')
+ }else{
+  markup('uInfo',({homes,history,craft,save,lab:experiment})[tab](w));
+  if(tab==='lab')for(const b of root.querySelectorAll('[data-experiment]'))b.setAttribute('aria-pressed',String(b.dataset.experiment===comparison?.field));
+  if(tab==='homes')for(const b of root.querySelectorAll('[data-village]'))b.setAttribute('aria-pressed',String(+b.dataset.village===village));
+ }
 }
 function show(next){
  tab=next;gift=-1;notice='';$('uGiftList').hidden=true;
@@ -248,12 +372,12 @@ function tick(time){
 }
 function changed(){
  const active=!!s.united;document.body.classList.toggle('united80',active);root.hidden=!active;
- cancelAnimationFrame(raf);chosen='';put('uAnswer','');$('uAsk').value='';
+ cancelAnimationFrame(raf);stockMode=false;comparison=null;village=-1;chosen='';put('uAnswer','');$('uAsk').value='';
  put('modelFlag',active?'Мир':window.GenesisAI?.isModelEnabled?.()?'GGUF':'Локально');
  if(active){show('map');raf=requestAnimationFrame(tick)}
 }
 function back(){
- if(tab!=='map'||!$('uGiftList').hidden||gift>=0){show('map');return true}
+ if(tab!=='map'||!$('uGiftList').hidden||gift>=0||stockMode){stockMode=false;show('map');return true}
  return false
 }
 $('enter80').onclick=()=>{
@@ -263,24 +387,33 @@ $('enter80').onclick=()=>{
 canvas.onclick=e=>{
  const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)*360/b.width,y=(e.clientY-b.top)*280/b.height;
  if(gift>=0){
-  const ok=R.gift(s.united,Math.min(2,gift),x,y,Math.max(0,gift-2));gift=-1;
+  const ok=R.gift(s.united,Math.min(2,gift),x,y,Math.max(0,gift-2),['seeds','pan','jar','hoe'][gift-8]);gift=-1;
   if(ok)persistWorld();notice=ok?'Предмет оставлен. Кто его возьмёт, решают жители.':'Свободного места нет.';frame();return
  }
+ const h=s.united.homes.find(b=>Math.hypot(b.x-x,b.y-51-y)<19||stockMode&&b.active&&Math.abs(b.x-x)<60&&Math.abs(b.y-6-y)<30);
+ if(h){village=h.i;show('homes');return}
  const near=hits.slice().reverse().sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
  if(near&&Math.hypot(near.x-x,near.y-y)<18){chosen=near.id;put('uAnswer','');show('people');return}
- if(s.united.homes.some(h=>Math.hypot(h.x-x,h.y-51-y)<19))show('homes')
+
 };
 $('uQuestion').onsubmit=e=>{e.preventDefault();put('uAnswer',R.answer(s.united,chosen,$('uAsk').value));$('uAsk').value=''};
+$('uEstate').onclick=()=>{village=focus(s.united)?.home??-1;show('homes')};
 $('uFocus').onclick=()=>show(s.united.ended?'history':'people');
 $('uPause').onclick=()=>{paused=!paused;persistWorld();frame()};
 $('uGift').onclick=()=>{gift=-1;notice='';$('uGiftList').hidden=!$('uGiftList').hidden;frame()};
 root.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||!s.united)return;
  const d=b.dataset;
- if(d.pane)return show(d.pane);
+ if(d.pane){village=-1;return show(d.pane)}
+ if(d.scope){if(d.scope==='lab')return show('lab');stockMode=d.scope==='food';return show('map')}
+ if(d.experiment){
+  try{comparison=R.compare(s.united,d.experiment,40);notice=''}catch(_){notice='Сравнение недоступно. Исходный мир сохранён.'}
+  frame();return
+ }
+ if(d.village){village=+d.village;frame();return}
  if(d.who){chosen=d.who;put('uAnswer','');frame();return}
  if(d.rate){clockSpeed=+d.rate;paused=false;persistWorld();frame();return}
- if(d.item){gift=+d.item===8?-1:+d.item;$('uGiftList').hidden=true;frame();return}
+ if(d.item){stockMode=false;gift=+d.item===12?-1:+d.item;$('uGiftList').hidden=true;frame();return}
  if(!d.cmd)return;
  const k=d.cmd;notice='';
  if(k==='map')return show('map');
@@ -288,6 +421,7 @@ root.addEventListener('click',e=>{
  if(k==='away')spanSet(!spanEnabled);
  if(k==='advance'&&confirm('Рассчитать 10 дней? Это заменит точку отката предыдущего расчёта.')){if(!runUnitedSpan(10))notice='Расчёт недоступен.'}
  if(k==='copy'&&confirm('Перезаписать предыдущую резервную копию?'))notice=checkpoint()?'Копия сохранена.':'Не удалось сохранить копию.';
+ if(k==='restore80'&&confirm('Вернуть состояние до обновления? Текущий мир заменит предыдущую резервную копию.')){if(!restore80())notice='Копия не открылась.'}
  if(k==='restore'&&confirm('Сменить мир? Нынешний останется в резервной копии.')){if(!openPrevious())notice='Копия не открылась.'}
  if(k==='undo'&&confirm('Отменить все изменения после начала пропуска дней?')){if(!spanUndo())notice='Откат недоступен.'}
  if(['origin','fresh'].includes(k)&&confirm('Начать новый мир? Нынешний заменит предыдущую копию.')){if(!makeNewWorld(k==='fresh'?'united':'origin'))notice='Не удалось начать мир.'}

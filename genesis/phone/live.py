@@ -113,7 +113,8 @@ def drive():
  apk.unlink()
 def probe():
  time.sleep(5)
- find('GENESIS FORK 11',tries=15)
+ screenshot('probe'+sys.argv[2])
+ find('GENESIS 1 AFTER START' if sys.argv[2]=='1' else 'GENESIS 2 AFTER 1',tries=12)
  print('PHONE_CODE_ACTIVE')
 try:
  if '--probe' in sys.argv:probe()

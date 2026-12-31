@@ -31,16 +31,18 @@ sleep 12
 adb install -t genesis/probe/build/outputs/apk/debug/probe-debug.apk
 adb logcat -c
 adb shell am start -W -n org.didson.genesis.probe/.MainActivity
-for i in {1..30};do
+for i in {1..70};do
   if adb logcat -d -s GenesisCheck:V |grep -Eq 'PHONE_REBUILD_OK|PHONE_FAILED'; then break;fi
   sleep 1
 done
 adb logcat -d -s GenesisCheck:V AndroidRuntime:E |tail -70
 adb logcat -d -s GenesisCheck:V | grep -F 'PHONE_REBUILD_OK'
-apk="$RUNNER_TEMP/branch.apk"
-adb exec-out run-as org.didson.genesis.probe cat files/branch.apk > "$apk"
-"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
-unzip -p "$apk" assets/ui/ego-dispatch.js
-adb install "$apk"
-adb shell am start -W -n org.didson.genesis.seed/.MainActivity
-python3 genesis/phone/live.py --probe
+for n in 1 2;do
+  apk="$RUNNER_TEMP/branch$n.apk"
+  adb exec-out run-as org.didson.genesis.probe cat "files/probe$n/world.apk" > "$apk"
+  "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
+  "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk"|head -22 || true
+  adb install -r "$apk"
+  adb shell am start -W -n org.didson.genesis.orbit/.MainActivity
+  python3 genesis/phone/live.py --probe "$n"
+done

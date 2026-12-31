@@ -1,11 +1,13 @@
-// The lab shell has its own package, no native bridge and no signing credentials.
-dependencies { implementation 'com.android.tools.build:apksig:8.7.3' }
-android.sourceSets.main.java.srcDir(rootProject.file('phone/src'))
-android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('labAssets'))
-tasks.register('bundleLabShell', Sync) {
-    dependsOn ':seed:assembleRelease'
-    from(rootProject.file('seed/build/outputs/apk/release')) { include 'seed-release-unsigned.apk'; rename { 'shell.bin' } }
-    into layout.buildDirectory.dir('labAssets')
-    doLast { if(!new File(destinationDir,'shell.bin').isFile()) throw new GradleException('Missing lab shell') }
+// The Android compiler is used as a library. No input DEX, prebuilt APK or shell.
+dependencies {
+    implementation 'com.android.tools.build:apksig:8.7.3'
+    implementation('org.smali:smali:2.5.2') {
+        exclude group: 'org.antlr', module:'antlr'
+        exclude group: 'org.antlr', module:'stringtemplate'
+        exclude group: 'com.google.guava', module:'guava'
+    }
+    implementation 'org.antlr:antlr-runtime:3.5.2'
+    implementation 'com.google.guava:guava:31.1-android'
 }
-tasks.named('preBuild').configure { dependsOn 'bundleLabShell' }
+android.sourceSets.main.java.srcDir(rootProject.file('phone/src'))
+android.packaging.resources.excludes.addAll(['META-INF/DEPENDENCIES','META-INF/LICENSE*','META-INF/NOTICE*','META-INF/versions/**'])

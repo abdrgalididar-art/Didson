@@ -1,0 +1,510 @@
+{
+  "source": "7fa0c49274d30c3122ec9e0190a126aa69bf25760f5000024a9cea14b915eed4",
+  "start": 351,
+  "editions": [
+    {
+      "day": 353,
+      "id": 1,
+      "action": "released",
+      "rules": [
+        [
+          3,
+          1,
+          2,
+          4,
+          1,
+          2
+        ],
+        [
+          3,
+          0,
+          2,
+          2,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0,
+          3,
+          2,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          3,
+          2,
+          2
+        ]
+      ],
+      "previous": [],
+      "population": 56,
+      "deals": 4,
+      "effect": [
+        {
+          "people": 52,
+          "miss": 0,
+          "dead": 0,
+          "meals": 29,
+          "trades": 21,
+          "teach": 11,
+          "output": 68,
+          "disputes": 8,
+          "work": 29,
+          "build": 0,
+          "variety": 0,
+          "wins": 19,
+          "stress": 192,
+          "hits": 0
+        },
+        {
+          "people": 52,
+          "miss": 0,
+          "dead": 0,
+          "meals": 29,
+          "trades": 21,
+          "teach": 11,
+          "output": 73,
+          "disputes": 9,
+          "work": 29,
+          "build": 0,
+          "variety": 0,
+          "wins": 21,
+          "stress": 192,
+          "hits": 68
+        }
+      ],
+      "files": [
+        {
+          "file": "EGO-001.html",
+          "bytes": 813362,
+          "sha256": "e429d83aa2c4348057838186cafb60322fd7a086e97b043db1d14052510b9eda"
+        },
+        {
+          "file": "EGO-001.json",
+          "bytes": 506849,
+          "sha256": "96c84618e3308f48ec3d5e1fb4bb049497192acca209f3dad952578354ab6673"
+        },
+        {
+          "file": "EGO-001.js",
+          "bytes": 294,
+          "sha256": "25a664377c32270e4ac2bfc7e3503aabbf12528c1efe1744e7f7db782ba1aa95"
+        }
+      ]
+    },
+    {
+      "day": 374,
+      "id": 2,
+      "action": "released",
+      "rules": [
+        [
+          0,
+          0,
+          3,
+          0,
+          2,
+          0
+        ],
+        [
+          3,
+          1,
+          0,
+          4,
+          2,
+          0
+        ],
+        [
+          2,
+          1,
+          1,
+          1,
+          0,
+          1
+        ]
+      ],
+      "previous": [
+        [
+          3,
+          1,
+          2,
+          4,
+          1,
+          2
+        ],
+        [
+          3,
+          0,
+          2,
+          2,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0,
+          3,
+          2,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          3,
+          2,
+          2
+        ]
+      ],
+      "population": 56,
+      "deals": 54,
+      "effect": [
+        {
+          "people": 56,
+          "miss": 0,
+          "dead": 0,
+          "meals": 26,
+          "trades": 22,
+          "teach": 18,
+          "output": 63,
+          "disputes": 3,
+          "work": 26,
+          "build": 0,
+          "variety": 0,
+          "wins": 54,
+          "stress": 0,
+          "hits": 65
+        },
+        {
+          "people": 56,
+          "miss": 0,
+          "dead": 0,
+          "meals": 70,
+          "trades": 20,
+          "teach": 11,
+          "output": 96,
+          "disputes": 1,
+          "work": 39,
+          "build": 0,
+          "variety": 0,
+          "wins": 52,
+          "stress": 0,
+          "hits": 158
+        }
+      ],
+      "files": [
+        {
+          "file": "EGO-002.html",
+          "bytes": 820080,
+          "sha256": "44e574d7730b221e25a9ea8bd98a7b2f82bc3fe0afe988d9f2a9f3570ac6c7e1"
+        },
+        {
+          "file": "EGO-002.json",
+          "bytes": 513619,
+          "sha256": "3073764411fb6eea1a907d1ebe54eeafb62cc1c4ce4e3c97395efbe88a3cf5dc"
+        },
+        {
+          "file": "EGO-002.js",
+          "bytes": 242,
+          "sha256": "64d16e0061fc5e0e122a9b2960b91da1b74cb2429995dc439b608a5674cb1e91"
+        }
+      ]
+    },
+    {
+      "day": 427,
+      "id": 3,
+      "action": "released",
+      "rules": [
+        [
+          2,
+          0,
+          2,
+          0,
+          1,
+          0
+        ],
+        [
+          2,
+          1,
+          2,
+          4,
+          0,
+          1
+        ],
+        [
+          4,
+          0,
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          5,
+          1,
+          3,
+          1,
+          2,
+          0
+        ],
+        [
+          7,
+          0,
+          1,
+          1,
+          2,
+          2
+        ]
+      ],
+      "previous": [
+        [
+          0,
+          0,
+          3,
+          0,
+          2,
+          0
+        ],
+        [
+          3,
+          1,
+          0,
+          4,
+          2,
+          0
+        ],
+        [
+          2,
+          1,
+          1,
+          1,
+          0,
+          1
+        ]
+      ],
+      "population": 56,
+      "deals": 144,
+      "effect": [
+        {
+          "people": 56,
+          "miss": 0,
+          "dead": 0,
+          "meals": 53,
+          "trades": 13,
+          "teach": 19,
+          "output": 83,
+          "disputes": 1,
+          "work": 39,
+          "build": 2,
+          "variety": 2,
+          "wins": 34,
+          "stress": 42,
+          "hits": 167
+        },
+        {
+          "people": 56,
+          "miss": 0,
+          "dead": 0,
+          "meals": 117,
+          "trades": 10,
+          "teach": 7,
+          "output": 101,
+          "disputes": 0,
+          "work": 53,
+          "build": 2,
+          "variety": 2,
+          "wins": 34,
+          "stress": 45,
+          "hits": 162
+        }
+      ],
+      "files": [
+        {
+          "file": "EGO-003.html",
+          "bytes": 839281,
+          "sha256": "0b6dbb6916ebc3fbcb88aa5db10912db2db916878c0f9909b0bb22ad200b108a"
+        },
+        {
+          "file": "EGO-003.json",
+          "bytes": 532719,
+          "sha256": "df0f5c23631844926bc868bc794d90bea28f7e908bb0a7b000bb413d0e9bcdd8"
+        },
+        {
+          "file": "EGO-003.js",
+          "bytes": 348,
+          "sha256": "792ec37020256fd0cae8c7f52097003031f5778ff120c93e427e2976678fc250"
+        }
+      ]
+    },
+    {
+      "day": 441,
+      "id": 4,
+      "action": "rollback",
+      "rules": [
+        [
+          0,
+          0,
+          3,
+          0,
+          2,
+          0
+        ],
+        [
+          3,
+          1,
+          0,
+          4,
+          2,
+          0
+        ],
+        [
+          2,
+          1,
+          1,
+          1,
+          0,
+          1
+        ]
+      ],
+      "previous": [
+        [
+          2,
+          0,
+          2,
+          0,
+          1,
+          0
+        ],
+        [
+          2,
+          1,
+          2,
+          4,
+          0,
+          1
+        ],
+        [
+          4,
+          0,
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          5,
+          1,
+          3,
+          1,
+          2,
+          0
+        ],
+        [
+          7,
+          0,
+          1,
+          1,
+          2,
+          2
+        ]
+      ],
+      "population": 56,
+      "deals": 157,
+      "effect": [
+        {
+          "people": 56,
+          "miss": 0,
+          "dead": 0,
+          "meals": 71,
+          "trades": 20,
+          "teach": 23,
+          "output": 116,
+          "disputes": 2,
+          "work": 53,
+          "build": 2,
+          "variety": 2,
+          "wins": 46,
+          "stress": 112,
+          "hits": 229
+        },
+        {
+          "people": 56,
+          "miss": 0,
+          "dead": 0,
+          "meals": 151,
+          "trades": 13,
+          "teach": 10,
+          "output": 141,
+          "disputes": 0,
+          "work": 70,
+          "build": 3,
+          "variety": 3,
+          "wins": 45,
+          "stress": 158
+        }
+      ],
+      "files": [
+        {
+          "file": "EGO-004.html",
+          "bytes": 828692,
+          "sha256": "7de1e0c8159386d5234381517e26977205cfde2d23a3b9b0ad9b088f4bd9f30c"
+        },
+        {
+          "file": "EGO-004.json",
+          "bytes": 522221,
+          "sha256": "a02acc34661f94a83ba846249ac47a75ea452cd1b5d045325f680004b240ab40"
+        },
+        {
+          "file": "EGO-004.js",
+          "bytes": 242,
+          "sha256": "64d16e0061fc5e0e122a9b2960b91da1b74cb2429995dc439b608a5674cb1e91"
+        }
+      ]
+    }
+  ],
+  "supply": [
+    {
+      "day": 377,
+      "book": [
+        {
+          "when": 192,
+          "s": -2.06,
+          "pass": false
+        },
+        {
+          "when": 140,
+          "s": 0.06,
+          "pass": true,
+          "long": [
+            203.06,
+            null
+          ]
+        },
+        {
+          "when": 62,
+          "s": 0.06,
+          "pass": true
+        },
+        {
+          "when": 10,
+          "s": -2.33,
+          "pass": false
+        }
+      ],
+      "chosen": 140
+    }
+  ],
+  "days": 90,
+  "tried": 15,
+  "accepted": 3,
+  "undone": 1,
+  "trained": 629,
+  "finished": {
+    "file": "world.json",
+    "bytes": 522221,
+    "sha256": "a02acc34661f94a83ba846249ac47a75ea452cd1b5d045325f680004b240ab40"
+  }
+}

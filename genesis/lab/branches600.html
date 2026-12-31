@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Genesis 600.0 · На что влияет обучение</title>
+<style>
+*{box-sizing:border-box}body{color:#fff6de;background:#102526;margin:auto;max-width:1230px;padding:24px 16px 40px;font:16px/1.45 system-ui,sans-serif}
+h1,h2{margin:8px 0;line-height:1.11;letter-spacing:-.03em}h1{font-size:clamp(28px,4.4vw,50px)}h2{font-size:clamp(22px,2.3vw,29px)}
+header p{max-width:780px}.brand,.top{color:#9fe9c8;font-weight:750;letter-spacing:.13em;font-size:12px;text-transform:uppercase}
+p{margin:9px 0 17px;color:#bdd7d5}.controls{background:#102526f7;position:sticky;top:0;z-index:2;padding:12px 0 10px}
+.bar{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.bar button:first-child{background:#a1ebc8;color:#133a38;min-width:200px}
+button{font:inherit;font-weight:700;cursor:pointer;border-radius:13px;padding:12px 16px;color:#ffe2a8;background:#2b5051;border:0;min-height:46px}
+button:hover{filter:brightness(1.12)}button:disabled{opacity:.46;cursor:default}.rule{height:5px;background:#294342;border-radius:10px;margin:12px 0 0}.rule div{height:5px;border-radius:10px;background:#9de9c6}
+#date{margin-left:auto;padding-left:4px;font-weight:700}main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:11px}
+article{border:1px solid #345651;border-radius:19px;padding:16px 14px;background:#183739;display:flex;flex-direction:column}article:first-child{border-color:#73b69f}
+.top{display:flex;align-items:center;gap:10px}.top span{background:#294f4d;color:#fff2ce;padding:4px 7px;border-radius:7px}
+canvas{width:100%;height:auto;aspect-ratio:4/3;border-radius:13px;margin-top:4px;display:block}
+.numbers{display:grid;grid-template-columns:repeat(4,1fr);padding:13px 0;text-align:center}.numbers div+div{border-left:1px solid #315350}
+strong{display:block;font-size:24px;line-height:1.15}small,.note,.edition{color:#bad7d2;font-size:13px}.note{margin:1px 0 10px}.edition{color:#ffda94;font-weight:700}
+article p[id^="desc"]{white-space:pre-line;background:#122c2e;padding:13px;border-radius:12px;flex:1;font-size:15px}
+article p.hit{color:#ffe4ac;background:#313b32}summary{font-weight:700;font-size:18px;cursor:pointer;margin-top:20px}details{max-width:800px}#warning{color:#ffd0b0}
+@media(max-width:850px){body{max-width:520px;padding:22px 12px}main{grid-template-columns:1fr}.bar{display:grid;grid-template-columns:1fr auto auto}.bar button:first-child{min-width:0}button{font-size:14px;padding:10px 9px}#date{font-size:14px;grid-column:1/-1;width:100%;text-align:center}.controls{padding:9px 0 5px}.rule{margin:4px 0 0}}
+</style>
+</head>
+<body><header>
+<div class="brand">Genesis　/　600.0　 ·　 Опыт с нейросетью</div><h1>Что меняет обучение?</h1>
+<p>В трёх копиях одного мира наступил 44-й день. В двух копиях мы вернули части нейросетей начальные веса. Проживите ещё 20 дней и посмотрите, когда жители и EGO впервые примут разные решения.</p></header>
+<div class="controls"><div class="bar"><button id="run">Сравнить 20 дней</button><button id="one">+1 день</button><button id="reset">Сначала</button><span id="date"></span></div><div class="rule"><div id="meter"></div></div></div>
+<div id="warning" role="alert"></div>
+<main><article>
+ <div class="top"><span>01</span><b>Исходный мир</b></div>
+ <h2>Обученный мир</h2><p class="note" id="changed0"></p>
+ <canvas id="scene0" width="1200" height="900" aria-label="Обученный мир"></canvas>
+ <div class="numbers"><div><strong id="people0">—</strong><small>Жители</small></div><div><strong id="meals0">—</strong><small>Порции</small></div><div><strong id="deals0">—</strong><small>Сделки</small></div><div><strong id="teach0">—</strong><small>Уроки</small></div></div>
+ <div class="edition" id="policy0"></div>
+ <p id="desc0"></p>
+ <button id="save0">Сохранить ветку в HTML ↓</button>
+</article><article>
+ <div class="top"><span>02</span><b>Сброс личных весов</b></div>
+ <h2>Сети жителей</h2><p class="note" id="changed1"></p>
+ <canvas id="scene1" width="1200" height="900" aria-label="Сети жителей"></canvas>
+ <div class="numbers"><div><strong id="people1">—</strong><small>Жители</small></div><div><strong id="meals1">—</strong><small>Порции</small></div><div><strong id="deals1">—</strong><small>Сделки</small></div><div><strong id="teach1">—</strong><small>Уроки</small></div></div>
+ <div class="edition" id="policy1"></div>
+ <p id="desc1"></p>
+ <button id="save1">Сохранить ветку в HTML ↓</button>
+</article><article>
+ <div class="top"><span>03</span><b>Сброс весов EGO</b></div>
+ <h2>Генератор EGO</h2><p class="note" id="changed2"></p>
+ <canvas id="scene2" width="1200" height="900" aria-label="Генератор EGO"></canvas>
+ <div class="numbers"><div><strong id="people2">—</strong><small>Жители</small></div><div><strong id="meals2">—</strong><small>Порции</small></div><div><strong id="deals2">—</strong><small>Сделки</small></div><div><strong id="teach2">—</strong><small>Уроки</small></div></div>
+ <div class="edition" id="policy2"></div>
+ <p id="desc2"></p>
+ <button id="save2">Сохранить ветку в HTML ↓</button>
+</article></main>
+<details open><summary>Как читать результат</summary>
+<p>Жители подсчитаны на конец дня. Порции, сделки и уроки считаются с начала опыта. В каждой копии показано первое расхождение в выборе занятия или проекта. Кнопка внизу карточки собирает отдельное приложение. Его можно открыть в браузере и продолжить с этого момента.</p>
+<p>Мир №18 взят из обычной симуляции Genesis. В начале совпадают жители, грузы, опыт, активные задания и состояние генераторов случайных чисел. Вторая ветка возвращает жителям веса, которые были у каждого при появлении. Третья возвращает начальные веса сети, которая пишет правила мастерской. Дальше сети вновь учатся в каждой ветке. Остальные механизмы работают одинаково.</p>
+<p>Этот пример выбран за заметное расхождение. Разница в решениях показывает влияние обучения. По одному миру нельзя судить, какая стратегия лучше.</p>
+</details>
+<script id="runtime">@@runtime@@</script>
+<script type="application/json" id="scenario">@@snapshot@@</script>
+<script>@@body@@</script></body></html>

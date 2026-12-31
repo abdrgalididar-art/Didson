@@ -152,6 +152,37 @@ def journal():
  print('PHONE_VISIBLE_INVENTIONS',flush=True)
 
 
+def play_contact():
+ # Use only visible controls in the signed app on the temporary CI emulator.
+ # The clock resumes automatically at 8x and freezes on each new observation.
+ assert os.environ.get('GENESIS_SIGNED')=='1'
+ tap('Пауза',swipe=True)
+ tap('Кто здесь?',swipe=True)
+ find('Оставить яблоко')
+ screenshot('contact-start')
+ tap('Оставить яблоко')
+ tap('Наблюдать')
+ tap('Яблоко там же',tries=28)
+ tap('Наблюдать')
+ find('Яблоко у знака',tries=42)
+ screenshot('contact-sign')
+ tap('Яблоко у знака')
+ find('Совпадение?')
+ screenshot('contact-first')
+ tap('Наблюдать')
+ tap('Яблоко у знака',tries=45)
+ find('Кто-то меня видит')
+ screenshot('contact-second')
+ print('PHONE_OBSERVED_TWO_ANSWERS',flush=True)
+ tap('К карте')
+ time.sleep(2)
+ shell('am','force-stop','org.didson.genesis')
+ start_app('org.didson.genesis')
+ tap('Кто здесь?',swipe=True)
+ find('Кто-то меня видит')
+ screenshot('contact-reopened')
+ print('PHONE_CONTACT_REOPENED',flush=True)
+
 def drive():
  print('CPU',shell('getprop','ro.product.cpu.abilist'),flush=True)
  time.sleep(10);shell('wm','size','1080x2160');shell('wm','density','380');shell('input','keyevent','82');time.sleep(6)
@@ -159,6 +190,7 @@ def drive():
  path=out.parent/'release/EGO-Genesis-1200.0.apk' if signed else 'genesis/app/build/outputs/apk/debug/app-debug.apk'
  print(adb('install','-t',str(path)),flush=True)
  start_app('org.didson.genesis')
+ if os.environ.get('GENESIS_PLAY')=='1':return play_contact()
  wait_download(1)
  find('Автосборка EGO',swipe=True)
  screenshot('automatic')

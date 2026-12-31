@@ -13,6 +13,7 @@ permissions:
   actions: read
 jobs:
   contact:
+    if: "${{ !contains(github.event.head_commit.message, '[play 1200.0]') && !contains(github.event.head_commit.message, '[verify 1200.0]') }}"
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -45,7 +46,8 @@ jobs:
         project: [app]
     timeout-minutes: 18
     env:
-      GENESIS_SIGNED: '0'
+      GENESIS_SIGNED: ${{ (contains(github.event.head_commit.message, '[play 1200.0]') || contains(github.event.head_commit.message, '[verify 1200.0]')) && '1' || '0' }}
+      GENESIS_PLAY: ${{ contains(github.event.head_commit.message, '[play 1200.0]') && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -54,18 +56,33 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Install only the exact release under test
+        if: env.GENESIS_SIGNED == '1'
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53035517049
+          name: Genesis-1200.0
+          path: ${{ runner.temp }}/release/
+      - name: Match the release checksum
+        if: env.GENESIS_SIGNED == '1'
+        run: |
+          cd "$RUNNER_TEMP/release"
+          echo '32247b66eb9cf6f096d939827b32653fcd60716e15355891a1278d65d66a4126  EGO-Genesis-1200.0.apk' | sha256sum -c -
       - uses: gradle/actions/setup-gradle@v4
+        if: env.GENESIS_SIGNED != '1'
         with:
           gradle-version: '8.9'
           cache-disabled: true
       - name: Compile offline Android builder
+        if: env.GENESIS_SIGNED != '1'
         run: gradle -p genesis :${{ matrix.project }}:assembleDebug --no-daemon
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Build, verify and start a child app on API 35
+      - name: Exercise the Android release on API 35
         env:
           GENESIS_FULL: ${{ matrix.project == 'app' && '1' || '0' }}
         run: bash genesis/phone/emulator.sh

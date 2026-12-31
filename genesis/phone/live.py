@@ -98,6 +98,43 @@ def check(edition):
    print('PHONE_NEW_FILE',edition,obj,hashlib.sha256(z.read(obj)).hexdigest(),flush=True)
   print('PHONE_SOURCE_OK',len(ai),apk.stat().st_size,flush=True)
   return z.read('classes.dex')
+# Accessibility waits for an idle window. The gears animate even with the game
+# clock stopped. Read the active tab in the rendered frame on this disposable
+# 1080x2160 test device and verify that the highlight follows the tap.
+def active_tab(tab):
+ import struct
+ for attempt in range(3):
+  time.sleep(.85)
+  frame=sp.check_output(['adb','exec-out','screencap'],timeout=20)
+  w,h,fmt=struct.unpack_from('<III',frame)
+  start=len(frame)-w*h*4
+  assert (w,h)==(1080,2160) and 0<=start<512,(w,h,fmt,start)
+  def marked(x,y):
+   i=start+4*(y*w+x)
+   rgb=frame[i:i+3]
+   return all(abs(x-y)<9 for x,y in zip(rgb,[157,229,198]))
+  rows=[y for y in range(990,1510,4) if marked(134+tab*328,y) and marked(270+tab*328,y) and not marked(134+((tab+1)%3)*328,y)]
+  if len(rows)>=9:
+   cy=(rows[0]+rows[-1])//2
+   print('JOURNAL_TAB',tab,cy,flush=True)
+   return cy
+ raise RuntimeError('Tab highlight missing '+str(tab))
+
+def journal():
+ y=active_tab(0)
+ screenshot('devices')
+ shell('input','tap','535',str(y))
+ y=active_tab(1)
+ screenshot('scheme')
+ shell('input','tap','860',str(y))
+ active_tab(2)
+ screenshot('functions')
+ # Return button in the top left of the non-scrolling header.
+ shell('input','tap','154','190')
+ time.sleep(1)
+ print('PHONE_VISIBLE_INVENTIONS',flush=True)
+
+
 def drive():
  print('CPU',shell('getprop','ro.product.cpu.abilist'),flush=True)
  time.sleep(10);shell('wm','size','1080x2160');shell('wm','density','380');shell('input','keyevent','82');time.sleep(6)
@@ -115,18 +152,7 @@ def drive():
  tap('Пауза',swipe=True)
  print('PHONE_FREEZE_FOR_INSPECTION',flush=True)
  tap('Изобретения',swipe=True)
- find('Чертёж')
- screenshot('devices')
- tap('Чертёж')
- find('Когда срабатывает')
- screenshot('scheme')
- tap('Код')
- find('devices900.js')
- screenshot('functions')
- shell('input','swipe','485','725','485','1800','310')
- time.sleep(.6)
- tap('К карте')
- print('PHONE_VISIBLE_INVENTIONS',flush=True)
+ journal()
  tap('Автосборка EGO',swipe=True)
  find('К миру')
  find('APK №1 готов')

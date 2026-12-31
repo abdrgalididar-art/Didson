@@ -241,7 +241,7 @@ function record(w){
 function validate(w,check,units){
  const c=w.commons,nat=x=>Number.isSafeInteger(x)&&x>=0,arr=(x,n)=>Array.isArray(x)&&x.length<=n;
  const three=x=>arr(x,3)&&x.length===3,nums=(x,n)=>arr(x,n)&&x.length===n&&x.every(nat);
- check((w.v===100||w.v===120||w.v===200||w.v===300||w.v===400)&&c&&nat(c.since)&&c.since<=w.tick&&['works','adapt','prepare'].every(k=>typeof c[k]==='boolean')&&
+ check((w.v===100||w.v===120||w.v===200||w.v===300||w.v===400||w.v===401)&&c&&nat(c.since)&&c.since<=w.tick&&['works','adapt','prepare'].every(k=>typeof c[k]==='boolean')&&
       keys.every(k=>nat(c.stats[k]))&&arr(c.towns,w.homes.length)&&c.towns.length===w.homes.length,'commons');
  check(arr(c.events,64)&&arr(c.kin,240)&&arr(c.tests,36)&&arr(c.timeline,168),'archive');
  function review(t){return t&&nat(t.n)&&nat(t.i)&&t.i<w.homes.length&&nums(t.plan,3)&&t.plan.every(k=>k<names.length)&&nat(t.actual)&&nat(t.full)&&nat(t.bare)}

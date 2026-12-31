@@ -766,13 +766,14 @@ function history(w){
  sub('Вехи мира',lines(w.landmarks))+sub('Память об ушедших',lines(w.graves.map(a=>({day:a.day,text:a.id+' · '+a.cause+' · поколение '+a.gen+(a.parent?' · родитель '+a.parent:'')}))))
 }
 function save(w){
+ let prev400=false;try{prev400=!!localStorage.getItem('genesis.before401')}catch(_){}
  let prev300=false;try{prev300=!!localStorage.getItem('genesis.before400')}catch(_){}
  let prev200=false;try{prev200=!!localStorage.getItem('genesis.before300')}catch(_){}
  let prev120=false;try{prev120=!!localStorage.getItem('genesis.before200')}catch(_){}
  let prior=false;try{prior=!!localStorage.getItem('genesis.before120')}catch(_){}
  let original=false;
  try{original=!!localStorage.getItem('genesis.before100')}catch(_){}
- return box('Единый мир · 400.0','День '+(w.day+1)+' · такт '+w.tick+' · '+(paused?'на паузе':'идёт расчёт'),'Малая сеть учится на походах. Модель GGUF для советов можно подключить в разделе «Разум EGO» → «Память».')+
+ return box('Единый мир · 401.0','День '+(w.day+1)+' · такт '+w.tick+' · '+(paused?'на паузе':'идёт расчёт'),'Сети учатся на походах. Модель GGUF для советов можно подключить в разделе «Разум EGO» → «Память».')+
  sub('Пока меня нет','<p>При возвращении считаем один день за 10 минут отсутствия, до '+spanMax+' дней. Пауза останавливает расчёт.</p>'+
  control('away',spanEnabled?'Отключить расчёт в отсутствие':'Включить расчёт в отсутствие')+
  control('advance','Прожить 10 дней без вмешательства')+
@@ -783,13 +784,13 @@ function save(w){
  (w.away?.hubs!=null?box('Поселений · '+w.away.hubs,'Профессий получено '+w.away.awards+' · собрано устройств '+w.away.built+' · доставлено по договорам '+w.away.grants+' ед.'): '')+
  (w.away?.newTanks!=null?box('Артели · новых цистерн '+w.away.newTanks,'Рабочих пар '+w.away.friendships+' · на раздаче из цистерн '+w.away.waterSaved+' ед. воды · из помощи '+w.away.consumedAid+' ед.'): '')+
  sub('Сохранения',control('export','Экспортировать мир в JSON')+control('import','Открыть мир из файла')+
- (hasPrevious?control('restore','Вернуть предыдущий мир · такт '+previousTick):'')+control('copy','Обновить резервную копию')+ (prev300?control('restore300','Восстановить мир при обновлении с 300.0'):'')+(prev200?control('restore200','Восстановить мир при обновлении с 200.0'):'')+(prev120?control('restore120','Восстановить мир при обновлении со 120.0'):'')+(prior?control('restore100','Восстановить мир при обновлении со 100.0'):'')+(original?control('restore80','Восстановить мир при обновлении с 80.0'):''))+
+ (hasPrevious?control('restore','Вернуть предыдущий мир · такт '+previousTick):'')+control('copy','Обновить резервную копию')+ (prev400?control('restore400','Восстановить мир при обновлении с 400.0'):'')+(prev300?control('restore300','Восстановить мир при обновлении с 300.0'):'')+(prev200?control('restore200','Восстановить мир при обновлении с 200.0'):'')+(prev120?control('restore120','Восстановить мир при обновлении со 120.0'):'')+(prior?control('restore100','Восстановить мир при обновлении со 100.0'):'')+(original?control('restore80','Восстановить мир при обновлении с 80.0'):''))+
  sub('Начать сначала',control('fresh','Новый единый мир')+control('origin','Классическая поляна')+control('map','Вернуться на карту'))
 }
 // EGO lives in the same view. External inference never runs during a replay.
 const E=R.ego;
 let egoPage='trials',selectedMind='',ticket=null,seq=0,after=0,nextStatus=0,modelReady=false,lastReply='',wantCode=false;
-const egoTabs=[['trials','Опыты'],['mind','Память'],['world','Мир'],['dev','Код']];
+const egoTabs=[['trials','Опыты'],['route','Выбор'],['mind','Память'],['world','Мир'],['dev','Код']];
 const modeTitle={vector:'векторный поиск',words:'поиск по словам',empty:'без воспоминаний'};
 function canThink(){try{return !!window.GenesisAI?.ready?.()&&typeof window.GenesisAI.think==='function'}catch{return false}}
 function askEgo(mode,manual=false){
@@ -847,11 +848,12 @@ function egoStrip(w){
 function testRecord(w,r){
  const first=r.source==='GGUF'?'GGUF':r.source==='lesson'?'По примеру '+r.teacher:r.source==='network'?'Малая сеть':'Правила';
  const whoDid=r.repeat?'Повторил опыт':first;
- return '<article class="egCase '+(r.ok?'':'egNo')+'">'+egoBadge(w.homes[r.at].name+' · день '+r.when,'№'+r.i)+
+ return '<article class="egCase '+(r.ok?'':'egNo')+'">'+egoBadge(w.homes[r.at].name+' · день '+(r.when+1),'№'+r.i)+
   '<div class="egLead">'+esc(E.describe(r))+'</div><p>'+who(w,r.by)+'　'+esc(whoDid)+' · '+R.goods[r.k]+'</p>'+
   '<div class="egCompare"><div>Без предмета<b>'+r.plain+' ед.</b></div><span>→</span><div>Принесено<b>'+r.got+' ед.</b></div></div>'+
   '<p class="egVerdict">'+(r.ok?'Выгодно даже с учётом времени':'Без выигрыша по времени')+'</p>'+
-  '<small>Прогноз до похода · '+(r.forecast?'выгода':'риск')+' · '+(r.forecast===r.ok?'совпал':'не совпал')+'</small>'+
+   (r.route?'<small>Сеть выбора · '+percentRoute(r.route.p)+(r.route.alt?' · сменила вариант':'')+'</small>':'')+
+  '<small>Дерево прогноза · '+(r.forecast?'выгода':'риск')+' · '+(r.forecast===r.ok?'совпал':'не совпал')+'</small>'+
   '<small>Детали №'+r.ids.join(' и №')+'　·　'+r.time+' такт.</small>'+
   (r.avoided?'<small>После неудачи изменил сочетание.</small>':'')+
   (r.before!=null?'<small>Оценка сети после похода　'+r.before.toFixed(2)+' → '+r.after.toFixed(2)+'</small>':'')+'</article>'
@@ -871,7 +873,7 @@ function mindPane(w){
  const e=w.ego,S=e.stats,has=!!window.GenesisAI?.hasModel?.(),ready=canThink();
  const people=w.people.slice().sort((a,b)=>E.memory(w,b.id).length-E.memory(w,a.id).length);
  const a=people.find(x=>x.id===selectedMind)||people[0];
- let out='<div class="egHero"><div>'+egoBadge('EGO',e.learn?'обучение':'пауза')+'<b>'+S.updates+'</b><span>обновлений весов</span><small>7 входов · 5 узлов · 1 оценка</small></div>'+neuralChart(e)+'</div>';
+ let out='<div class="egHero"><div>'+egoBadge('Выгода',e.learn?'обучение':'пауза')+'<b>'+S.updates+'</b><span>обновлений оценки</span><small>7 входов · 5 узлов · 1 оценка</small></div>'+neuralChart(e)+'</div>';
  if(a){
   const m=e.minds[a.id],rows=E.memory(w,a.id);
   out+='<div class="egTitle"><h2>Личная память</h2>'+who(w,a.id)+'</div>'+
@@ -910,7 +912,7 @@ function worldPane(w){
 }
 function devPane(w){
  const e=w.ego,S=e.stats;
- let out='<div class="egCode">'+egoBadge('Выбор конструкции','версия '+E.built.generation)+'<b>'+esc(E.kernel.explain(e.program))+'</b><small>Правило мира　'+esc(e.program)+'</small></div>';
+ let out='<div class="egCode">'+egoBadge('Формула','сборка '+E.built.generation)+'<b>'+esc(E.kernel.explain(e.program))+'</b><small>Правило мира　'+esc(e.program)+'</small></div>';
  out+=arStats([S.drafts,'проверок'],[S.adopted,'принято'],[S.blocked,'отклонено']);
  out+='<p>Разработчик меняет способ оценки деталей и сравнивает две копии за 10 дней. В основном мире меняется только формула. APK остаётся прежним.</p>'+
   egoButton('auto',e.auto?'Остановить автопроверки':'Возобновить автопроверки');
@@ -924,11 +926,48 @@ function devPane(w){
    '<p>Нужно не менее четырёх измерений. Первая проверка возможна в день '+e.next+'.</p>');
  return out+box('Для следующей сборки','Экспортируй мир в JSON. Разработчик в репозитории может использовать опыт этого мира, создать модуль и проверить его на других мирах. Установка остаётся за тобой.')+control('export','Экспортировать мир в JSON')
 }
+let routeTest=null;
+const percentRoute=p=>(p*100).toFixed(1).replace('.',',')+'%';
+function routeName(key){
+ const [a,b,op,k]=key.split('.');
+ return esc(E.describe({a,b,op:+op})+' · '+R.goods[+k])
+}
+function routePane(w){
+ const r=w.ego.route;
+ if(!r)return box('Старые правила','В этом контрольном мире сеть выбора не участвует.');
+ const t=r.last;
+ let out='<div class="rtHead"><div>'+egoBadge('Выбор','поколение '+r.net.generation)+
+ '<b>'+r.changes+'</b><span>смен выбора</span></div><div class="rtShare"><b>'+r.goodChanges+'</b><span>с выгодой</span></div></div>';
+ if(t){
+  const pick=(key,p,kind)=>'<div class="rtPick"><div><small>'+kind+'</small>'+routeName(key)+'</div><b>'+percentRoute(p)+'</b></div>';
+  out+='<article class="egCase rtReceipt"><div class="egTitle">'+egoBadge(w.homes[t.at].name,'день '+(t.day+1))+'<b>'+esc(t.id)+'</b></div>'+
+   pick(t.alt,t.other,'Первый вариант')+pick(t.key,t.p,'Выбрал после оценки')+
+   '<p class="egVerdict">'+(t.ok?'Выгодно':'Без выигрыша')+' · принёс '+t.got+' ед. при обычных '+t.plain+'</p>'+
+   '<small>Проценты показывают оценку шанса до выхода. Проверили только второй вариант.</small></article>'
+ }else out+=box('Пока без смены решения','Здесь появятся оба варианта, когда сеть повлияет на выбор и житель вернётся.');
+ if(!w.ended)out+='<div class="rtTry">'+egoButton('fork','Сравнить три мира за 10 дней')+'</div>';
+ if(routeTest){
+  const x=routeTest;
+  const row=(title,k)=>'<div class="rtRow"><span>'+title+'</span>'+x.rows.map(z=>'<b>'+z[k]+'</b>').join('')+'</div>';
+  out='<div class="rtProof"><div class="egTitle"><h2>Три копии мира</h2>'+egoButton('closeFork','Закрыть')+'</div>'+
+  '<p>Со дня '+x.day+' · 10 дней без подсказок игрока. Текущий мир сохранён.</p>'+
+  '<div class="rtRow rtLegend"><span>Результат</span><b>I</b><b>II</b><b>III</b></div>'+
+  row('Походы','tried')+row('С выгодой','won')+row('Без груза','empty')+row('Еда','food')+row('Вода','water')+row('Пропуск пайка','miss')+row('Жители','people')+
+  '<p><b>I</b>　Без двух новых механизмов<br><b>II</b>　Обмен и учёт дефицита<br><b>III</b>　То же с сетью выбора</p>'+
+  '<small>Еда и вода учитываются только в опытных походах. Все копии начинают с одних запасов и навыков. Новые формулы и ответы GGUF во время сравнения отключены.</small></div>'+out
+ }
+ out+=box('Кто уже вышел','Учтено сообщений о грузе — '+r.signals+'. Изменений приоритета — '+r.rerouted+'.','Если запасы одного ресурса ниже, жители чаще идут за ним. Склад пополняется только по возвращении. При острой нехватке жители действуют сразу.');
+ out+=box('Сеть выбора','15 входов · '+r.net.hidden.length+' скрытых узлов · '+r.trained+' обновлений.',
+   'Она учитывает свободное место, запасы у источника, других сборщиков и свойства конструкции. Учится и на пустых походах.');
+ if(r.n)out+=box('Ошибка прогноза на '+r.n+' походах','Сеть '+(r.loss/r.n).toFixed(3).replace('.',',')+' · по средней доле успеха '+(r.meanLoss/r.n).toFixed(3).replace('.',','),
+   'Меньше — лучше. Обе оценки записаны до выхода. Сравниваем средний квадрат ошибки вероятности.');
+ return out
+}
 function egoScreen(w){
  const e=w.ego;
  const nav='<div class="egNav">'+egoTabs.map(([k,v])=>'<button data-ego="'+k+'" aria-pressed="'+(k===egoPage)+'">'+v+'</button>').join('')+'</div>';
  if(!e.on)return nav+box('Контрольный мир','Для воспроизведения прошлой версии EGO не участвует в экспериментах.');
- return nav+({trials:testsPane,mind:mindPane,world:worldPane,dev:devPane})[egoPage](w)
+ return nav+({trials:testsPane,route:routePane,mind:mindPane,world:worldPane,dev:devPane})[egoPage](w)
 }
 
 function frame(){
@@ -991,7 +1030,7 @@ function tick(time){
 }
 function changed(){
  const active=!!s.united;document.body.classList.toggle('united80',active);root.hidden=!active;
- cancelAnimationFrame(raf);ticket=null;lastReply='';after=Date.now()+5000;selectedMind='';egoPage='trials';baseCamp=0;board='water';bank=0;which=skill=-1;section="ford";stockMode=false;trailMode=false;trail=-1;comparison=null;village=-1;chosen='';put('uAnswer','');$('uAsk').value='';
+ cancelAnimationFrame(raf);routeTest=null;ticket=null;lastReply='';after=Date.now()+5000;selectedMind='';egoPage='trials';baseCamp=0;board='water';bank=0;which=skill=-1;section="ford";stockMode=false;trailMode=false;trail=-1;comparison=null;village=-1;chosen='';put('uAnswer','');$('uAsk').value='';
  put('modelFlag',active?'Мир':window.GenesisAI?.isModelEnabled?.()?'GGUF':'Локально');
  if(active){show('map');raf=requestAnimationFrame(tick)}
 }
@@ -1034,6 +1073,10 @@ root.addEventListener('click',e=>{
  if(d.brain){
   const k=d.brain,api=window.GenesisAI,w=s.united;
   notice='';
+  if(k==='fork'&&!w.ended&&w.ego.route){
+   routeTest=E.compareRoutes(w);return show('ego')
+  }
+  if(k==='closeFork'){routeTest=null;return show('ego')}
   if(k==='auto'){w.ego.auto=!w.ego.auto;persistWorld()}
   if(k==='revert'&&confirm('Вернуть только прежнюю формулу и остановить автоматические изменения?')){
    if(E.revert(w)){notice='Формула возвращена. Остальная история сохранена.';persistWorld()}
@@ -1081,6 +1124,7 @@ root.addEventListener('click',e=>{
  if(k==='away')spanSet(!spanEnabled);
  if(k==='advance'&&confirm('Рассчитать 10 дней? Это заменит точку отката предыдущего расчёта.')){if(!runUnitedSpan(10))notice='Расчёт недоступен.'}
  if(k==='copy'&&confirm('Перезаписать предыдущую резервную копию?'))notice=checkpoint()?'Копия сохранена.':'Не удалось сохранить копию.';
+ if(k==='restore400'&&confirm('Восстановить снимок 400.0? Текущий мир заменит обычную резервную копию.')){if(!restore400())notice='Копия не открылась.'}
  if(k==='restore300'&&confirm('Восстановить снимок 300.0? Текущий мир заменит обычную резервную копию.')){if(!restore300())notice='Копия не открылась.'}
  if(k==='restore200'&&confirm('Восстановить мир из 200.0? Текущий мир заменит резервную копию.')){if(!restore200())notice='Копия не открылась.'}
  if(k==='restore120'&&confirm('Восстановить мир из 120.0? Текущий мир заменит резервную копию.')){if(!restore120())notice='Копия не открылась.'}

@@ -13,7 +13,7 @@ test('201–205 · upgrade 200.0 from its real APK. Preserve 8 homes, numbered l
  const source=JSON.stringify(old.world),earlier=JSON.stringify(require('./fixtures/united120.json').world);
  const files=new Map([['genesis01',source],['genesis.before200',earlier]]);
  const f=native(files),w=JSON.parse(f('exportWorld()')).world.united;
- assert.equal(w.v,400);assert.equal(w.artels.since,26057);assert.equal(w.artels.stats.assemblies,0);
+ assert.equal(w.v,401);assert.equal(w.artels.since,26057);assert.equal(w.artels.stats.assemblies,0);
  const {ego,artels,v,...carry}=w;assert.deepEqual({...carry,v:200},old.world.united);
  assert(w.people.some(a=>a.work?.load?.length));
  assert.equal(files.get('genesis.before300'),source);assert.equal(f('runUnitedSpan(24)'),24);

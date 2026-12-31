@@ -21,7 +21,7 @@ test('301 · carry all 300 fields, restore original and current saves in turn',(
  const obj={tick:prev.tick,united:prev},text=JSON.stringify(obj);
  const m=new Map([['genesis01',text]]),f=native(m);
  const changed=JSON.parse(f('exportWorld()')).world.united,{v,ego,...other}=changed;
- assert.equal(v,400);assert(ego.on);assert.equal(ego.since,2640);assert.deepEqual({...other,v:300},prev);
+ assert.equal(v,401);assert(ego.on);assert.equal(ego.since,2640);assert.deepEqual({...other,v:300},prev);
  assert.equal(m.get('genesis.before400'),text);assert.equal(f('runUnitedSpan(10)'),10);
  const now=f('exportWorld()');assert(f('restore300()'));assert.equal(f('s.tick'),2640);
  assert(f('openPrevious()'));assert.equal(f('exportWorld()'),now);
@@ -139,6 +139,9 @@ test('391–395 · invalid memories, forged formulas and duplicate payload ids f
 });
 test('396–400 · unattended revisions, rejections, rollback, reload, pausing the engineer',()=>{
  const w=demo(),e=w.ego;
+ // A new policy can move the day of the first passing proposal. Exercise
+ // the actual acceptance and rejection paths before requesting rollback.
+ if(E.built.generation===0)next(w,()=>e.stats.adopted>0&&e.stats.blocked>0,36000);
  assert.equal(e.stats.drafts,e.stats.adopted+e.stats.blocked);
  if(E.built.generation===0)assert(e.stats.adopted>0&&e.stats.blocked>0);
  if(e.checkpoint){
@@ -150,16 +153,16 @@ test('396–400 · unattended revisions, rejections, rollback, reload, pausing t
 });
 test('400 · independent cold starts preserve the entire chain of earlier backups',()=>{
  const m=new Map(),originals=[];
- for(const [v,target] of [[80,100],[100,120],[120,200],[200,300],[300,400]]){
+ for(const [v,target] of [[80,100],[100,120],[120,200],[200,300],[300,400],[400,401]]){
   const w=v===300?to(R.start(7,{classic300:true}),2800):null;
   if(w){delete w.ego;w.v=300}
   const text=JSON.stringify(w?{tick:w.tick,united:w}:require('./fixtures/united'+v+'.json').world);
   m.set('genesis01',text);
-  const f=native(m);assert.equal(f('s.united.v'),400);assert.equal(f('s.tick'),JSON.parse(text).tick);
+  const f=native(m);assert.equal(f('s.united.v'),401);assert.equal(f('s.tick'),JSON.parse(text).tick);
   originals.push(['genesis.before'+target,text]);
   for(const [key,saved] of originals)assert.ok(m.get(key)===saved,key)
  }
  const fresh=native(m);
- for(const v of [80,100,120,200,300]){assert.ok(fresh('restore'+v+'()'));assert.equal(fresh('s.united.v'),400)}
+ for(const v of [80,100,120,200,300,400]){assert.ok(fresh('restore'+v+'()'));assert.equal(fresh('s.united.v'),401)}
  for(const [key,saved] of originals)assert.ok(m.get(key)===saved,key)
 });

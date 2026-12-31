@@ -6,6 +6,7 @@ function create({act,back,finish,unit,note,push,person,range,physical,names,good
 const forecast=root.GenesisForecast||(typeof require==='function'&&require('./ego-forecast.js'));
 const K=root.GenesisKernel||(typeof require==='function'&&require('./ego-kernel.js'));
 const built=root.GenesisPolicy||(typeof require==='function'&&require('./ego-policy.js'));
+const Route=root.GenesisRoute||(typeof require==='function'&&require('./ego-route.js'));
 const joins=['обвязка','вкладыш','полозья'];
 const giftNames={book:'книга',rope:'верёвка',chair:'стул',spoon:'ложка',pan:'сковорода',hoe:'мотыга',jar:'кувшин'};
 const gear={chair:[3,7,1,5],rope:[1,6,0,1],pan:[3,4,6,5],spoon:[1,3,2,1],book:[2,1,1,3],jar:[3,2,6,6],hoe:[3,6,1,2]};
@@ -16,7 +17,8 @@ const fields='estimates right ideas tried won failed cancelled borrowed legacy b
 const clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
 const initial=()=>({next:3,tool:null,plans:[],n:0});
 function upgrade(w,opts={}){
- if(w.v===400)return w;
+ if(w.v===401)return w;
+ if(w.v===400){w.ego.route=Route.init(w.ego,opts);w.v=401;return w}
  if(w.v!==300||w.ego!==undefined)throw Error('Версия EGO');
  w.v=400;
  const on=!opts.classic300&&!opts.classic200&&!opts.previous&&opts.ego!==false;
@@ -26,7 +28,7 @@ function upgrade(w,opts={}){
   minds:{},labs:Array.from({length:8},initial),stats:Object.fromEntries(fields.map(k=>[k,0])),
   program,weights:K.weights(),diary:[],board:[],advice:null,proposal:null,receipts:[],last:null,archive:[],
   next:w.day+18,serial:0,checkpoint:null,forecasts:[]};
- return w
+ return upgrade(w,opts)
 }
 function mind(w,a){
  return w.ego.minds[a.id]??={episodes:[],tried:0,won:0}
@@ -56,7 +58,8 @@ function measure(body,attachment,op,target,demand){
   f:[bulk/16,strength/14,seal/12,mass/8,drag/18,demand,grip/14].map(x=>K.round(clamp(x,0,1)))}
 }
 const pattern=(a,b,op,k)=>[a,b,op,k].join('.');
-function prospects(w,h,a,n){
+const silent=new WeakSet();
+function prospects(w,h,a,n,peers){
  const e=w.ego,lab=e.labs[h.i],ep=memory(w,a.id);
  const seen=new Set(),bag=[];
  for(const u of h.bin[2]){
@@ -66,10 +69,12 @@ function prospects(w,h,a,n){
  if(bag.length<2)return null;
  const fx=e.program===built.program?built.score:K.compile(e.program);
  const hint=e.advice&&e.advice.id===a.id&&e.advice.at===a.home&&w.day<=e.advice.until?e.advice:null;
+ const r=e.route;let previous=null;
  let top=null,plain=null,avoid=null,count=0;
  for(let k=0;k<2;k++){
   const room=h.limit-h.bin[k].length;
   if(room<4||h.wild[k]<4)continue;
+  const ctx=r?Route.context(h,k,a,peers,range):null;
   const demand=clamp((n*3+3-h.bin[k].length)/(n*3+3),0,1);
   for(const p of bag)for(const q of bag){
    if(p===q)continue;
@@ -81,18 +86,24 @@ function prospects(w,h,a,n){
     const predicted=e.learn?K.forward(e.weights,model.f).p:0;
     const liked=hint&&hint.code===k*3+op;
     const preference=.06*((a.resolve+op+a.custom+k)%3);
-    const value=fx(model.f)+1.35*demand+.85*predicted+preference+(.72*Number(!!p.special)+.72*Number(!!q.special))
+    const value=fx(model.f)+(r?.coordinate?3.15:1.35)*demand+.85*predicted+preference+(.72*Number(!!p.special)+.72*Number(!!q.special))
      +(liked?12:0)+(known?.by!==a.id&&known?.ok?0.32:0);
     const penalty=last&&!last.ok?3.2:known&&!known.ok&&e.learn?1.5:0;
-    const score=value-penalty;
+    const base=value-penalty;
+    const chance=r&&(r.trained||r.freeze)?Route.chance(r,Route.signal(model,k,ctx)):0.5;
+    if(!previous||base>previous.base)previous={base,key,chance,ctx};
+    const score=base+(r&&!silent.has(r)?2.6*(chance-.5):0);
     if(value>(plain?.value??-Infinity))plain={value,key,penalty};
-    if(score>(top?.score??-Infinity))top={p,q,a:x,b:y,op,k,key,score,model,liked:!!liked,teacher:known?.ok?known.by:'',predicted:K.round(predicted)};
+    if(score>(top?.score??-Infinity))top={p,q,a:x,b:y,op,k,key,score,model,ctx,chance,liked:!!liked,teacher:known?.ok?known.by:'',predicted:K.round(predicted)};
     count++
    }
   }
  }
  if(!top)return null;
  if(plain.penalty&&plain.key!==top.key)avoid=plain.key;
+ if(r&&top.key!==previous.key&&top.chance>previous.chance){
+  top.alt=previous.key;top.other=previous.chance;top.otherBooked=previous.ctx[0]
+ }
  return {...top,avoid,count}
 }
 function recycle(h,z,e){
@@ -106,7 +117,7 @@ function tryWork(w,h,a,n,peers){
  if(w.day<z.next||Math.min(h.bin[0].length,h.bin[1].length)<n||peers.some(b=>b.work?.kind==='egoTest'))return false;
  if(z.tool&&(w.day-z.tool.day>=12||!z.tool.left))recycle(h,z,e);
  const tool=z.tool;
- let parts,design;
+ let parts,design,plan;
  if(tool){
   if(h.wild[tool.k]<4||h.limit-h.bin[tool.k].length<4)return false;
   parts=tool.parts;z.tool=null;
@@ -114,7 +125,7 @@ function tryWork(w,h,a,n,peers){
   design={...shape,repeat:true,by:a.id,started:w.tick};
  }else{
   if(h.bin[2].length<4||h.projects.length||!w.teach&&z.n>0&&w.day<z.next+1)return false;
-  const x=prospects(w,h,a,n);if(!x)return false;
+  const x=prospects(w,h,a,n,peers);if(!x)return false;plan=x;
   parts=[x.p,x.q];
   for(const u of parts)h.bin[2].splice(h.bin[2].indexOf(u),1);
   const teacher=x.teacher&&x.teacher!==a.id?x.teacher:'';
@@ -133,6 +144,7 @@ function tryWork(w,h,a,n,peers){
   (tool?'Способ '+design.maker:design.avoided?'После неудачи сменил сочетание':design.source==='GGUF'?'Совет EGO':'Гипотеза №'+design.i)+' · '+goods[k]+' · склад '+h.bin[k].length+'/'+h.limit,
   {k,load:parts,design,delay:model.drag,capacity:model.power});
  const j=a.work;
+ if(e.route)Route.record(w,j,design,plan||{ctx:Route.context(h,k,a,peers,range)});
  j.normal=(j.end-j.begin)+Math.max(2,Math.ceil(range(h,h.spots[k])/4));
  j.end+=tool?0:4;
  return true
@@ -159,6 +171,7 @@ function arrive(w,h,a,j){
   result.before=change.before;result.after=change.after;S.updates++;
   push(e.archive,{f:d.f,reward},48)
  }
+ Route.observe(w,j,result);
  S.estimates++;if(ok===d.forecast)S.right++;
  S.tried++;S.bonus+=Math.max(0,extra);
  if(ok)S.won++;else S.failed++;
@@ -218,6 +231,30 @@ function delta(w){
 function progress(before,w){
  const after=delta(w);
  return after.map((x,i)=>i===5?x:x-before[i])
+}
+// A fork gets the same clocks, backlog, source stocks and previous experiences.
+// Suppress only the forward contribution in a control copy. Every fork still
+// tracks predictions and outcomes. No real clock or model calls in any fork.
+function compareRoutes(w){
+ if(!w.ego?.route||w.ended)throw Error('EGO route comparison');
+ const serialized=JSON.stringify(w);
+ const rows=[0,1,2].map(level=>{
+  const q=JSON.parse(serialized),e=q.ego,r=e.route,before=delta(q);
+  if(level<2)silent.add(r);
+  if(level===0)r.coordinate=false;
+  let count=e.stats.tried,food=0,water=0,empty=0;
+  for(let i=0;i<1200;i++){
+   step(q,true);
+   const k=e.stats.tried-count;
+   if(!k)continue;
+   for(const d of e.diary.slice(0,k)){if(d.k===0)food+=d.got;else water+=d.got;empty+=+(d.got===0)}
+   count+=k
+  }
+  validateImport(q);
+  const [tried,won,extra,miss,deaths,people]=progress(before,q);
+  return {tried,won,extra,miss,deaths,people,food,water,empty}
+ });
+ return {start:w.tick,day:w.day+1,rows}
 }
 function quality(x){return 2*x[2]+x[1]-2*x[6]-8*x[3]-80*x[4]}
 function passes(a,b){
@@ -297,6 +334,7 @@ function validate(w,check,units){
   list(e.weights,46)&&e.weights.length===46&&e.weights.every(x=>finite(x)&&Math.abs(x)<=4)&&
   list(e.archive,48)&&e.archive.every(x=>features(x.f)&&finite(x.reward))&&
   list(e.diary,14)&&list(e.receipts,8)&&list(e.forecasts,10)&&list(e.board,10)&&(!e.checkpoint||K.valid(e.checkpoint)),'ego data');
+ if(w.v===401)Route.validate(e,check,key,id,day);else check(e.route===undefined,'future route data');
  let trials=0;
  function verify(d,parts,i){
   check(d&&pair(d)&&signal(d.inputs)&&typeof d.forecast==='boolean'&&key(d.key)&&d.at===i&&nat(d.i)&&d.i>0&&d.i<=e.serial&&id(d.maker)&&day(d.day)&&
@@ -312,6 +350,7 @@ function validate(w,check,units){
   if(j?.kind!=='egoTest')continue;
   trials++;verify(j.design,j.load.slice(0,2),a.home);
   const d=j.design,x=measure(...j.load.slice(0,2),d.op,d.k,d.f[5]);
+  if(j.route!==undefined)check(e.route&&Route.trace(j.route,d,key)&&j.route.extra[2]===j.capacity/10,'route outbound');
   check(d.by===a.id&&nat(d.started)&&d.started<=w.tick&&j.capacity===x.power&&j.delay===x.drag&&j.k===d.k&&nat(j.normal)&&j.normal>0&&
    (j.returning?nat(j.got)&&j.got<=j.capacity&&nat(j.plain)&&j.plain<=3&&j.load.length===2+j.got&&j.load.slice(2).every(u=>u.k===j.k):j.load.length===2),'ego job')
  }
@@ -319,7 +358,7 @@ function validate(w,check,units){
   check(id(name)&&person(w,name)&&nat(m.tried)&&nat(m.won)&&m.won<=m.tried&&list(m.episodes,12)&&
    m.episodes.every(x=>day(x.day)&&id(x.by)&&key(x.key)&&nat(x.got)&&nat(x.plain)&&[0,1].includes(x.k)&&[0,1,2].includes(x.op)&&typeof x.ok==='boolean'),'ego memory')
  }
- for(const x of e.diary)check(pair(x)&&signal(x.inputs)&&typeof x.forecast==='boolean'&&key(x.key)&&id(x.by)&&id(x.maker)&&day(x.day)&&day(x.when)&&w.homes[x.at]&&
+ for(const x of e.diary)check((x.route===undefined||(e.route&&Route.trace(x.route,x,key)))&&pair(x)&&signal(x.inputs)&&typeof x.forecast==='boolean'&&key(x.key)&&id(x.by)&&id(x.maker)&&day(x.day)&&day(x.when)&&w.homes[x.at]&&
   list(x.ids,2)&&x.ids.length===2&&x.ids.every(nat)&&features(x.f)&&nat(x.got)&&nat(x.plain)&&finite(x.reward)&&
   finite(x.predicted)&&x.ok===(x.extra>0&&x.reward>0)&&x.extra===x.got-x.plain&&nat(x.time)&&['GGUF','network','rule','lesson'].includes(x.source),'ego outcome');
  for(const x of e.forecasts)check(day(x.day)&&scores(x.totals)&&scores(x.view),'ego observer');
@@ -329,7 +368,7 @@ function validate(w,check,units){
  check(S.estimates===S.tried&&S.right<=S.estimates&&S.tried===S.won+S.failed&&S.drafts===S.adopted+S.blocked&&S.ideas===e.serial&&S.updates<=S.tried&&S.borrowed<=S.tried&&S.legacy<=S.borrowed&&
    S.ideas===e.labs.reduce((a,z)=>a+z.n,0)&&S.ideas===S.recycled+S.cancelled+trials+e.labs.filter(z=>z.tool).length,'ego ledger')
 }
-return {upgrade,tryWork,arrive,discard,day,validate,describe,request,accept,memory,answer,compare,passes,progress,delta,quality,revert,measure,built,forecast,kernel:K,joins}
+return {upgrade,tryWork,arrive,discard,day,validate,describe,request,accept,memory,answer,compare,compareRoutes,passes,progress,delta,quality,revert,measure,built,forecast,kernel:K,joins,Route}
 }
 root.GenesisEgo=create;
 if(typeof module!=='undefined')module.exports=create

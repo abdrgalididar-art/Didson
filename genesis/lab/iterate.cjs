@@ -7,7 +7,7 @@ const out=path.resolve(get('--out')||path.join(os.tmpdir(),'genesis-'+Date.now()
 const root=path.resolve(__dirname,'..');
 if(fs.existsSync(out))throw Error('Choose an empty output path');
 fs.mkdirSync(out,{recursive:true});
-const files=['ego-policy.js','ego-forecast.js'],before=files.map(n=>fs.readFileSync(path.join(root,'ui',n)));
+const files=['ego-policy.js','ego-forecast.js','ego-sensor.js'],before=files.map(n=>fs.readFileSync(path.join(root,'ui',n)));
 function execute(task,params){
  const p=spawnSync(process.execPath,[path.join(__dirname,task+'.cjs'),...params],{timeout:900000,stdio:'inherit'});
  if(p.status!==0)throw Error(task+' did not pass');
@@ -16,7 +16,8 @@ try{
  const flags=['--out',out,...(args.includes('--apply')?['--apply']:[])];
  execute('developer',[...flags,...(world?['--world',path.resolve(world)]:[])]);
  execute('forecast',flags);
- const reports=['report.json','forecast-report.json'].map(n=>JSON.parse(fs.readFileSync(path.join(out,n))));
+ execute('sensor',flags);
+ const reports=['report.json','forecast-report.json','sensor-report.json'].map(n=>JSON.parse(fs.readFileSync(path.join(out,n))));
  fs.writeFileSync(path.join(out,'round.json'),JSON.stringify({modules:files.map((name,i)=>({name,accepted:reports[i].accepted})),applied:args.includes('--apply')},null,2)+'\n');
  for(const f of files)fs.copyFileSync(path.join(root,'ui',f),path.join(out,'active-'+f));
 }catch(e){

@@ -10,11 +10,11 @@ const workers=(w,k)=>w.people.filter(a=>a.work?.task===k);
 test('81 · update a real 80.0 snapshot with a courier, backup and no second issuance',()=>{
  const w=copy(legacy.world.united);
  const bag=copy(w.people.find(a=>a.work?.load?.length).work.load);
- R.upgrade(w);assert.equal(w.v,400);assert.equal(w.tick,13200);assert.equal(w.issued,legacy.world.united.issued);
+ R.upgrade(w);assert.equal(w.v,401);assert.equal(w.tick,13200);assert.equal(w.issued,legacy.world.united.issued);
  assert.deepEqual(w.people.find(a=>a.work?.load?.length).work.load,bag);
  const next=copy(w);R.upgrade(w);assert.deepEqual(w,next);
  const m=new Map([['genesis01',JSON.stringify(legacy.world)]]);
- let f=game(m);assert.equal(f('s.united.v'),400);assert.equal(m.get('genesis.before100'),JSON.stringify(legacy.world));
+ let f=game(m);assert.equal(f('s.united.v'),401);assert.equal(m.get('genesis.before100'),JSON.stringify(legacy.world));
  assert.equal(f('runUnitedSpan(10)'),10);assert(f('restore80()'));assert.equal(f('s.tick'),13200);
  f=game(m);assert.equal(f('s.tick'),13200);assert(f('openPrevious()'));assert.equal(f('s.tick'),14400)
 });

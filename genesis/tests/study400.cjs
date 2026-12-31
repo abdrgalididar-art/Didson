@@ -7,7 +7,7 @@ const seeds=long?[1,2,3]:island?[32,162,1098,...Array.from({length:37},(_,i)=>i+
 const fields=Object.keys(R.start().ego.stats);
 console.log('mode,seed,ticks,days,people,homes,depth,gifts,founders,deathsFromShortage,miss,meals,afterTrials,afterWins,size,formulas,methods,'+fields.join(','));
 for(const seed of seeds){
- const w=R.start(seed,modes[mode]),e=w.ego,S=e.stats,z=w.commons.stats,t=w.totals;
+ const w=R.start(seed,{...modes[mode],classic400:true}),e=w.ego,S=e.stats,z=w.commons.stats,t=w.totals;
  let base=null,other=null,max=0;
  const methods=new Set(),rules=new Set();
  for(let i=1;i<=ticks;i++){

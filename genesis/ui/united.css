@@ -163,3 +163,25 @@ body.united80>main,body.united80>nav{display:none!important}
 #union80 .egRow span{text-align:left;color:#ccdbdc}
 #union80 .egRow b:last-child{color:#d0c7ff}
 @media(max-width:350px){#union80 .egNav button{font-size:12px}#union80 #uEgo{padding:8px;gap:6px}#union80 .egCase{padding:12px}}
+/* 401.0 · the estimate is shown next to the attempted design and the result. */
+#union80 .egNav{grid-template-columns:1.12fr 1.1fr 1.28fr .86fr .76fr;gap:4px}
+#union80 .egNav button{padding:10px 1px;font-size:clamp(11px,3.35vw,14px)}
+#union80 .rtHead{background:linear-gradient(118deg,#233854,#20363f);border:1px solid #3f5b71;border-radius:18px;display:flex;align-items:end;justify-content:space-between;padding:15px;gap:9px}
+#union80 .rtHead b{display:block;font-size:30px;line-height:1.25;color:#fff;margin-top:6px}
+#union80 .rtHead span{display:block;font-size:12px;color:#cedbe6}
+#union80 .rtShare{text-align:right;flex-shrink:0}
+#union80 .rtShare b,#union80 .rtProof b,#union80 .rtPick:nth-child(3) b{color:#99ebca}
+#union80 .rtPick{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid #385059;font-size:14px;line-height:1.38}
+#union80 .rtPick small{display:block;margin:0 0 4px;color:#b5c2d6}
+#union80 .rtPick b{font-size:17px;line-height:1.3;color:#e1d4fa}
+#union80 .rtTry .egAction{background:#bbecdb;color:#0c2e2c;border:0;width:100%;min-height:45px;font-weight:700}
+#union80 .rtProof{border:1px solid #49606a;border-radius:17px;padding:12px;margin:0 0 14px;background:#142934}
+#union80 .rtProof .egTitle h2{font-size:17px}
+#union80 .rtProof .egAction{font-size:12px;min-height:38px;margin:0;width:auto;padding:8px}
+#union80 .rtProof p{font-size:13px;line-height:1.55;margin:12px 0}
+#union80 .rtProof small{display:block;color:#b9ced4;font-size:12px;line-height:1.45}
+#union80 .rtRow{display:grid;grid-template-columns:2.3fr repeat(3,1fr);font-variant-numeric:tabular-nums;font-size:13px;gap:4px;padding:9px 0;border-bottom:1px solid #304751;align-items:center}
+#union80 .rtRow b{text-align:right}
+#union80 .rtRow b:nth-child(2){color:#e9e1d0}
+#union80 .rtRow b:nth-child(3){color:#cebfff}
+#union80 .rtLegend{color:#bfced4}

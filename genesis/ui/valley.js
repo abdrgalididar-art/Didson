@@ -75,7 +75,7 @@ function attach(open,notify){
  function draw(){
   const r=s.life.realms;panel.replaceChildren();$('sheet').scrollTop=0;
   const heading=tag('header','vlHero');panel.append(heading);
-  const hint=tag('small','vlKicker','GENESIS  /  400.0     •     ДЕНЬ '+day(s.tick));heading.append(hint);
+  const hint=tag('small','vlKicker','GENESIS  /  401.0     •     ДЕНЬ '+day(s.tick));heading.append(hint);
   if(!r){
    heading.append(tag('h2','','Две долины'),tag('p','','Жители будут выбирать лидеров, переселяться и торговать. Население сможет вырасти до 12. Две семьи смогут основать Исток, где смертны даже первые жители.'));
    panel.append(tag('p','vlCopy','Можно продолжить текущий мир. Перед включением игра сохранит его в предыдущую копию. Для отдельного файла используй экспорт.'));

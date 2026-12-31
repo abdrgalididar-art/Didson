@@ -400,6 +400,7 @@ function plan(w,a){
  const value=k=>available[k]-(a.custom===k?1:0)-(h.deficit[k]?1:0)-Math.min(z.outlook[k],Math.max(0,h.limit-1-available[k]));
  let k=value(0)===value(1)?(a.skill[0]>a.skill[1]?0:1):Number(value(1)<value(0));
  if(urgent)k=Number(available[1]<available[0]);
+ else k=E.Route.coordinate(w,peers,h,available,value,k);
  const p=h.projects[0],problem=diagnose(a,h,k);
  if(a.terms[k]!==h.lex[k]&&a.age>=3){
   communicate(w,a,h);if(a.terms[k]!==h.lex[k]){act(w,a,'listen',h,'Уточняет сигнал','Незнакомое слово «'+h.lex[k]+'»',{msg:'Проверил местное значение'});return}
@@ -653,7 +654,7 @@ function step(w,shadow=false){
 function invariant(w){
  function check(condition,msg){if(!condition)throw Error(msg+' @'+w?.tick)}
  const ids=new Set(),tokens=new Set(),tools=new Set(),integer=n=>Number.isSafeInteger(n)&&n>=0;
- check((w?.v===80||w?.v===100||w?.v===120||w?.v===200||w?.v===300||w?.v===400)&&integer(w.tick)&&integer(w.day)&&integer(w.seed)&&integer(w.issued)&&integer(w.spent)&&integer(w.serial),'world');
+ check((w?.v===80||w?.v===100||w?.v===120||w?.v===200||w?.v===300||w?.v===400||w?.v===401)&&integer(w.tick)&&integer(w.day)&&integer(w.seed)&&integer(w.issued)&&integer(w.spent)&&integer(w.serial),'world');
  check((w.homes.length===4||w.v>=200&&w.homes.length===8)&&w.people.length<=(w.homes.length===4?32:56)&&w.loose.length<=80&&w.events.length<=72&&w.history.length<=90&&w.trips.length<=36,'bounds');
  check(w.people.length===w.initial+w.totals.arrivals+w.totals.births-w.totals.deaths&&w.ended===!w.people.length,'roster');
  check(countKeys.every(k=>integer(w.totals[k])),'counters');
@@ -686,7 +687,7 @@ function invariant(w){
  if(w.v>=120)T.validate(w,check);
  if(w.v>=200)H.validate(w,check,units);
  if(w.v>=300)G.validate(w,check,units);
- if(w.v===400)E.validate(w,check,units);else check(w.ego===undefined,"future data");
+ if(w.v>=400)E.validate(w,check,units);else check(w.ego===undefined,"future data");
  units(w.loose.map(x=>x.item));
  check(tokens.size+w.spent===w.issued,'stock '+tokens.size+' + '+w.spent+' / '+w.issued);
  return true
@@ -846,7 +847,7 @@ function validateImport(w){
   need(!a.idea||!!w.homes[a.idea.dst]);
   const j=a.work;
   if(j){
-   need([...(w.v===400?['egoTest']:[]),...(w.v>=300?G.types:[]),...(w.v>=200?H.types:[]),...(w.v>=120?T.types:[]),'community','scout','share','rest','move','settle','trade','aid','gather','gift','study','build','show','read','propose','repair','inspect','listen','signal'].includes(j.kind));
+   need([...(w.v>=400?['egoTest']:[]),...(w.v>=300?G.types:[]),...(w.v>=200?H.types:[]),...(w.v>=120?T.types:[]),'community','scout','share','rest','move','settle','trade','aid','gather','gift','study','build','show','read','propose','repair','inspect','listen','signal'].includes(j.kind));
    if(['scout','settle','aid','trade','move'].includes(j.kind))need(!!w.homes[j.dest]);
    if(j.kind==='gather')need([0,1,2].includes(j.k)&&(!j.returning||Array.isArray(j.load)));
    need(!j.record||plan(j.record.plan))
@@ -870,11 +871,11 @@ const H=(root.GenesisHorizons||(typeof require==='function'&&require('./horizons
 const G=(root.GenesisArtels||(typeof require==='function'&&require('./artels.js')))({act,back,finish,unit,note,push,person,members,range,physical,names,goods,label,H});
 const E=(root.GenesisEgo||(typeof require==='function'&&require('./ego.js')))({act,back,finish,unit,note,push,person,range,physical,names,goods,H,step,validateImport});
 function upgrade(w){
- validateImport(w);if(w.v===400)return w;
+ validateImport(w);if(w.v===401)return w;
  if(w.v===80)C.upgrade(w);
  if(w.v===100)T.upgrade(w);
  if(w.v===120)H.upgrade(w);
- G.upgrade(w);E.upgrade(w);validateImport(w);return w;
+ if(w.v<400)G.upgrade(w);E.upgrade(w);validateImport(w);return w;
 }
 function ancestors(w,id){
  const line=[],seen=new Set();

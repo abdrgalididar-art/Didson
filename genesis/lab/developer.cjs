@@ -13,7 +13,7 @@ function observe(file){
  if(file){
   if(fs.statSync(file).size>2097152)throw Error('Large file');
   const envelope=JSON.parse(read(file));assert.equal(envelope.format,'genesis-world-1');w=envelope.world.united;
-  R.validateImport(w);assert.equal(w.v,400);
+  R.upgrade(w);assert.equal(w.v,401);
  }else{
   w=R.start(500+policy.generation);
   for(let i=0;i<10800;i++)R.step(w)
@@ -81,7 +81,7 @@ function run(args){
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),'ego-proof-'));
   try{
    fs.mkdirSync(path.join(temp,'ui'));
-   for(const f of ['ego','ego-forecast','ego-kernel','united','horizons','artels','trails','commons'])
+   for(const f of ['ego','ego-route','ego-sensor','ego-forecast','ego-kernel','united','horizons','artels','trails','commons'])
     fs.copyFileSync(path.join(base,'ui',f+'.js'),path.join(temp,'ui',f+'.js'));
    write(path.join(temp,'ui/ego-policy.js'),moduleText);
    // Execute only the trusted emitter's output and compare it with interpreted trials.

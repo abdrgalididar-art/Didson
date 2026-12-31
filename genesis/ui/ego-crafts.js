@@ -263,7 +263,18 @@ function invent(w,parent=[],counter=0,prior=null,learning=true){
  const choices=pool.map(q=>previous.concat([q.r]));
  return {net:n,choices,report:{count:candidates.length,finalists:pool.length,training:n.steps-before,feedback,seen:w.tick,needs:ctx.need,estimates:pool.map(q=>[q.predicted,q.test])}}
 }
-const api={names,actions,results,materials,triggers,title,key,valid,validSet,program,source,interpret,engine,context,validNet,invent,net};
+// Feed the actual paired world trial back into the next round, even after a rejection.
+// The target concerns the whole trial. It cannot attribute all gains to one module.
+function feedback(n,w,r,trial){
+ if(!validNet(n)||!valid(r))throw Error('Нет обучаемой программы');
+ const a=trial.before,b=trial.after;
+ const gain=trial.ok?Math.tanh(.2+.28*(b.people-a.people)+.25*(a.miss-b.miss)+.1*Math.log1p(trial.fired)+.04*(b.taught-a.taught)+.018*(b.goods-a.goods)):-.8;
+ const x=features(r,context(w));
+ const start=value(n,x);
+ for(let i=0;i<6;i++)value(n,x,gain);
+ return {gain,start,end:value(n,x),used:trial.fired,passed:trial.ok}
+}
+const api={feedback,names,actions,results,materials,triggers,title,key,valid,validSet,program,source,interpret,engine,context,validNet,invent,net};
 g.Crafts900=api;
 if(typeof module!=='undefined')module.exports=api
 })(globalThis);

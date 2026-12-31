@@ -19,7 +19,7 @@ jobs:
         project: [app]
     timeout-minutes: 18
     env:
-      GENESIS_SIGNED: ${{ matrix.project == 'app' && false && '1' || '0' }}
+      GENESIS_SIGNED: '0'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,26 +28,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Load the already signed release for a device check
-        if: env.GENESIS_SIGNED == '1'
-        uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 52982369566
-          name: Genesis-800.0
-          path: ${{ runner.temp }}/release
-      - name: Check the exact release digest
-        if: env.GENESIS_SIGNED == '1'
-        run: |
-          cd "$RUNNER_TEMP/release"
-          echo '86aece19ab3bec19628384211bd755636075bbb545388966ff98c6e8faa46fdf  EGO-Genesis-800.0.apk' | sha256sum -c -
       - uses: gradle/actions/setup-gradle@v4
-        if: env.GENESIS_SIGNED != '1'
         with:
           gradle-version: '8.9'
           cache-disabled: true
       - name: Compile offline Android builder
-        if: env.GENESIS_SIGNED != '1'
         run: gradle -p genesis :${{ matrix.project }}:assembleDebug --no-daemon
       - name: Enable emulator acceleration
         run: |

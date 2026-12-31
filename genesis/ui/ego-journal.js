@@ -36,10 +36,11 @@ function paint(w,c,bank,t){
  }
 }
 function brief(w){
- const rules=C.program(),total=w.crafts900?.total||0;
+ const rules=C.program();
+ if(!w.tech)return 'Ремесло отключено';
  if(!rules.length)return g.Foundry800.state.baseline?'Исходные правила':g.Foundry800.state.enabled?'Первый чертёж':'На паузе';
- const r=rules[rules.length-1];
- return C.names[r[4]]+' · '+(total?total+' примен.':'проект')
+ const r=rules[rules.length-1],used=get(w,r)?.uses||0;
+ return C.names[r[4]]+' · '+(used?'×'+used:'проект')
 }
 function art(r){
  const color=r?hues[r[4]]:'#ffcf86';
@@ -100,7 +101,7 @@ function update(w,force=false){
  }
  const m=r&&get(w,r),events=w.crafts900?.log.filter(t=>t.id===active)||[];
  const sites=m?.sites.filter(o=>o?.uses).length||0;
- html('jStats',stat(m?.uses||0,'Применений')+stat(sites,'Поселений')+stat(m?.parts||0,'Сырья взято'));
+ html('jStats',stat(m?.uses||0,'Запуски')+stat(sites,'Поселения')+stat(m?.parts||0,'Расход сырья'));
  html('jList',available.length>1?available.map((p,i)=>'<button data-rule="'+i+'" aria-pressed="'+(p===r)+'">'+(i+1)+' · '+C.names[p[4]]+'</button>').join(''):'');
  const empty=!r;
  for(const name of ['jStats','jTabs','jGift'])modal.querySelector('#'+name).hidden=empty;
@@ -108,24 +109,27 @@ function update(w,force=false){
  for(const tab of modal.querySelectorAll('[data-page]'))tab.setAttribute('aria-pressed',tab.dataset.page===String(page));
  const label=foundry.web?'Эволюция EGO':g.World800?'Сборка на телефоне':'Автосборка EGO';
  text('jAuto',label+'  ↗');
+ if(!r&&!w.tech){html('jBody','<h2>Ремесло отключено</h2><p>В этом мире жители не используют инструменты. Автоматические опыты с устройствами приостановлены.</p>');return}
  if(!r){
   html('jBody','<h2>'+esc(status)+'</h2><p>'+(foundry.state.baseline?'Чтобы увидеть изобретения, верни последние правила в настройках автосборки.':foundry.state.enabled?'EGO подбирает событие, подходящий материал и порядок действий. Испытание идёт на копиях этого мира. При удачном результате здесь появится первый чертёж.':'Для продолжения включи авторазработку. Если первая попытка не удалась, запусти новый опыт.')+'</p>');return
  }
- const giving='<p>На первую сборку нужна одна единица сырья. Если это '+C.materials[r[1]]+', устройство выдержит 9 применений. Из другого сырья — 6. Жители не забирают последний запас для стройки. Подобранный подарок подходит сразу.</p>';
+ const giving='<p>Для сборки устройства нужна одна единица сырья. Если это '+C.materials[r[1]]+', устройство выдержит 9 применений. Из другого сырья — 6. Жители не забирают последний запас для стройки. Подобранный подарок подходит сразу.</p>';
  if(page===0){
+  const first=m?.sites.find(v=>v?.uses);
   const details=m?.output.map((n,k)=>n?line(C.results[k][0].toUpperCase()+C.results[k].slice(1),'+'+n):'').join('')||'';
-  html('jBody','<h2>'+(events.length?'Последние действия':'Пока идёт подготовка')+'</h2>'+
-   (events.length?events.slice(0,5).map(e=>'<article><div><strong>'+esc(w.homes[e.home].name)+' · '+esc(id(e.by))+(e.target!==e.by?' → '+esc(id(e.target)):'')+'</strong><b>+'+e.amount+' '+C.results[e.op]+'</b></div><small>День '+(e.day+1)+' · '+esc(e.event===2?'Связка устройств':C.triggers[e.event])+(e.item?' · '+C.materials[e.mat]+' №'+e.item+(e.gift?' от тебя':''):'')+'</small></article>').join(''):
+  html('jBody','<h2>'+(events.length?'Последние действия':first?'Архив работы':'Пока идёт подготовка')+'</h2>'+
+   (events.length?events.slice(0,5).map(e=>'<article><div><strong>'+esc(w.homes[e.home].name)+' · '+esc(id(e.by))+(e.target!==e.by?' → '+esc(id(e.target)):'')+'</strong><b>'+C.results[e.op]+' +'+e.amount+'</b></div><small>День '+(e.day+1)+' · '+esc(e.event===2?'Связка устройств':C.triggers[e.event])+(e.item?' · '+C.materials[e.mat]+' №'+e.item+(e.gift?' от тебя':''):'')+'</small></article>').join(''):
+   first?'<p>В последней части журнала есть события других устройств. Итоги этой работы сохранены ниже.</p>':
    '<p>'+C.triggers[r[0]]+' · нужно событий — '+r[2]+'. После сборки жители применят первое доступное действие.</p>'+giving)+
    (details?'<h2>Общий результат</h2>'+details:'')+
    (sites?'<h2>Где работает</h2>'+m.sites.map((v,i)=>v?.uses?line(w.homes[i].name+' · '+C.materials[v.mat],v.life?'Ресурс '+v.life+' · '+(v.ready>w.day?'ещё '+(v.ready-w.day)+' дн.':'заряд '+v.power+'/'+r[2]):'Нужно сырьё'):'').join(''):''))
  }else if(page===1){
   const d=report?.report.design;
   const test=d&&r===available.at(-1)&&report.replay;
-  html('jBody','<h2>Когда срабатывает</h2>'+line('Событие',C.triggers[r[0]])+line('Заряд',r[2]+' соб.')+line('Перерыв',r[3]+' дн.')+
+  html('jBody','<h2>Когда срабатывает</h2>'+line('Событие',C.triggers[r[0]])+line('Событий для запуска',r[2])+line('Перерыв',r[3]+' дн.')+
    '<h2>Порядок действий</h2><p>Если действие невозможно, жители пробуют следующее. За один раз выполняется одно действие.</p>'+
    r.slice(4).map((n,j)=>'<div class="jAction"><i>'+(j+1)+'</i>'+C.actions[n]+'</div>').join('')+giving+
-   (test?'<h2>Опыт на 30 дней</h2><p>Сравнение предыдущей и новой версии с той же точки. В проверку входят и другие принятые правила.</p>'+line('Вариантов чертежа',d.count)+line('После отбора',d.finalists)+line('Обновлений весов',d.training)+line('Применений в опыте',test.fired)+line('Жителей',test.before.people+' → '+test.after.people)+line('Пропущено пайков',test.before.miss+' → '+test.after.miss):''))
+   (test?'<h2>Опыт на 30 дней</h2><p>Сравнение предыдущей и новой версии с той же точки. В проверку входят и другие принятые правила.</p>'+line('Вариантов чертежа',d.count)+line('После отбора',d.finalists)+line('Шагов обучения',d.training)+line('Попыток в мире',d.trials?.length||1)+line('Применений в опыте',test.fired)+line('Жителей',test.before.people+' → '+test.after.people)+line('Пропущено пайков',test.before.miss+' → '+test.after.miss)+line('Уроков',test.before.taught+' → '+test.after.taught)+line('Грузов',test.before.goods+' → '+test.after.goods):''))
  }else{
   html('jBody','<h2>devices900.js</h2><p>'+(foundry.web?'Исходный код для этих чертежей. APK создаётся в версии для Android.':'Эти функции выполняются в собранном APK. Основная игра использует те же правила через интерпретатор.')+'</p><pre>'+esc(C.source(available))+'</pre><p>Компилятор принимает только проверенные команды. Импорт мира не исполняет код из сохранения.</p>')
  }

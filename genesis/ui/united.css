@@ -284,3 +284,5 @@ body.journalOpen{overflow:hidden}
 #journal900 footer{text-align:center;letter-spacing:1px;color:#81ada9;margin-top:23px}
 @keyframes spin900{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:no-preference){#journal900 .gear9{animation:spin900 21s linear infinite}}
+
+body.journalOpen>#union80,body.journalOpen>header{visibility:hidden}

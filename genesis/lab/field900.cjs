@@ -1,0 +1,51 @@
+// Run the browser's real scheduler with a stepped clock. No Android bridge or APK claims.
+'use strict';
+const path=require('node:path'),fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const R=require('../ui/united.js'),G=require('../ui/ego-genome.js'),C=require('../ui/ego-crafts.js'),Y=require('../ui/ego-shipyard.js');
+const source=fs.readFileSync(path.resolve(__dirname,'../ui/ego-foundry.js'),'utf8');
+function run(seed,cycles=4){
+ const queue=[],alarms=new Map(),memory=new Map();
+ let id=0,clock=5000;
+ G.install(null);
+ G.observed.forEach(x=>x.length=0);G.counts.fill(0);
+ const scope=vm.createContext({Date:{now:()=>clock},console,GenesisUnited:R,GenesisGenome:G,Crafts900:C,GenesisYard:Y,
+  document:{hidden:false,documentElement:{dataset:{browser:'900'}}},
+  requestAnimationFrame:f=>queue.push(f),
+  setTimeout:(f,d)=>{alarms.set(++id,{f,deadline:clock+d});return id},
+  clearTimeout:key=>alarms.delete(key),
+  localStorage:{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)}});
+ vm.runInContext(source,scope);
+ const a=R.start700(seed),b=R.start700(seed),F=scope.Foundry800;
+ assert(F.web);
+ function flush(ms){
+  clock+=ms;
+  for(const [key,v] of [...alarms])if(v.deadline<=clock){alarms.delete(key);v.f()}
+  let j=0;while(queue.length){queue.shift()();assert(++j<190)}
+ }
+ const output=[];
+ for(let round=0;round<cycles;round++){
+  const former=G.current?.edition||0;
+  const start=JSON.stringify(b);
+  clock+=60000;F.tick(b);flush(1200);
+  for(let i=0;i<2&&alarms.size&&former===(G.current?.edition||0);i++)flush(16000);
+  assert.equal(start,JSON.stringify(b));assert(!F.state.working);
+  const current=G.current?.edition||0;
+  assert(current===former||current===former+1);
+  const record=JSON.parse(memory.get('genesis.900.preview'));
+  const result=record.history[0];
+  if(current>former)assert(result.applied&&result.replay.ok&&result.replay.fired>0);
+  const before=b.crafts900?.total||0;
+  G.withPlan(null,()=>{for(let j=0;j<3600;j++)R.step(a,false)});
+  for(let j=0;j<3600;j++)R.step(b,false);
+  R.validateImport(a);R.validateImport(b);
+  const info=w=>[w.people.length,w.commons.stats.shortMeals,w.totals.hunger,w.totals.made,w.totals.taught,w.ferry.carried];
+  output.push([seed,b.day,current,+(current>former),C.program().map(C.key).join('|')||'-',record.deviceNet.steps,result.report.design.trials.length,
+   (b.crafts900?.total||0)-before,b.crafts900?.linked||0,...info(a),...info(b)])
+ }
+ G.install(null);return output
+}
+const labels='people,missed,starved,tools,lessons,cargo'.split(',');
+console.log(['seed','day','version','accepted','modules','trainingSteps','trials','usesThisCycle','linkedTotal',...labels.map(x=>'base_'+x),...labels].join(','));
+for(let i=0;i<Number(process.argv[2]||12);i++){
+ for(const line of run(81+701*i,Number(process.argv[3]||4)))console.log(line.join(','))
+}

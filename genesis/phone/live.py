@@ -83,7 +83,11 @@ def check(edition):
   assert 'assets/ui/ego-genome.js' in ai and 'assets/ui/world800.js' in ai and 'assets/shell.bin' not in ai
   rules=z.read('assets/ui/devices900.js')
   assert b'function device1(' in rules and b'cell.commit(' in rules
-  if edition==2:assert b'function device2(' in rules
+  if edition==2:
+   assert b'function device2(' in rules
+   with zipfile.ZipFile(out/'world1.apk') as old:
+    original=old.read('assets/ui/devices900.js').split(b'globalThis.Devices900=')[0]
+    assert rules.startswith(original)
   print('PHONE_CODE',edition,hashlib.sha256(rules).hexdigest(),flush=True)
   for item in ai:
    assert src.read(item)==z.read(item)
@@ -106,6 +110,19 @@ def drive():
  screenshot('automatic')
  print('PHONE_AUTONOMOUS_BEFORE_TAP',flush=True)
  first=check(1)
+ tap('Изобретения',swipe=True)
+ find('Чертёж')
+ screenshot('devices')
+ tap('Чертёж')
+ find('Когда срабатывает',swipe=True)
+ screenshot('scheme')
+ tap('Код')
+ find('devices900.js',swipe=True)
+ screenshot('functions')
+ shell('input','swipe','485','725','485','1800','310')
+ time.sleep(.6)
+ tap('К карте')
+ print('PHONE_VISIBLE_INVENTIONS',flush=True)
  tap('Автосборка EGO',swipe=True)
  find('К миру')
  find('APK №1 готов')

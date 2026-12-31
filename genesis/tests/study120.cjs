@@ -9,7 +9,9 @@ const isolated=!full&&!long,limit=+(process.argv[3]||(long?3:full?24:300)),ticks
 const stats='searches dry found loads food water meetings marked read solo after lost interrupted gathered passed vanished forgotten reports deferred'.split(' ');
 const life='births deaths hunger old taught read posthumous delivered rescues gifts'.split(' ');
 console.log(['mode','seed','ticks','alive','day','gen','homes','firstGone','laterBirths','laterTrials','laterCargo','earlyMiss','earlyLives','lateMiss','lateLives','shortMeals','lives','shortages','usedSigns','usedGuides','bytes',...stats,...life.map(k=>'base_'+k)].join(','));
-for(let seed=1;seed<=limit;seed++){
+const begin=Number(process.argv[4]||1);
+assert(Number.isSafeInteger(begin)&&begin>0&&Number.isSafeInteger(limit)&&limit>0&&Number.isSafeInteger(begin+limit));
+for(let seed=begin;seed<begin+limit;seed++){
  let w=R.start(seed,{isolated,...sets[mode]}),post=null,first,last,copy=null,proof=0,signs=0,tutor=0;
  const part=()=>[w.commons.stats.shortMeals,w.commons.stats.lives],since=()=>[w.totals.births,w.trails.stats.solo,w.trails.stats.passed];
  for(let t=1;t<=ticks;t++){

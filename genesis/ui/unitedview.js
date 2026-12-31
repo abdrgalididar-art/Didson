@@ -167,7 +167,8 @@ function trailLayer(w,now){
   const {x,y,i}=p,on=i===trail;
   if(on)oval(x,y,17,17,'#fff9af33','#ffe6a5',1);
   trailIcon(p,x,y,on?12:10,on);
-  const tx=Math.max(18,Math.min(342,x)),ty=y<55?y+22:y-23;
+  // The island grove sits below the nameplate for Ключ. Keep its badge on the right.
+  const tx=i===6?x+36:Math.max(18,Math.min(342,x)),ty=i===6?y:y<55?y+22:y-23;
   plate(tx-16,ty-7,32,14,on?'#ffe59b':'#0b282ef5',6);
   txt(tx,ty+.6,p.stock+'/'+p.cap,on?'#142f31':'#e6faf8',9)
  }
@@ -198,10 +199,10 @@ function proofTrail(w,e){
  const nodes=e.chain.slice().reverse().concat(e.who);
  const line=nodes.map(id=>'<button data-track="'+esc(id)+'" '+(w.people.some(a=>a.id===id)?'':'disabled')+'>'+esc(id)+'</button>').join('<span>›</span>');
  return '<div class="uBox trProof"><b>'+esc(w.trails.spots[e.i].name)+' · день '+e.day+'</b>'+
- '<small>'+(e.after?'После ухода наставника':'Первая доставка ученика')+' · '+(e.how==='guide'?'личная встреча':'путевой знак')+'</small>'+
+ '<small>'+(e.how==='guide'?'Личный урок':'Путевой знак')+' · '+(e.after?'доставка после ухода наставника':'первая доставка ученика')+'</small>'+
  '<div class="trChain">'+(e.depth>5?'… ':'')+line+'</div>'+
- '<div>'+esc(e.who)+' узнал путь от '+esc(e.by)+' на '+e.learned+'-й день. '+(e.first?'Впервые принёс':'Снова принёс')+' '+e.n+' ед. за '+e.duration+' такт.</div>'+
- '<small>Груз №'+e.firstUnit+(e.n>1?'–'+(e.firstUnit+e.n-1):'')+' · поколение '+e.gen+' · передач пути '+e.depth+'</small></div>'
+ '<div>'+esc(e.who)+' узнал путь от '+esc(e.by)+' на '+e.learned+'-й день. '+(e.first?'Впервые принёс':'Снова принёс')+' '+e.n+' ед. за '+e.duration+' тактов.</div>'+
+ '<small>Груз №'+e.firstUnit+(e.n>1?'–'+(e.firstUnit+e.n-1):'')+' · поколение '+e.gen+' · звеньев в цепочке '+(e.depth+1)+'</small></div>'
 }
 function trailPanel(w){
  const f=w.trails,p=current(w),s=f.stats;
@@ -209,9 +210,9 @@ function trailPanel(w){
  const local=w.people.filter(x=>x.home===p.at&&x.paths.some(b=>b.i===p.i));
  const masters=local.filter(x=>x.paths.some(b=>b.i===p.i&&b.runs>=2));
  const trips=w.people.filter(x=>x.work?.kind==='field'&&x.work.i===p.i);
- let out='<div class="trSelected"><div><b>'+p.name+'</b><small>'+w.homes[p.at].name+' · '+R.goods[p.k]+' · в наличии '+p.stock+' из '+p.cap+'</small></div>'+
+ let out='<div class="trSelected"><div><b>'+p.name+'</b><small>'+w.homes[p.at].name+' · '+R.goods[p.k]+' · запас '+p.stock+' из '+p.cap+'</small></div>'+
  '<span>'+p.arrived+' ед.<small>доставлено</small></span></div>'+
- '<div class="trCaption">Коснись источника на карте. Флажок отмечает путевой знак.</div>';
+ '<div class="trCaption">Выбери источник на карте. Флажок показывает, где оставлен знак.</div>';
  if(p.report)out+='<div class="uLine"><em>День '+p.report.day+' · '+esc(p.report.by)+'</em> · после сбора осталось '+p.report.left+' ед.</div>';
  if(trips.length)out+='<div class="uLine">'+trips.map(a=>'<em>'+esc(a.id)+'</em> · '+esc(a.job)).join(' · ')+'</div>';
  out+='<div class="uBox"><b>Открыл '+esc(p.founder)+' · день '+p.since+'</b>Знают дорогу '+local.length+' · проводников '+masters.length+
@@ -231,7 +232,7 @@ function pathMemory(w,a){
  for(const x of a.paths){
   const p=w.trails.spots[x.i];
   out+='<button class="uAction trMemory" data-trail="'+p.i+'"><b>'+p.name+' · '+(x.runs>=2?'проводник':x.runs?'первый поход':'нужна практика')+'</b>'+
-    '<small>'+esc(x.how==='self'?'Разведал сам':(x.how==='sign'?'Знак оставил ':'Показал ')+x.source)+' · '+x.runs+' доставок · '+x.total+' ед.</small></button>'
+    '<small>'+esc(x.how==='self'?'Разведал сам':(x.how==='sign'?'Знак оставил ':'Показал ')+x.source)+' · успешных походов '+x.runs+' · '+x.total+' ед.</small></button>'
  }
  return out?sub('Память о тропах',out+'<p>Показал путь другим · '+a.teaches+'</p>'):''
 }
@@ -239,20 +240,22 @@ function pathMemory(w,a){
 const variants={routes:'Тропы',reports:'Сводки',mentors:'Проводники',marks:'Знаки',works:'Общие работы',aid:'Взаимопомощь',adapt:'Уроки испытаний',teach:'Обучение',prepare:'Прогноз запасов'};
 function experiment(w){
  const x=comparison;
- let out='<p>Две копии текущего мира проживут 40 дней. В одной выбранная механика работает, в другой отключена. Обе копии исчезнут после расчёта.</p>';
+ let out='<p>Две копии мира проживут 40 дней. Выбери, что отключить во второй копии. Расчёт не меняет основной мир.</p>';
  out+='<div class="uRow">'+buttons('experiment',Object.entries(variants))+'</div>';
  if(!x)return out+box('Выбери условие сравнения','Например, как изменится питание, если жители перестанут строить, готовить и работать на огороде?','Игра продолжит идти с выбранной скоростью. Для точного повторения поставь её на паузу.');
  const [a,b]=x.branches;
  const info={reports:'Только при включённых сводках жители сообщают, сколько осталось после сбора. Местные источники и сезонные условия одинаковы.',routes:'Без троп нельзя искать и посещать дополнительные источники. Обычная добыча доступна обеим копиям.',mentors:'Отключены только новые личные уроки о тропах. Сохраняются прежние знания, разведка и указатели.',marks:'Без знаков жители не оставляют и не читают новые подсказки. Ранее изученные тропы остаются.',teach:'Включает уроки ремесла, чтение записей, обучение маршрутам и путевые знаки.'};
  if(info[x.field])out+='<p>'+info[x.field]+'</p>';
  out+='<div class="uBox"><b>'+esc(variants[x.field])+' · '+x.days+' дней</b><small>От такта '+x.start+' · оба мира начали вместе</small>'+
- '<div class="cxRow"><small>Итог</small><span>С</span><em>Без</em></div>';
- for(const [k,name] of Object.entries({people:'Живы',deaths:'Умерли',loss:'Пропущено пайков',shortages:'Дней нехватки¹',served:'Порций из кухни',water:'Из водосборов',food:'Урожай',tools:'Инструменты',taught:'Уроки',help:'Помощь, ед.',rations:'Всего нужно пайков',carried:'С троп, ед.',solo:'Первые походы²',inherited:'По подсказке, ед.',returns:'После ухода³',empty:'Пустых выходов',searches:'Разведок',warned:'Отложено по сводке'})){
+ '<div class="cxRow"><small>Итог</small><span>Вкл.</span><em>Выкл.</em></div>';
+ for(const [k,name] of Object.entries({people:'Живы',deaths:'Умерли',loss:'Пропущено пайков',shortages:'Дней нехватки¹',served:'Порций из кухни',water:'Из водосборов',food:'Урожай',tools:'Инструменты',taught:'Уроки ремесла',help:'Помощь, ед.',rations:'Всего нужно пайков',carried:'С троп, ед.',solo:'Первые походы²',inherited:'По подсказке, ед.',returns:'После ухода³',empty:'Пустых выходов',searches:'Разведок',warned:'Отложено по сводке'})){
   out+='<div class="cxRow"><div>'+name+'</div><span>'+a[k]+'</span><em>'+b[k]+'</em></div>'
  }
+ const percent=t=>t.rations?(100*t.loss/t.rations).toFixed(2).replace('.',',')+'%':'—';
+ out+='<div class="cxRate"><small>Доля пропущенных пайков</small><b>'+percent(a)+' / '+percent(b)+'</b></div>';
  const diff=a.loss-b.loss;
  return out+'<p>¹ Сумма по всем домам. Вымершие миры перестают потреблять запасы.</p><p>² Первые доставки учеников по каждому пути. ³ Первый успешный поход по тропе после ухода учителя.</p></div>'+
- box(!a.survived||!b.survived?'Один или оба мира опустели':diff?'С механизмом пропусков на '+Math.abs(diff)+(diff<0?' меньше':' больше'):'Одинаковое число пропусков','Это один опыт. Дальнейшие решения жителей и события могут разойтись. Уже начатые дела могут завершиться в обеих копиях.')
+ box(!a.survived||!b.survived?'Один или оба мира опустели':diff?'В первой копии пропусков на '+Math.abs(diff)+(diff<0?' меньше':' больше'):'Одинаковое число пропусков','Это один опыт. Дальнейшие решения жителей и события могут разойтись. Уже начатые дела могут завершиться в обеих копиях.')
 }
 function graph(w){
  const items=w.commons.timeline.slice(0,36).reverse();

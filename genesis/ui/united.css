@@ -69,3 +69,5 @@ body.united80>main,body.united80>nav{display:none!important}
 #union80 .trMemory small{margin-bottom:0}
 #union80 [hidden]{display:none!important}
 @media(max-width:355px){#union80 .cxModes button{padding:5px 1px;font-size:12px}#union80 .cxModes{gap:2px}}
+#union80 .cxRate{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px;padding:9px 0}
+#union80 .cxRate b{font-size:14px;margin:0}

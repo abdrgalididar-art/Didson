@@ -25,6 +25,37 @@ function build(w,runtime=marker){
   '<script id="runtime">'+runtime+'<\/script><script type="application/json" id="snapshot">'+raw+'<\/script>'+
   '<script id="module">'+src+'<\/script><script>('+launch.toString()+')()<\/script></body></html>'
 }
+// A counterfactual uses copies of the image at launch, never the displayed
+// instance. Each copy advances the regular clock, including program synthesis.
+function experiment(raw,kind){
+ const R=root.GenesisUnited,F=R.forge,S=F.S;
+ const a=JSON.parse(raw),b=JSON.parse(raw);
+ R.validateImport(a);
+ const start=a.day+1,initialCount=a.ego.forge.stats.moved,prior=a.commons.stats.shortMeals,h=a.homes.find(h=>h.active),steps=a.ego.forge.stats.steps;
+ if(!h||a.ended||!a.ego.forge?.code)throw Error('Мир завершён');
+ let number=0,carrier='';
+ if(kind==='chair'){
+  if(!R.gift(b,2,h.x+8,h.y+7,0,'chair'))throw Error('Места для предмета нет');
+  number=b.issued
+ }else if(kind==='memory'){
+  const n=b.ego.forge.net;
+  // Keep the same sampler seed, optimizer step and all game decisions so far.
+  n.a=F.Born.net.a.map(v=>v.slice());n.b=F.Born.net.b.map(v=>v.slice())
+ }else throw Error('Неизвестный опыт');
+ for(let i=0;i<1200;i++){
+  R.step(a);R.step(b);
+  if(number&&!carrier)carrier=b.people.find(p=>p.work?.load?.some(item=>item.n===number))?.id||''
+ }
+ R.validateImport(a);R.validateImport(b);
+ function tally(w){
+  const f=w.ego.forge;
+  return {name:S.label(f.code),code:f.code,people:w.people.length,miss:w.commons.stats.shortMeals-prior,steps:f.stats.steps-steps,
+   moved:f.stats.moved-initialCount,revision:f.revision}
+ }
+ const left=tally(a),right=tally(b);
+ return {kind,number,carrier,home:h.name,start,left,right,
+  changed:JSON.stringify(left.code)!==JSON.stringify(right.code)}
+}
 // Mount either in the standalone HTML or in an isolated in-game preview.
 // In the preview the same simulator starts from one seed, with no starter program.
 function launch(doc=document,example=null){
@@ -128,7 +159,7 @@ function launch(doc=document,example=null){
   write('home',w.homes[selected].name);write('amount',z.part?z.stock.length+' из '+F.capacity(z):'Нет постройки');
   write('check',w.ended?'История завершена':!f.auto?'Новые проекты приостановлены':'Следующая проверка через '+Math.max(0,f.next-w.day)+' д.');
   const latest=f.history[0],lastChange=f.installed.find(r=>r.day>initial);
-  const changed=f.revision!==initialRev;
+  const changed=!!lastChange&&f.revision!==initialRev;
   const pending=latest&&latest.day>initial;
   $('delta').classList.toggle('accepted',changed);
   write('reason',changed?'EGO изменил проект · день '+(lastChange.day+1):pending?'EGO оставил прежний проект':w.ended?'Итог опыта':!f.auto?'Новые проекты на паузе':'Как EGO меняет игру');
@@ -185,13 +216,46 @@ function launch(doc=document,example=null){
   const h=w.homes.slice(4*bank,4*bank+4).sort((a,b)=>Math.min(pt(a,v),pt(F.pos(a),v))-Math.min(pt(b,v),pt(F.pos(b),v)))[0];
   if(h){selected=h.i;detail()}
  };
- $('download').hidden=!!example;
- if(!example)$('next').onclick=()=>{
+ function compare(kind){
   play(false);
-  const file=globalThis.GenesisPortable.build(w,$('runtime').textContent);
-  const url=URL.createObjectURL(new Blob([file],{type:'text/html;charset=utf-8'})),link=document.createElement('a');
-  link.href=url;link.download='Genesis-500-'+w.day+'-'+w.ego.forge.revision+'.html';link.click();setTimeout(()=>URL.revokeObjectURL(url),9000)
- };
+  const output=$('experiment'),chair=kind==='chair';
+  delete output.dataset.result;output.hidden=false;$('chair').disabled=$('weights').disabled=true;
+  output.textContent='Две копии проживают по 10 дней…';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   if(!canvas.isConnected)return;
+   try{
+    const t=globalThis.GenesisPortable.experiment(raw,kind);
+    const x=t.left,y=t.right;
+    const line=(key,u,v)=>'<div class="duo"><span>'+esc(key)+'</span><b>'+esc(u)+'</b><b>'+esc(v)+'</b></div>';
+    const story=chair?(t.carrier?'Стул №'+t.number+' забрал житель '+t.carrier+'.':'Стул №'+t.number+' остался без подтверждённой доставки.')+' Место опыта — '+t.home+'.':
+      'В правой копии сеть начала с весов из сборки. Исходное состояние мира и генератора случайных чисел совпадает.';
+    const cmds=c=>c.map((r,i)=>(i+1)+' · '+S.line(r)).join('\n');
+    output.innerHTML='<h2>'+(t.changed?'EGO выбрал разные программы':'Итоговая программа совпала')+'</h2><p>'+esc(story)+'</p>'+
+     line('Дни '+t.start+'–'+(t.start+9),chair?'Без подарка':'С опытом',chair?'Со стулом':'Начальные веса')+
+     line('Устройство',x.name,y.name)+line('Жители',x.people,y.people)+line('Пропуски пайков',x.miss,y.miss)+
+     line('Перенесено единиц',x.moved,y.moved)+line('Обновления весов',x.steps,y.steps)+
+     '<details><summary>Сравнить программы</summary><pre>'+esc(cmds(x.code))+'</pre><hr><pre>'+esc(cmds(y.code))+'</pre></details>';
+    output.dataset.result=t.changed?'changed':'same';
+   }catch(err){output.textContent='Опыт недоступен. '+err.message}
+   $('chair').disabled=$('weights').disabled=false
+  }))
+ }
+ $('chair').onclick=()=>compare('chair');
+ $('weights').onclick=()=>compare('memory');
+ $('download').hidden=!!example;
+ function download(isApp){
+  play(false);R.validateImport(w);
+  const file=isApp?globalThis.GenesisPortable.build(w,$('runtime').textContent):
+   JSON.stringify({format:'genesis-world-1',world:{tick:w.tick,united:w}});
+  const type=isApp?'text/html;charset=utf-8':'application/json';
+  const url=URL.createObjectURL(new Blob([file],{type})),link=document.createElement('a');
+  link.href=url;link.download='Genesis-500-'+(w.day+1)+'-'+w.ego.forge.revision+(isApp?'.html':'.json');
+  link.click();setTimeout(()=>URL.revokeObjectURL(url),9000)
+ }
+ if(!example){
+  $('next').onclick=()=>download(true);
+  $('saveWorld').onclick=()=>download(false)
+ }
  function loop(now){
   if(!canvas.isConnected)return;
   if(running&&!document.hidden&&now-t>=60){tick(6);t=now}
@@ -205,6 +269,8 @@ const layout=`<main><header><span class="brand"><i></i> EGO <em>Genesis</em></sp
 <section id="delta" aria-live="polite"><div class="cap" id="reason"></div><div id="why"></div><p id="outcome"></p></section>
 <div class="split"><div><section class="map"><canvas width="1080" height="840" id="field" aria-label="Карта поселений"></canvas><div class="legend"><span>● Житель</span><span>● Еда</span><span>● Вода</span><span>◇ Устройство</span></div>
 <div class="bar"><button id="play"></button><button id="ten">+10 дней</button><button id="bank">В нагорье</button><button id="gift" aria-pressed="false">Дать яблоко</button></div></section>
+<section class="lab"><h2>Что изменит один стул?</h2><p>Две копии начнут с первого дня этого опыта и проживут ещё 10 дней. Ваш мир останется на месте.</p>
+<div class="duoButtons"><button id="chair">Опыт со стулом</button><button id="weights">Проверить веса</button></div><div id="experiment" role="status" hidden></div></section>
 <section><div class="cap">Перемещения за опыт · <span id="changes"></span></div><div id="last"></div><p id="hint">Выберите дом на карте, чтобы увидеть его программу.</p></section>
 <section><div class="line"><h2>Две копии мира</h2><small id="duration"></small></div>
 <div class="row"><span>Проект EGO</span><span>Без проекта</span><span>Включён</span></div>
@@ -216,10 +282,11 @@ const layout=`<main><header><span class="brand"><i></i> EGO <em>Genesis</em></sp
 <p id="check"></p><ul id="history"></ul></section>
 <section><div class="line"><h2 id="home"></h2><small>В резерве · <span id="amount"></span></small></div><div id="rules"></div>
 <p>Строки панели собраны из действующей программы. Нажмите на строку, чтобы увидеть условие и тип показателя.</p></section>
-<section><details open><summary>Код текущего проекта</summary><pre id="source"></pre></details><details id="was" hidden><summary>Код до замены</summary><pre id="previous"></pre></details><div id="download"><button id="next">Собрать эту версию в HTML</button>
+<section><details open><summary>Код текущего проекта</summary><pre id="source"></pre></details><details id="was" hidden><summary>Код до замены</summary><pre id="previous"></pre></details><div id="download"><button id="next">Собрать эту версию в HTML</button><button id="saveWorld">Сохранить мир для Android · JSON</button>
 <p>Сохранит программу и текущую копию игрового мира. Её можно запустить отдельно в браузере без интернета. Исходная игра останется без изменений.</p></div></section></div></div></main>`;
 const style=`*{box-sizing:border-box}body,:host{margin:0;background:#0b171f;color:#eef6f5;font:15px/1.46 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1010px;margin:auto;padding:19px}header,.line,.intro,.legend,.bar,summary,.brand{display:flex;align-items:center;justify-content:space-between;gap:8px}header{color:#9eb9bd;border-bottom:1px solid #274049;padding:6px 0 18px;font-size:13px}.brand{font-size:22px;color:#fff;font-weight:700}.brand em{font-style:normal;font-weight:400}.brand i{background:#99e3c8;border-radius:100%;height:18px;width:18px;box-shadow:10px 7px 0 -3px #f5c77a;margin-right:7px}.intro{padding:22px 2px}.intro small,.cap{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:#97d7c2;font-weight:700}#day,.light{border:1px solid #38615d;padding:6px 11px;border-radius:99px;color:#a5e6cb;white-space:nowrap}.light{font-size:12px}h1,h2{margin:0;line-height:1.2;letter-spacing:-.02em}h1{font-size:clamp(22px,4vw,36px)}h2{font-size:18px}.split{display:grid;grid-template-columns:1.05fr 1fr;gap:16px}.split>div{min-width:0}section{padding:19px;background:#132630;border:1px solid #27424a;border-radius:19px;margin-bottom:14px}section.map{padding:0;overflow:hidden}canvas{display:block;width:100%;cursor:pointer}.legend{padding:13px 16px;font-size:12px}.legend span:nth-child(2){color:#ffc476}.legend span:nth-child(3){color:#8bd2ff}.legend span:last-child,#rules b,#right,#end{color:#a9f5cb}.bar{padding:0 14px 15px}button{background:#26424c;color:inherit;border:0;border-radius:12px;min-height:44px;flex:1;font:inherit;font-size:14px;font-weight:620;cursor:pointer}button:disabled{opacity:.45}button:hover{filter:brightness(1.13)}#play,#next{background:#a9e9d0;color:#082828}#next{width:100%;margin-top:16px}small,p{color:#a5bfc5;font-size:13px}p{margin:11px 0 0}ul{padding:0;margin:0;list-style:none}li,details,.row{border-top:1px solid #2c454c;margin-top:10px;padding-top:11px}li small{display:block;color:#a4c4c8;margin-top:4px}li{font-size:14px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:17px 0 10px}.stats div{color:#a4bfc4;font-size:12px}.stats b{display:block;color:#ffe0ad;font-size:20px}.row{display:grid;grid-template-columns:1fr 27% 22%;font-size:14px;text-align:right}.row span:first-child{text-align:left}summary{cursor:pointer;font-size:14px}summary:before{content:"+";color:#99e3c8}details[open]>summary:before{content:"−"}summary span{flex:1}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 monospace;color:#bbe9dc;max-height:330px;overflow:auto}.cap{margin-bottom:6px}@media(max-width:720px){.split{display:block}main{max-width:540px;padding:12px}header{font-size:11px}.brand{font-size:17px;gap:4px}section{padding:15px}.stats b{font-size:17px}.legend{font-size:11px;gap:3px}.row{font-size:13px}button{font-size:13px}}@media(max-width:360px){.brand em{display:none}.legend,.stats div{font-size:10px}main{padding:9px}.intro{padding:16px 1px}.row{font-size:12px}.stats b{font-size:15px}}
 [hidden]{display:none!important}.exit{display:flex;position:sticky;top:0;background:#0b171ff5;border-bottom:1px solid #30464a;z-index:2;align-items:center;gap:15px;padding:6px 14px}.exit button{max-width:196px}#delta{padding:14px 17px;background:linear-gradient(108deg,#17353c,#132934);border-color:#37535a}#delta .cap{margin-bottom:5px}#delta p{margin-top:5px}#delta.accepted{background:linear-gradient(108deg,#144337,#143136);border-color:#448571}#delta.accepted .cap{color:#adffcf}#why{font-size:15px;font-weight:550}#gift[aria-pressed=true]{color:#1a2c34;background:#ffcf90}#ten{border:1px solid #86cbbd;color:#b3f4db}.bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0 10px 12px;gap:5px}.bar button{padding:7px 3px;font-size:12px}#changes{color:#ffdcac}.bar button:focus-visible,button:focus-visible{outline:2px solid #ffc476;outline-offset:1px}#outcome{color:#c0d6d7}.intro{padding:16px 2px}#source,#previous{font-size:11px}.stats div{overflow-wrap:anywhere;font-size:11px}@media(max-width:380px){.stats div{font-size:10px}.bar{grid-template-columns:repeat(2,minmax(0,1fr))}#day{font-size:12px}}
+.duoButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px}.duoButtons button{padding:6px;font-size:13px}#chair{background:#f2d5a1;color:#26241d}#saveWorld{width:100%;margin-top:8px}#experiment{border-top:1px solid #46685d;margin-top:16px;padding-top:14px;color:#c0ded2;font-size:14px}#experiment h2{font-size:16px;color:#aaefd6}.duo{display:grid;grid-template-columns:29% 35% 36%;font-size:13px;padding:9px 0;border-bottom:1px solid #27424a;align-items:center;overflow-wrap:anywhere}.duo b{text-align:right;color:#f7f4ee;font-weight:550;padding-left:6px}.duo b:last-child{color:#a7edcf}hr{border:0;border-top:1px solid #44615d}.lab p{margin-top:6px}#experiment pre{font-size:11px}
 `;
 let overlay=null;
 function closeDemo(){
@@ -257,7 +324,7 @@ function openDemo(){
  }
  requestAnimationFrame(batch)
 }
-const api={build,compile,lib,marker,launch,openDemo,closeDemo,showing:()=>!!overlay};
+const api={experiment,build,compile,lib,marker,launch,openDemo,closeDemo,showing:()=>!!overlay};
 root.GenesisPortable=api;
 if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

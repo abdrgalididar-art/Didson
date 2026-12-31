@@ -694,8 +694,8 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     await tap(center('[data-pane=history]'));await until("!!document.querySelector('#uInfo svg')");
     await tap(center('[data-pane=map]'));await tap(center('[data-scope=map]'));
     console.log('GENESIS_COMMONS_OK reserves, comparison, 4 homes, seasonal records and snapshot isolation');
-    await tap(center('#uFocus'));await until("!document.querySelector('#uList').hidden");
-    await tap(center('#uQuestion button'));await until("document.querySelector('#uAnswer').textContent.length>0");
+    await trTap('#uFocus');await until("!document.querySelector('#uList').hidden");
+    await trTap('#uQuestion button');await until("document.querySelector('#uAnswer').textContent.length>0");
     await tap(center('[data-pane=craft]'));await sleep(160);await screenshot('united-work');
     for(const p of ['homes','history','map'])await tap(center('[data-pane='+p+']'));
     assert.equal(await evaluate('window.exportWorld()'),data);
@@ -903,6 +903,16 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     assert.equal(await evaluate(inside('#right')+".textContent"),'0');
     assert.equal(await evaluate(inside('#was')+".hidden"),false);
     await screenshot('experience-result');
+    await evaluate(inside('#chair')+".click()");
+    await until(inside('#experiment')+".dataset.result==='changed'");
+    assert.ok(await evaluate(inside('#experiment')+".textContent.includes('U12')"));
+    await evaluate(inside('#experiment')+".scrollIntoView({block:'center'})");
+    await sleep(150);await screenshot('experience-chair');
+    await evaluate(inside('#weights')+".click()");
+    await until(inside('#experiment')+".textContent.includes('Начальные веса')");
+    assert.equal(await evaluate(inside('#experiment')+".dataset.result"),'changed');
+    assert.equal(await evaluate(inside('#day')+".textContent"),'День 69');
+    console.log('GENESIS_PAIR_OK single chair and initial-weight comparisons');
     await evaluate(inside('#exit')+".click()");
     assert.equal(await evaluate("window.exportWorld()"),raw400);
     assert.equal(await evaluate("spanLocks.has('ego-sample')"),false);

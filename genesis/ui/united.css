@@ -240,3 +240,47 @@ body.dockOpen{overflow:hidden!important}#dock700{position:fixed;inset:0;z-index:
 #build800{position:fixed;inset:0;z-index:2147483320;overflow:auto;overscroll-behavior:contain;background:#0d2027;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 #union80 #uBuild800{width:100%;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:7px;background:linear-gradient(120deg,#ffdfa4,#f6bd72);color:#152d33;padding:12px 17px;border:0;border-radius:16px;margin:9px 0 7px;line-height:1.25}
 #union80 #uBuild800[hidden]{display:none}#uBuild800 b{font-size:17px}#uBuild800 small{display:block;color:#374343;font-size:13px;margin-top:4px;font-weight:570}#uBuild800 strong{font-size:24px}
+
+/* Genesis 900. The two foreground controls stay within reach at 320px. */
+#desk900 {display:grid;grid-template-columns:1fr 1.11fr;gap:7px;margin:8px 0}
+#union80 #desk900 button{min-width:0;width:100%;text-align:left;padding:11px 12px;display:block;margin:0;border-radius:15px;border:0;line-height:1.22}
+#union80 #desk900 b{font-size:clamp(13px,3.85vw,17px);display:block;letter-spacing:-.3px}
+#union80 #desk900 small{font-size:12px;line-height:1.3;color:#183e42;margin:4px 0 0;font-weight:550}
+#union80 #desk900 #uBuild800 small{color:#51351f}
+#desk900 strong{display:none}
+#desk900 #uDevice900{background:linear-gradient(120deg,#b2efd6,#6ed2c1);color:#132f31}
+#desk900[hidden],#journal900 [hidden],#journal900 #jList:empty{display:none!important}
+body.journalOpen{overflow:hidden}
+#journal900{display:block;position:fixed;inset:0;z-index:2147483318;color:#faf5df;overflow:auto;overscroll-behavior:contain;background:#0c1e25;font:15px/1.5 system-ui,sans-serif;letter-spacing:0;text-align:left}
+#journal900 *{box-sizing:border-box}
+#journal900 main{display:block;max-width:560px;margin:auto;width:100%;padding:calc(12px + env(safe-area-inset-top)) 17px calc(36px + env(safe-area-inset-bottom));background:none}
+#journal900 header{position:static;display:flex;align-items:center;justify-content:space-between;padding:0;margin:0 0 18px;border:0;color:#b0ccc7;background:#0c1e25;font-size:14px}
+#journal900 button{appearance:none;color:#e7f9ee;background:#1c3b43;padding:10px 14px;border-radius:13px;min-height:42px;font:680 14px/1.28 system-ui,sans-serif;border:0;margin:0;touch-action:manipulation;cursor:pointer}
+#journal900 button:active{transform:translateY(1px)}
+#journal900 #jList{display:flex;gap:6px;overflow-x:auto;margin:0 0 16px}
+#journal900 #jList button{white-space:nowrap;font-size:13px}
+#journal900 #jOver,#journal900 footer{color:#88dbbf;font-size:11px;font-weight:800;letter-spacing:1.6px}
+#journal900 h1{color:#fff6df;letter-spacing:-1.15px;font-size:clamp(25px,7vw,34px);line-height:1.09;margin:5px 0 15px;overflow-wrap:anywhere}
+#journal900 #jArt{border-radius:20px;overflow:hidden;line-height:0;background:#183b49}
+#journal900 svg{width:100%;height:auto}
+#journal900 #jStats{display:grid;grid-template-columns:repeat(3,1fr);margin:16px 0;text-align:center}
+#journal900 #jStats div+div{border-left:1px solid #29484f}
+#journal900 #jStats b{font-size:23px;line-height:1.25;color:#ffdb9a;font-variant-numeric:tabular-nums}
+#journal900 small{display:block;font:500 12px/1.5 system-ui,sans-serif;color:#accccb}
+#journal900 nav{position:static;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:100%;border:1px solid #2a4b51;background:#122d34;border-radius:15px;padding:4px;margin:0;transform:none}
+#journal900 #jTabs button{background:none;padding:7px;color:#cde8e4}
+#journal900 #jTabs [aria-pressed=true],#journal900 #jList [aria-pressed=true],#journal900 #jGift{background:#9de5c6;color:#0c3630}
+#journal900 #jBody{padding-bottom:12px}
+#journal900 h2{font-size:19px;margin:20px 0 8px;color:#fff6df;line-height:1.25;letter-spacing:-.4px}
+#journal900 p{font-size:14px;color:#c2d9d7;line-height:1.55;margin:8px 0 13px}
+#journal900 .jRow,#journal900 article div,#journal900 .jAction{display:flex;align-items:center;gap:10px;justify-content:space-between;color:#ebf6ec;font-size:14px}
+#journal900 .jRow,#journal900 article{border:0;border-bottom:1px solid #24424b;margin:0;padding:10px 0;border-radius:0;background:none}
+#journal900 article small{margin-top:3px}
+#journal900 article b,#journal900 .jRow b{color:#ffda98;text-align:right}
+#journal900 .jAction{justify-content:start;margin:9px 0}
+#journal900 .jAction i{display:grid;place-items:center;font:700 13px/1 system-ui;color:#92e5d1;background:#16434a;border-radius:50%;width:28px;height:28px}
+#journal900 pre{font:12px/1.65 monospace;color:#aeeacf;white-space:pre-wrap;overflow-wrap:anywhere;padding:13px;background:#08171e;border:1px solid #244750;border-radius:15px}
+#journal900 .jWide{width:100%;margin:7px 0 0;min-height:48px;font-size:15px}
+#journal900 footer{text-align:center;letter-spacing:1px;color:#81ada9;margin-top:23px}
+@keyframes spin900{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:no-preference){#journal900 .gear9{animation:spin900 21s linear infinite}}

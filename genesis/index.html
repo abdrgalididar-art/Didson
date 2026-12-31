@@ -95,6 +95,7 @@
 <script defer src="ui/ego-studio.js"></script>
 <script src="ui/ego-dock.js"></script>
 <script src="ui/ego-foundry.js"></script>
+<script src="ui/ego-journal.js"></script>
 <script defer src="ui/unitedview.js"></script>
 <script defer src="ui/shell.js"></script>
 </head>
@@ -5707,7 +5708,7 @@ function bootWorld(){
   s=fresh();migrate();society();
   if(!saved&&document.documentElement?.dataset?.start==='garden')seedHabitat(s);
   if(!saved&&document.documentElement?.dataset?.start==='origin'&&globalThis.GenesisOrigin){seedOrigin(s);initLife(s);startOrigin(s);}
-  if(!saved&&observerBuild&&(window.GenesisAI||globalThis.location?.hash==='#branch')&&globalThis.GenesisUnited){
+  if(!saved&&observerBuild&&(window.GenesisAI||window.Foundry800?.web||globalThis.location?.hash==='#branch')&&globalThis.GenesisUnited){
     s=wrapUnited(GenesisUnited.start700(Math.random()*4294967296>>>0));spanEnabled=true;
   }
 }
@@ -5715,7 +5716,7 @@ window.exportWorld=()=>JSON.stringify({format:'genesis-world-1',world:packedWorl
 window.importWorld=raw=>{try{return installWorld(decodeWorld(raw))}catch(_){return false}};
 window.persistWorld=persistWorld;
 
-let clockSpeed=1,batching=false;
+let clockSpeed=window.Foundry800?.web?30:window.Foundry800?.supported?8:1,batching=false;
 function clockPulse(){if(paused||spanJob||spanLocks.size||spanLeft!==null)return;try{for(let n=0;n<clockSpeed;n++){batching=n+1<clockSpeed;step()}}finally{batching=false}}
 bootWorld();
 if(observerBuild&&!s.life)initLife(s);

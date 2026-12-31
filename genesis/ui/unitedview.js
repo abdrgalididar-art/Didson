@@ -23,7 +23,7 @@ root.innerHTML='<div class="uTop"><h1 id="uTitle"></h1><span id="uSeason"></span
  '<div id="uAtlas"><div class="cxModes"><button data-scope="map">Карта</button><button data-scope="food">Запасы</button><button data-scope="trails">Тропы</button><button data-scope="lab">Что, если?</button></div><div id="uBanks" class="hzBanks"></div><canvas id="uMap" width="1080" height="840" aria-label="Поселения и жители. Коснитесь жителя, чтобы узнать его цель"></canvas>'+
  '<div class="uStrip" id="uStats"></div><div class="uBar"><button id="uPause" aria-label="Пауза">Ⅱ</button>'+buttons('rate',[1,8,30,60].map(i=>[i,i+'×']))+'<button id="uGift">Дать</button></div>'+
  '<div id="uNotice"></div><div id="uGiftList" hidden>'+buttons('item',['Яблоко','Вода',...R.names,'Семена','Сковорода','Кувшин','Мотыга',...R.horizon.giftNames,'Отмена'].map((v,i)=>[i,v]))+'</div>'+
- '<div id="uPaths" hidden></div><button id="uBuild800" hidden type="button"><span><b id="uBuildName">Автосборка EGO</b><small id="uBuildState"></small></span><strong>↗</strong></button><button id="uBuild700"  hidden type="button"><span><b>Верфь EGO</b><small id="uBuildText"></small></span><strong>↗</strong></button><button id="uVillage" type="button" hidden><span><b>Живая мастерская</b><small id="uVillageStatus"></small></span><strong>↗</strong></button><button id="uForge" data-ego="forge" hidden></button><button id="uDemo" type="button">Опыт EGO · 10 дней <span>На отдельной копии　↗</span></button><button id="uEgo" data-ego="trials"></button><button id="uCrew" data-board="water"></button><button class="uPanel" id="uFocus"></button><div class="hzLinks"><button data-era="jobs">Профессии</button><button data-era="shop">Мастерские</button><button data-era="ally">Договоры</button></div><button id="uEstate"></button><div id="uRecent"></div></div>'+
+ '<div id="uPaths" hidden></div><div id="desk900" hidden><button type="button" id="uDevice900"><b>Изобретения</b><small id="deviceLive"></small></button><button id="uBuild800" hidden type="button"><span><b id="uBuildName">Автосборка EGO</b><small id="uBuildState"></small></span><strong>↗</strong></button></div><button id="uBuild700"  hidden type="button"><span><b>Верфь EGO</b><small id="uBuildText"></small></span><strong>↗</strong></button><button id="uVillage" type="button" hidden><span><b>Живая мастерская</b><small id="uVillageStatus"></small></span><strong>↗</strong></button><button id="uForge" data-ego="forge" hidden></button><button id="uDemo" type="button">Опыт EGO · 10 дней <span>На отдельной копии　↗</span></button><button id="uEgo" data-ego="trials"></button><button id="uCrew" data-board="water"></button><button class="uPanel" id="uFocus"></button><div class="hzLinks"><button data-era="jobs">Профессии</button><button data-era="shop">Мастерские</button><button data-era="ally">Договоры</button></div><button id="uEstate"></button><div id="uRecent"></div></div>'+
  '<div id="uList" hidden><div id="uPeople" class="uRow"></div><div id="uProfile"></div><form id="uQuestion"><input maxlength="165" autocomplete="off" id="uAsk" placeholder="Что ты делаешь?" aria-label="Вопрос жителю"><button>Спросить</button></form><div id="uAnswer"></div><div id="uStory"></div></div>'+
  '<div id="uInfo" hidden></div><div class="uTabs">'+tabs.map(([id,name,d])=>'<button data-pane="'+id+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/></svg>'+name+'</button>').join('')+'</div>';
 const canvas=$('uMap'),ctx=canvas.getContext('2d'),paper=document.createElement('canvas');
@@ -668,6 +668,7 @@ function paint(w,now){
   plate(x-width/2,y-60,width,16,h.closed>w.day?'#873e2f':active?'#133838f5':'#26443db3',6);
   txt(x,y-51,name,active?'#fff4d7':'#c6dfce',10);
  }
+ if(!stockMode)window.Journal900?.paint(w,ctx,bank,paused?0:now);
  for(const p of w.trails.spots)if(local(p.at)&&p.founder)trailIcon(p,p.x,p.y,6,false);
  if(w.ferry?.ship){
   const f=w.ferry.ship,a=w.homes[f.a],b=w.homes[f.b],t=(w.tick-f.begin)/(f.end-f.begin);
@@ -984,7 +985,7 @@ function egoScreen(w){
 
 function frame(){
  const w=s.united;if(!w||root.hidden)return;
- window.GenesisDock?.tick(w);window.Foundry800?.tick(w);
+ window.GenesisDock?.tick(w);window.Foundry800?.tick(w);window.Journal900?.tick(w);
  if(bank===1&&!w.homes[4])bank=0;
  const a=focus(w),t=w.totals;
  put('uTitle',tab==='ego'?'Разум EGO':tab==='board'?'Артели':tab==='era'?'Общество':tab==='lab'?'Что, если?':tab==='save'?'Мир и сохранения':tab==='map'?(trailMode?'Тропы':stockMode?'Запасы':'Единый мир'):tabs.find(t=>t[0]===tab)[1]);
@@ -994,8 +995,10 @@ function frame(){
   const n=w.homes.filter(h=>h.active).length;
   markup('uBanks',menu(w));
   $('uBuild800').hidden=trailMode||!window.Foundry800?.supported||w.v!==600;
-  if(!$('uBuild800').hidden){
-   put('uBuildName',window.World800?'Сборка на телефоне':'Автосборка EGO');
+  $('desk900').hidden=$('uBuild800').hidden;
+  if(!$('desk900').hidden){
+   put('deviceLive',window.Journal900.brief(w));
+   put('uBuildName',window.World800?'Сборка на телефоне':window.Foundry800.web?'Эволюция EGO':'Автосборка EGO');
    put('uBuildState',window.Foundry800.status())
   }
   $('uBuild700').hidden=trailMode||w.v!==600;
@@ -1058,12 +1061,20 @@ function changed(){
  put('modelFlag',active?'Мир':window.GenesisAI?.isModelEnabled?.()?'GGUF':'Локально');
  if(active){show('map');raf=requestAnimationFrame(tick)}
 }
+function opening900(i=-1){
+ if(!s.united||spanJob||protectedStorage)return;
+ window.Journal900.open(s.united,i,k=>{
+  show('map');stockMode=false;trailMode=false;gift=k+2;
+  notice='Выбрано сырьё · '+R.names[k]+'. Коснись карты возле дома.';window.scrollTo(0,0);frame()
+ })
+}
+$('uDevice900').onclick=()=>opening900();
 $('uBuild800').onclick=()=>window.Foundry800.open();
 $('uBuild700').onclick=()=>window.GenesisDock.open();
 $('uVillage').onclick=()=>window.GenesisVillage.open();
 $('uDemo').onclick=()=>window.GenesisPortable.openDemo();
 function back(){
- if(window.Foundry800?.close()||window.GenesisDock?.close())return true;
+ if(window.Journal900?.close()||window.Foundry800?.close()||window.GenesisDock?.close())return true;
  if(window.GenesisVillage?.close())return true;
  if(window.GenesisPortable.closeDemo())return true;
  if(tab!=='map'||!$('uGiftList').hidden||gift>=0||stockMode||trailMode){stockMode=false;trailMode=false;show('map');return true}
@@ -1078,6 +1089,10 @@ canvas.onclick=e=>{
  if(gift>=0){
   const ok=R.gift(s.united,Math.min(2,gift),x,y,Math.max(0,gift-2),['seeds','pan','jar','hoe',...Hz.gifts][gift-8]);gift=-1;
   if(ok)persistWorld();notice=ok?'Предмет оставлен. Кто его возьмёт, решают жители.':'Свободного места нет.';frame();return
+ }
+ if(!stockMode&&!trailMode){
+  const pin=window.Journal900?.hit(s.united,x,y);
+  if(pin>=0){opening900(pin);return}
  }
  if(!stockMode&&!trailMode&&studio.spot(s.united,x,y)){egoPage='forge';return show('ego')}
  if(!stockMode&&!trailMode){

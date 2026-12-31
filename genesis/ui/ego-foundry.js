@@ -1,8 +1,8 @@
 (function(g){
 'use strict';
 const C=g.Crafts900,G=g.GenesisGenome,Y=g.GenesisYard,A=g.GenesisAI,child=g.World800;
-const native=!!(A&&typeof A.compile800==='function'),supported=native||!!child;
-const key='genesis.800.autonomy.v2',copy=v=>JSON.parse(JSON.stringify(v));
+const native=!!(A&&typeof A.compile800==='function'),web=!native&&!child&&g.document?.documentElement?.dataset?.browser==='900',supported=native||!!child||web;
+const key=web?'genesis.900.preview':'genesis.800.autonomy.v2',copy=v=>JSON.parse(JSON.stringify(v));
 let memory={enabled:true,day:0,net:null,history:[],counter:0,baseline:false},receipt=null,stage=null,world=null,screen=null,host=null,last=0;
 let error='',notice='',demo=false,started=false,failures=0,queued=0,pending=null;
 const readable=n=>Number(n).toLocaleString('ru-RU');
@@ -19,6 +19,7 @@ function restore(){
   const v=JSON.parse(localStorage.getItem(key));
   if(v&&typeof v.enabled==='boolean'&&Number.isSafeInteger(v.counter)&&v.counter>=0&&Array.isArray(v.history)&&v.history.length<=6&&v.history.every(t=>G.valid(t.plan)&&G.valid(t.parent)&&t.report&&Array.isArray(t.report.accepted))&&(!v.net||Y.validNet(v.net)))memory=v
  }catch{}
+ if(web){if(!G.valid(memory.webPlan))delete memory.webPlan;else if(!memory.baseline)G.install(memory.webPlan)}
  if(native){
   try{const r=A.release800();if(r)receipt=read(r)}catch{error='Не удалось прочитать последнюю сборку. Автоматический запуск приостановлен.';memory.enabled=false}
   if(receipt&&!memory.baseline)G.install(receipt.plan);
@@ -29,7 +30,7 @@ function save(){
  if(demo||child)return;
  try{localStorage.setItem(key,JSON.stringify(memory))}catch{notice='Нет места для журнала. Сама сборка хранится отдельно.'}
 }
-function active(){return child?.plan||receipt?.plan||memory.history.find(x=>x.applied)?.plan||G.seedPlan()}
+function active(){return child?.plan||receipt?.plan||(web&&memory.webPlan)||memory.history.find(x=>x.applied)?.plan||G.seedPlan()}
 function render(){if(screen)screen.update()}
 function finish(ok,text){
  if(stage&&pending){
@@ -37,7 +38,7 @@ function finish(ok,text){
  }
  if(ok){failures=0;notice=text;error=''}else{failures++;error=text;notice=''}
  memory.day=world?.day||0;last=Date.now();stage=null;pending=null;save();render();
- if(!ok&&native&&memory.enabled&&failures<3)queue(15000)
+ if(!ok&&(web||native)&&memory.enabled&&failures<3)queue(15000)
 }
 function compiled(raw){
  if(!stage||!pending||!stage.wait)return;
@@ -51,7 +52,7 @@ function compiled(raw){
 }
 function saved(ok){notice=ok?'Копия сохранена.':'Не удалось сохранить копию.';render()}
 function begin(){
- if(child||stage||(!demo&&!native))return;
+ if(child||stage||(!demo&&!native&&!web))return;
  if(queued){clearTimeout(queued);queued=0}
  notice='';error='';
  const parent=active(),profile=world?Y.profile(world):Y.profile();
@@ -107,6 +108,11 @@ function begin(){
     report.loss.forEach((x,i)=>{if(!keep.includes(i))x[2]=x[0]});report.retries=cut
    }
    if(pending.report.design)pending.report.ok=true;
+   if(web){
+    memory.webPlan=copy(pending.plan);
+    if(!memory.baseline)G.install(memory.webPlan);
+    finish(true,'Чертёж работает в игре. Для сборки APK открой приложение Android.');return
+   }
    if(demo){finish(true,'Готов новый исходник. Для компиляции APK нужна игра на Android.');return}
    stage.label='Компиляция DEX и подпись';stage.wait=true;stage.n=24;render();
    if(!A.compile800(JSON.stringify(pending.plan)))compiled('')
@@ -115,14 +121,14 @@ function begin(){
  requestAnimationFrame(loop)
 }
 function queue(ms){
- if(queued||stage||!memory.enabled||child||!native)return;
- queued=setTimeout(()=>{queued=0;if(memory.enabled&&!document.hidden&&world&&!world.ended)begin();else if(!receipt?.plan.crafts)started=false},ms)
+ if(queued||stage||!memory.enabled||child||(!native&&!web))return;
+ queued=setTimeout(()=>{queued=0;if(memory.enabled&&!document.hidden&&world&&!world.ended)begin();else if(!active().crafts)started=false},ms)
 }
 function tick(w){
  if(!supported)return;
  world=w;
- if(child)return;
- if(!started){started=true;last=Date.now();if(!receipt?.plan.crafts)queue(2500)}
+ if(child||w.v!==600)return;
+ if(!started){started=true;last=Date.now();if(!active().crafts)queue(web?750:2500)}
  if(!memory.enabled||stage||document.hidden||!w||w.ended)return;
  if(memory.day>w.day){memory.day=w.day;save()}
  if(w.day-memory.day>=30&&Date.now()-last>45000)queue(180)
@@ -132,6 +138,7 @@ function status(){
  if(stage)return stage.label+'  ·  '+Math.round(stage.n*4)+'%';
  if(!memory.enabled)return 'Авторазработка выключена';
  if(error)return 'Вариант отклонён · открыт журнал';
+ if(web)return memory.webPlan?'Правила №'+memory.webPlan.edition+' в игре':'Подготовка опыта';
  if(receipt)return 'APK №'+receipt.plan.edition+' готов  ·  '+(receipt.saved?'Download/Genesis':'внутри игры');
  return 'Автосборка включена  ·  На телефоне'
 }
@@ -201,14 +208,14 @@ function mount(doc){
  const refresh=()=>{
   const p=active(),r=memory.history[0],l=stage?.n||0;
   if(drawn!==JSON.stringify(p.look)){drawn=JSON.stringify(p.look);$('art').innerHTML=art(p)}
-  say('over',child?'Самостоятельная игра':demo?'Опыт в браузере':memory.enabled?'На телефоне · автоматически':'На телефоне · пауза');
-  say('name',child?'Мир №'+p.edition:'Автосборка EGO');
-  say('phase',stage?stage.label:child?'Работает новая программа':demo?p.edition?'Код №'+p.edition+' готов':'Исходная программа':receipt?'APK №'+p.edition+' готов':'Первая версия');
-  say('pct',stage?Math.round(l*4)+'%':child?'900.0.'+p.edition:receipt?readable(receipt.sources)+' файлов':demo?'310 вариантов':memory.enabled?'Ожидание':'Пауза');
+  say('over',child?'Самостоятельная игра':demo||web?'Опыт в браузере':memory.enabled?'На телефоне · автоматически':'На телефоне · пауза');
+  say('name',web?'Эволюция мира':child?'Мир №'+p.edition:'Автосборка EGO');
+  say('phase',stage?stage.label:child?'Работает новая программа':(demo||web)?p.edition?'Код №'+p.edition+' готов':'Исходная программа':receipt?'APK №'+p.edition+' готов':'Первая версия');
+  say('pct',stage?Math.round(l*4)+'%':child?'900.0.'+p.edition:receipt?readable(receipt.sources)+' файлов':web?'Без APK':demo?'310 вариантов':memory.enabled?'Ожидание':'Пауза');
   $('track').querySelector('i').style.width=(stage?Math.max(3,l*4):p.edition?100:4)+'%';
-  say('status',stage?'Идёт проверка версии №'+stage.edition+'. Твой мир продолжает жить.':error||notice||(child?'Эта игра собрана на Android. Посмотри, какие правила она использует.':demo?'Запусти обучение. Можно сравнить программы и сохранить одну из функций.':receipt?(receipt.saved?'Файл Genesis-900-world.apk в папке Download/Genesis.':'Рабочая копия хранится в игре.'):'EGO сам создаст и проверит игру. Оставь приложение открытым.'));
-  hide('release',!receipt);hide('run',!!child);hide('toggle',demo||child);hide('reset',!receipt);hide('close',demo);
-  say('run',stage?'Идёт разработка…':demo?'Запустить EGO':'Собрать следующую версию');
+  say('status',stage?'Идёт проверка версии №'+stage.edition+'. Твой мир продолжает жить.':error||notice||(web?'Игра работает локально в браузере. Сборка APK доступна на Android.':child?'Эта игра собрана на Android. Посмотри, какие правила она использует.':demo?'Запусти обучение. Можно сравнить программы и сохранить одну из функций.':receipt?(receipt.saved?'Файл Genesis-900-world.apk в папке Download/Genesis.':'Рабочая копия хранится в игре.'):'EGO сам создаст и проверит игру. Оставь приложение открытым.'));
+  hide('release',!receipt);hide('run',!!child);hide('toggle',demo||child);hide('reset',!receipt&&!memory.webPlan);hide('close',demo);
+  say('run',stage?'Идёт разработка…':demo?'Запустить EGO':web?'Создать следующий чертёж':'Собрать следующую версию');
   for(const k of ['apk','zip','run','reset'])$(k).disabled=!!stage;
   say('toggle',memory.enabled?'Приостановить авторазработку':'Включить авторазработку');
   say('reset',memory.baseline?'Применить последние правила':'Вернуть исходные правила игры');
@@ -233,11 +240,11 @@ function mount(doc){
    const list=child.modules.map((k,i)=>[k,child.log[i].reduce((x,y)=>x+y,0)]).filter(a=>a[1]).sort((a,b)=>b[1]-a[1]);
    $('counts').innerHTML=row('Файлов с событиями',list.length+' / '+child.modules.length)+list.slice(0,6).map(v=>row(v[0],readable(v[1]))).join('')
   }
-  say('explainer',demo?'Этот файл запускает локальное обучение для пяти решений и переправы. Проверку в самой игре, генерацию файлов и сборку APK выполняет Android.':child?'Код этого мира скомпилирован на телефоне. Для создания следующего APK вернись в основную игру.':'Первая сборка начнётся автоматически. Затем EGO повторяет опыт через 30 игровых дней, пока приложение открыто. Если условия не выполнены, предыдущая сборка сохраняется.');
-  say('scope',demo?'Результаты синтетических проверок не гарантируют улучшение каждого мира.':child?'Счётчики показывают вызовы и проверки условий текущего сеанса. Личные данные не передаются.':'Сеть выбирает правила, а вторая сеть на телефоне ищет более короткую запись кода. После проверки правила применяются автоматически. Пакет устанавливается отдельно и начинает собственную игру. Файлы в Download/Genesis обновляются при следующей успешной сборке. Сохрани интересную копию под другим именем.')
+  say('explainer',demo?'Этот файл запускает локальное обучение для пяти решений и переправы. Проверку в самой игре, генерацию файлов и сборку APK выполняет Android.':child?'Код этого мира скомпилирован на телефоне. Для создания следующего APK вернись в основную игру.':'Первый цикл начнётся автоматически. Затем EGO повторяет опыт через 30 игровых дней, пока приложение открыто. Если условия не выполнены, предыдущая сборка сохраняется.');
+  say('scope',web?'Здесь работает генератор чертежей и симуляция. Код Android компилируется только на телефоне.':demo?'Результаты синтетических проверок не гарантируют улучшение каждого мира.':child?'Счётчики показывают вызовы и проверки условий текущего сеанса. Личные данные не передаются.':'Сеть выбирает правила, а вторая сеть на телефоне ищет более короткую запись кода. После проверки правила применяются автоматически. Пакет устанавливается отдельно и начинает собственную игру. Файлы в Download/Genesis обновляются при следующей успешной сборке. Сохрани интересную копию под другим именем.')
  };
  $('close').onclick=close;$('run').onclick=begin;
- $('toggle').onclick=()=>{memory.enabled=!memory.enabled;notice=memory.enabled?'Автосборка включена.':'Новые опыты остановлены. Текущая сборка может завершиться.';save();if(memory.enabled&&!receipt)queue(400);refresh()};
+ $('toggle').onclick=()=>{memory.enabled=!memory.enabled;notice=memory.enabled?'Автосборка включена.':'Новые опыты остановлены. Текущая сборка может завершиться.';save();if(memory.enabled&&!active().crafts)queue(400);refresh()};
  $('reset').onclick=()=>{memory.baseline=!memory.baseline;G.install(memory.baseline?null:active());notice=memory.baseline?'Работают исходные правила. Мир и его запасы сохранены.':'Работают правила проверенной ветки.';save();refresh()};
  $('apk').onclick=()=>A.export800(false);$('zip').onclick=()=>A.export800(true);
  $('tabs').onclick=e=>{const b=e.target.closest('[data-i]');if(b){at=+b.dataset.i;refresh()}};
@@ -256,7 +263,7 @@ function close(){
  if(!host)return false;host.remove();host=null;screen=null;document.body.classList.remove('dockOpen');spanLocks.delete('build800');g.UnitedView?.frame();return true
 }
 function preview(doc){demo=true;memory={enabled:false,net:null,counter:0,day:0,history:[]};screen=mount(doc);doc.body.dataset.ready='yes'}
-const api={get latest(){return memory.history.find(v=>v.applied&&eqPlan(v.plan,active()))},get state(){return {working:!!stage,baseline:memory.baseline,enabled:memory.enabled}},markup,css,preview,open,close,tick,status,supported,compiled,saved};
+const api={web,get latest(){return memory.history.find(v=>v.applied&&eqPlan(v.plan,active()))},get state(){return {working:!!stage,baseline:memory.baseline,enabled:memory.enabled}},markup,css,preview,open,close,tick,status,supported,compiled,saved};
 g.Foundry800=api;
-if(typeof module!=='undefined')module.exports=api;else if(native)restore()
+if(typeof module!=='undefined')module.exports=api;else if(native||web)restore()
 })(globalThis);

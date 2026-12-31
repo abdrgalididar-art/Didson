@@ -1,0 +1,96 @@
+// Chrome talks over a private pipe to the test process. No network, game hooks,
+// profiles or imported worlds. The same file:// assets are packaged for WebView.
+const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const {spawn}=require('node:child_process');
+const {setTimeout:sleep}=require('node:timers/promises');
+const profile=fs.mkdtempSync(path.join(os.tmpdir(),'genesis-journal-'));
+const chrome=spawn(process.env.CHROME_BIN||'google-chrome',[
+  '--headless','--disable-background-networking','--no-first-run','--disable-dev-shm-usage','--disable-gpu',
+  '--user-data-dir='+profile,'--remote-debugging-pipe','about:blank'
+],{stdio:['ignore','ignore','pipe','pipe','pipe']});
+let id=0,sessionId,buffer='',diagnostics='';
+const calls=new Map(),errors=[];
+chrome.stderr.on('data',s=>{diagnostics=(diagnostics+s).slice(-600)});
+chrome.stdio[4].setEncoding('utf8');
+chrome.stdio[4].on('data',data=>{
+  const records=(buffer+data).split('\0');buffer=records.pop();
+  for(const record of records){
+    if(!record)continue;
+    const msg=JSON.parse(record);
+    if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.exception?.description||msg.params.exceptionDetails.text);
+    const done=calls.get(msg.id);
+    if(done){calls.delete(msg.id);done(msg)}
+  }
+});
+function send(method,params={},session=sessionId){
+  return new Promise((resolve,reject)=>{
+    const key=++id,timeout=setTimeout(()=>{calls.delete(key);reject(Error('Chrome timeout '+method+' '+diagnostics))},method==='Target.createTarget'?45000:15000);
+    calls.set(key,r=>{clearTimeout(timeout);if(r.error)reject(Error(method+' '+r.error.message));else resolve(r.result)});
+    chrome.stdio[3].write(JSON.stringify({id:key,method,params,sessionId:session})+'\0');
+  });
+}
+async function evaluate(expression){
+  const reply=await send('Runtime.evaluate',{expression,returnByValue:true});
+  if(reply.exceptionDetails)throw Error(reply.exceptionDetails.exception?.description||reply.exceptionDetails.text);
+  return reply.result.value;
+}
+async function until(expression){
+  for(let n=0;n<90;n++){
+    if(errors.length)throw Error(errors.join('\n'));
+    if(await evaluate(expression))return;
+    await sleep(60);
+  }
+  throw Error('Unmet condition '+expression+' '+JSON.stringify(await evaluate('({ready:document.readyState,muted:document.querySelector("audio")?.paused,mediaError:document.querySelector("audio")?.error?.message})')));
+}
+const metrics=(width,height)=>send('Emulation.setDeviceMetricsOverride',{width,height,mobile:true,deviceScaleFactor:2});
+const center=q=>evaluate('(()=>{const r=document.querySelector('+JSON.stringify(q)+').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
+const touch=(type,point)=>send('Input.dispatchTouchEvent',{type,touchPoints:point?[{...point,id:1}]:[]});
+async function tap(point){
+  await touch('touchStart',await point);await touch('touchEnd');await sleep(90);
+}
+async function screenshot(name){
+  if(!process.env.GENESIS_SCREEN_DIR)return;
+  const result=await send('Page.captureScreenshot',{format:'png',fromSurface:true});
+  fs.mkdirSync(process.env.GENESIS_SCREEN_DIR,{recursive:true});
+  fs.writeFileSync(path.join(process.env.GENESIS_SCREEN_DIR,'journal-'+name+'.png'),Buffer.from(result.data,'base64'));
+}
+async function main(){
+  const {targetId}=await send('Target.createTarget',{url:'about:blank'});
+  sessionId=(await send('Target.attachToTarget',{targetId,flatten:true})).sessionId;
+  await send('Runtime.enable');
+  await send('Page.enable');
+  await send('Emulation.setTouchEmulationEnabled',{enabled:true});
+  await metrics(384,840);
+  const dest=pathToFileURL(path.resolve(process.argv[2])).href;
+  await send('Page.navigate',{url:dest});
+  await until('document.readyState==="complete" && document.querySelector("#uDevice900") && !document.querySelector("#desk900").hidden');
+  await sleep(1000);
+  for(let i=0;i<60;i++){
+    if(await evaluate("Crafts900.program().length>0"))break;
+    await sleep(450)
+  }
+  console.log('status',await evaluate('[Foundry800.status(),Crafts900.program(),document.querySelector("#uNotice").textContent, !!s.united]'));
+  assert(await evaluate('Crafts900.program().length>0'));await screenshot('map');
+  await evaluate('document.getElementById("uDevice900").scrollIntoView({block:"center"})');await sleep(180);await tap(center('#uDevice900'));
+  await until('!!document.querySelector("#jBack")');
+  for(const [w,h] of [[384,840],[320,640],[1024,884]]){
+   await metrics(w,h);await sleep(240);
+   await screenshot('invention'+w);
+   let dims=await evaluate('(()=>{const f=document.getElementById("journal900");return [innerWidth,document.documentElement.scrollWidth,f.scrollWidth,f.clientWidth,f.querySelector("h1").innerText]})()');console.log(dims);assert(dims[0]+1>=dims[1]&&dims[3]>=dims[2]-1)
+  }
+  await metrics(384,840);await sleep(220);
+  const tapq=async q=>{await evaluate("document.querySelector("+JSON.stringify(q)+").scrollIntoView({block:'center'})");await sleep(200);await tap(center(q))};
+  for(const [k,n] of [[1,'design'],[2,'code'],[0,'life']]){
+   await tapq('[data-page="'+k+'"]');
+   await until('document.querySelector("[data-page=\\"'+k+'\\"]").getAttribute("aria-pressed")==="true"');
+   await screenshot(n)
+  }
+  await tapq('#jGift');await until('!document.querySelector("#journal900")');
+  await tap(center('#uMap'));await sleep(350);await screenshot('placed');
+  console.log(await evaluate('[s.united.day, s.united.crafts900?.total,s.united.totals.gifts,document.querySelector("#uNotice").textContent]'));
+  assert(await evaluate('s.united.totals.gifts>0'));
+  await tapq('#uBuild800');await sleep(350);await screenshot('browser-build');
+  assert.deepEqual(errors,[]);console.log('GENESIS_900_BROWSER_OK')
+}
+main().catch(async e=>{console.error(e,errors,diagnostics);await screenshot('failed').catch(()=>{});process.exitCode=1}).finally(()=>{chrome.kill('SIGTERM');chrome.once('close',()=>fs.rmSync(profile,{recursive:true,force:true,maxRetries:4}))});

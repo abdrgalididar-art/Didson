@@ -18,7 +18,10 @@ jobs:
       - name: Touch, audio and narrow layouts in Chrome
         env:
           GENESIS_SCREEN_DIR: ${{ runner.temp }}/genesis-screens
-        run: node genesis/tests/touch-screen.cjs
+        run: |
+          node genesis/lab/play900.cjs "$RUNNER_TEMP/Genesis900.html"
+          node genesis/tests/journal900.cjs "$RUNNER_TEMP/Genesis900.html"
+          node genesis/tests/touch-screen.cjs
       - name: Collect temporary UI test views
         if: always()
         uses: actions/upload-artifact@v4

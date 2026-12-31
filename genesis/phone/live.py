@@ -40,7 +40,7 @@ def find(text,swipe=False,tries=10):
     if d<=b or c<=a:continue
     # WebView exposes clipped cards in the accessibility tree even when the
     # fixed bottom tabs intercept their centre on the 1080x2160 emulator.
-    if swipe and text in ('Изобретения','Автосборка EGO','Школа мастеров','Цена решения','APK №2 готов','Сборка на телефоне') and (b+d)//2>=1880:
+    if swipe and text in ('Кто здесь?','Изобретения','Автосборка EGO','Школа мастеров','Цена решения','APK №2 готов','Сборка на телефоне') and (b+d)//2>=1880:
      print('SCROLL_ABOVE_NAV',text,b,d,flush=True)
      shell('input','swipe','490','1660','490','1220','560')
      time.sleep(1)
@@ -61,11 +61,11 @@ def start_app(name):
 def wait_download(edition):
  for i in range(160 if edition==2 else 130):
   try:
-   if 'Genesis-1100-source.zip' in shell('ls','/sdcard/Download/Genesis/'):
-    for filename,ext in [('Genesis-1100-world.apk','apk'),('Genesis-1100-source.zip','zip')]:
+   if 'Genesis-1200-source.zip' in shell('ls','/sdcard/Download/Genesis/'):
+    for filename,ext in [('Genesis-1200-world.apk','apk'),('Genesis-1200-source.zip','zip')]:
      adb('pull','/sdcard/Download/Genesis/'+filename,str(out/('world'+str(edition)+'.'+ext)))
     with zipfile.ZipFile(out/('world'+str(edition)+'.zip')) as src:
-     if ('android:versionName="1100.0.'+str(edition)+'"').encode() in src.read('AndroidManifest.xml'):return
+     if ('android:versionName="1200.0.'+str(edition)+'"').encode() in src.read('AndroidManifest.xml'):return
   except (sp.CalledProcessError,zipfile.BadZipFile,KeyError):pass
   if i in [5,21,40]:
    screenshot('progress'+str(i))
@@ -81,7 +81,7 @@ def check(edition):
  sp.run([tools/'apksigner','verify','--verbose',apk],check=True)
  badging=sp.check_output([tools/'aapt','dump','badging',apk]).decode()
  print(badging.splitlines()[0],flush=True)
- assert "name='org.didson.genesis.orbit'" in badging and "versionCode='"+str(110000+edition)+"'" in badging and 'uses-permission:' not in badging
+ assert "name='org.didson.genesis.orbit'" in badging and "versionCode='"+str(120000+edition)+"'" in badging and 'uses-permission:' not in badging
  with zipfile.ZipFile(apk) as z,zipfile.ZipFile(code) as src:
   assert not z.testzip() and not src.testzip()
   ai={x for x in z.namelist() if x.startswith('assets/')}
@@ -156,7 +156,7 @@ def drive():
  print('CPU',shell('getprop','ro.product.cpu.abilist'),flush=True)
  time.sleep(10);shell('wm','size','1080x2160');shell('wm','density','380');shell('input','keyevent','82');time.sleep(6)
  signed=os.environ.get('GENESIS_SIGNED')=='1'
- path=out.parent/'release/EGO-Genesis-1100.0.apk' if signed else 'genesis/app/build/outputs/apk/debug/app-debug.apk'
+ path=out.parent/'release/EGO-Genesis-1200.0.apk' if signed else 'genesis/app/build/outputs/apk/debug/app-debug.apk'
  print(adb('install','-t',str(path)),flush=True)
  start_app('org.didson.genesis')
  wait_download(1)
@@ -191,6 +191,11 @@ def drive():
  screenshot('first-month')
  tap('К карте')
  print('PHONE_FUTURES_VISIBLE',flush=True)
+ tap('Кто здесь?',swipe=True)
+ find('Оставить яблоко',swipe=True)
+ screenshot('contact')
+ tap('К карте')
+ print('PHONE_CONTACT_VISIBLE',flush=True)
  tap('Автосборка EGO',swipe=True)
  find('К миру')
  find('APK №1 готов')

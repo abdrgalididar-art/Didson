@@ -88,9 +88,9 @@ public class MainActivity extends Activity {
             Intent i = new Intent(action == EXPORT || action == JOURNEY || action == WORKSHOP || action == BRANCH || action == SOURCE ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
             i.setType(action == SOURCE ? "application/zip" : action == BRANCH ? "application/vnd.android.package-archive" : action == WORKSHOP ? "text/html" : (action == EXPORT || action == JOURNEY) ? "application/json" : "*/*");
-            if (action == JOURNEY) i.putExtra(Intent.EXTRA_TITLE, "Genesis-1100-EGO.json");
-            if (action == BRANCH) i.putExtra(Intent.EXTRA_TITLE, "Genesis-1100-world.apk");
-            if (action == SOURCE) i.putExtra(Intent.EXTRA_TITLE, "Genesis-1100-source.zip");
+            if (action == JOURNEY) i.putExtra(Intent.EXTRA_TITLE, "Genesis-1200-EGO.json");
+            if (action == BRANCH) i.putExtra(Intent.EXTRA_TITLE, "Genesis-1200-world.apk");
+            if (action == SOURCE) i.putExtra(Intent.EXTRA_TITLE, "Genesis-1200-source.zip");
             if (action == WORKSHOP) i.putExtra(Intent.EXTRA_TITLE, "Genesis-" + BuildConfig.VERSION_NAME + "-EGO.html");
             if (action == EXPORT) i.putExtra(Intent.EXTRA_TITLE, "genesis-world-" + BuildConfig.VERSION_NAME + ".json");
             try { startActivityForResult(i, action); }
@@ -156,7 +156,7 @@ public class MainActivity extends Activity {
         int split = document.indexOf(mark);
         if (!document.startsWith("<!doctype html>") || split < 0) throw new IOException();
         StringBuilder result = new StringBuilder(document.substring(0, split));
-        final String[] assets = "commons trails horizons artels ego-forecast ego-policy ego-kernel ego-sensor ego-route ego-synth ego-born ego-forge ego-city ego ego-dispatch ego-shipyard ego-crafts ego-school ego-genome ego-ferry united ego-portable ego-village".split(" ");
+        final String[] assets = "commons trails horizons artels ego-forecast ego-policy ego-kernel ego-sensor ego-route ego-synth ego-born ego-forge ego-city ego ego-dispatch ego-shipyard ego-crafts ego-school ego-genome ego-ferry ego-contact united ego-portable ego-village".split(" ");
         byte[] buf = new byte[16384];
         for (int i = 0; i < assets.length; i++) {
             if (i > 0) result.append("\n;\n");

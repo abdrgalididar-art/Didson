@@ -2,7 +2,7 @@
 // JS source. Treat the rest of the save as inert JSON. No network or imports.
 (function(root){
 'use strict';
-const lib='commons trails horizons artels ego-forecast ego-policy ego-kernel ego-sensor ego-route ego-synth ego-born ego-forge ego-city ego ego-dispatch ego-shipyard ego-crafts ego-school ego-genome ego-ferry united ego-portable ego-village'.split(' ');
+const lib='commons trails horizons artels ego-forecast ego-policy ego-kernel ego-sensor ego-route ego-synth ego-born ego-forge ego-city ego ego-dispatch ego-shipyard ego-crafts ego-school ego-genome ego-ferry ego-contact united ego-portable ego-village'.split(' ');
 const marker='/*__GENESIS_RUNTIME_500__*/';
 function compile(code,S){
  if(!S.valid(code))throw Error('Missing program');

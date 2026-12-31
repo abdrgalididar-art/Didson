@@ -66,7 +66,7 @@ function gift(w,kind,x,y,mat=0,special=''){
  const h=w.homes.filter(b=>b.active).sort((a,b)=>range(a,{x,y})-range(b,{x,y}))[0];if(!h)return false;
  w.loose.push({item:unit(w,kind,h.i,'игрок',mat),x:clamp(x,8,w.homes.length===8?712:352),y:clamp(y,12,272),name:kind===2?names[mat]:goods[kind],claim:''});
  if(special){const o=w.loose.at(-1);o.item.special=special;o.name=H.giftNames[H.gifts.indexOf(special)]||({seeds:'Семена',pan:'Сковорода',jar:'Кувшин',hoe:'Мотыга'})[special]}
- w.totals.gifts++;note(w,'gift','Игрок оставил предмет. Жители сами решат, стоит ли его брать.');return true;
+ w.totals.gifts++;contact?.see(w,w.loose.at(-1));note(w,'gift','Игрок оставил предмет. Жители сами решат, стоит ли его брать.');return true;
 }
 // 62–65. Diagnoses use what actually constrained the last trip.
 function diagnose(a,h,k){
@@ -216,6 +216,7 @@ function examine(w,h,a){
 function prospect(w,b,h){return Math.min(...b.wild.slice(0,2))*2+Math.max(...b.wild.slice(0,2))-range(b,h)/8-(b.i===3?6:0)}
 function arrival(w,a){
  const j=a.work,h=w.homes[j.origin],d=w.homes[j.dest],k=j.k,s=w.totals;
+ if(j.kind==='inquiry1200'){contact.arrive(w,a);return}
  if(j.kind==='city600'){D.arrive(w,h,a,j);return}
  if(j.kind==='assemble500'){F.assemble(w,h,a,j);return}
  if(j.kind==='egoTest'){E.arrive(w,h,a,j);return}
@@ -415,6 +416,7 @@ function plan(w,a){
  if(a.age<3){act(w,a,'rest',h,'Наблюдает','Ещё мал для самостоятельного выхода');return}
  if(urgent&&p&&!p.paused){p.paused=true;s.paused++;note(w,'work',h.name+' · отложили опыт, семья без запасов.',a.id,h.i)}
  if(!urgent&&p?.paused&&Math.min(...supply.slice(0,2))>=n){p.paused=false;s.resumed++;note(w,'work',h.name+' · есть резерв, опыт продолжается.',a.id,h.i)}
+ if(w.contact1200?.host===a.id&&contact.plan(w,a,h,urgent))return;
  if(!urgent&&a.energy<20){act(w,a,'rest',h,'Отдыхает','Путь отнял много сил');return}
  const near=w.loose.filter(x=>!x.claim&&(!urgent||x.item.k===k)&&h.bin[x.item.k].length<h.limit&&range(a,x)<(urgent?96:67)).sort((l,r)=>range(a,l)-range(a,r))[0];
  if(near&&(!urgent||range(a,near)<range(a,h.spots[k])||!h.wild[k])){
@@ -498,6 +500,7 @@ function plan(w,a){
  act(w,a,'rest',h,'Отдыхает',problem==='full'?'Склад заполнен, новая добыча пропадёт':'Семье пока хватает запасов')
 }
 function remove(w,a,cause){
+ if(w.contact1200)contact.death(w,a);
  const h=w.homes[a.home],j=a.work,s=w.totals;
  // Never recreate cargo. Units on a dead courier become recoverable objects at the exact location.
  if(j?.load?.length)manifest(w,a,j,'на месте гибели');
@@ -655,6 +658,7 @@ function sunset(w){
 }
 function step(w,shadow=false){
  w.tick++;if(w.ended)return;
+ if(w.contact1200)contact.tick(w);
  for(const a of w.people)travel(w,a);
  if(w.ferry)J.move(w,openRoad,note,shadow);
  if(w.tick%120===0){sunset(w);E.day(w,shadow);F.day(w,shadow);D.day(w,shadow)}
@@ -703,6 +707,9 @@ function invariant(w){
  if(w.ferry!==undefined)J.validate(w,check,units);
  if(w.crafts900!==undefined)craft900.validate(w,check);
  if(w.school1000!==undefined)School.validate(w,check);
+ if(w.contact1200!==undefined||w.people.some(a=>a.inquiry!==undefined||a.work?.kind==='inquiry1200')){
+  check(!!contact,'contact module');contact.validate(w,check)
+ }
  units(w.loose.map(x=>x.item));
  check(tokens.size+w.spent===w.issued,'stock '+tokens.size+' + '+w.spent+' / '+w.issued);
  return true
@@ -829,6 +836,10 @@ function answer(w,id,question){
  const a=person(w,id);if(!a)return 'Житель покинул мир. Его следы остались в истории.';
  const h=w.homes[a.home],q=String(question).toLowerCase();
  const z=w.commons.towns[h.i],family=w.commons.kin;
+ if(K&&w.v===600&&/кто (здесь|там|остав|дар|полож)|наблюдат|создател|кто я|подар|смотрят|слышишь|за небом|твой знак/.test(q)){
+  const c=w.contact1200;
+  return (c?.host===a.id&&c.sign?.lit?'Я сменил место и оставил знак. ':'')+K.thought(a)
+ }
  const thought=E.answer(w,a,q);if(thought)return thought;
  const teamwork=G.answer(w,a,q);if(teamwork)return teamwork;
  const horizonAnswer=H.answer(w,a,q);if(horizonAnswer)return horizonAnswer;
@@ -862,7 +873,7 @@ function validateImport(w){
   need(!a.idea||!!w.homes[a.idea.dst]);
   const j=a.work;
   if(j){
-   need([...(w.v===600?['city600']:[]),...(w.v>=500?['assemble500']:[]),...(w.v>=400?['egoTest']:[]),...(w.v>=300?G.types:[]),...(w.v>=200?H.types:[]),...(w.v>=120?T.types:[]),'community','scout','share','rest','move','settle','trade','aid','gather','gift','study','build','show','read','propose','repair','inspect','listen','signal'].includes(j.kind));
+   need([...(w.v===600?['city600','inquiry1200']:[]),...(w.v>=500?['assemble500']:[]),...(w.v>=400?['egoTest']:[]),...(w.v>=300?G.types:[]),...(w.v>=200?H.types:[]),...(w.v>=120?T.types:[]),'community','scout','share','rest','move','settle','trade','aid','gather','gift','study','build','show','read','propose','repair','inspect','listen','signal'].includes(j.kind));
    if(['scout','settle','aid','trade','move'].includes(j.kind))need(!!w.homes[j.dest]);
    if(j.kind==='gather')need([0,1,2].includes(j.k)&&(!j.returning||Array.isArray(j.load)));
    need(!j.record||plan(j.record.plan))
@@ -880,6 +891,8 @@ function validateImport(w){
  return true
 }
 
+const K=root.GenesisContact||(typeof require==='function'&&require('./ego-contact.js'));
+const contact=K?.engine({act,finish,note,label,gather});
 const School=root.School1000||(typeof require==='function'&&require('./ego-school.js'));
 const school=School?.engine({note,remember,label});
 const craft900=(root.Crafts900||(typeof require==='function'&&require('./ego-crafts.js'))).engine({unit,note,remember,label,physical});
@@ -928,7 +941,7 @@ function compare(w,field='works',days=40){
 }
 function start600(seed,opts={}){return D.enter(start(seed,opts),opts)}
 function start700(seed,opts={}){return J.enable(start600(seed,opts))}
-const api={ferry:J,start700,city:D,start600,forge:F,ego:E,artels:G,horizon:H,upgrade,ancestors,compare,titles:C.titles,costs:C.costs,site:C.site,validateImport,migrate,answer,start,step,invariant,gift,diagnose,physical,yieldFor,toolName,names,goods,roles,rules,label,sites};
+const api={contact:K,ferry:J,start700,city:D,start600,forge:F,ego:E,artels:G,horizon:H,upgrade,ancestors,compare,titles:C.titles,costs:C.costs,site:C.site,validateImport,migrate,answer,start,step,invariant,gift,diagnose,physical,yieldFor,toolName,names,goods,roles,rules,label,sites};
 root.GenesisUnited=api;
 if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

@@ -31,7 +31,7 @@ final class ProjectCheck {
         }
         if(group.length()>0)tasks.add("(function(){"+group+"return 1})()");
         for(String module:("world800 devices900 school1000 commons trails horizons artels ego-forecast ego-policy ego-kernel ego-sensor ego-route ego-synth "+
-                           "ego-born ego-forge ego-city ego ego-dispatch ego-shipyard ego-crafts ego-school ego-genome ego-ferry united").split(" ")){
+                           "ego-born ego-forge ego-city ego ego-dispatch ego-shipyard ego-crafts ego-school ego-genome ego-ferry ego-contact united").split(" ")){
             if(!actual&&(module.equals("world800")||module.equals("devices900")||module.equals("school1000")))continue;
             String file="ui/"+module+".js";
             byte[] b=actual?project.files.get(file):WorldProject.bytes(context.getAssets(),file);

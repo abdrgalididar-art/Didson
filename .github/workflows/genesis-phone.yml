@@ -11,29 +11,27 @@ permissions:
   contents: read
   actions: read
 jobs:
-  decision:
+  contact:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check the isolated playable decision in Chrome
+      - name: Compare the witness histories and play through a second prediction in Chrome
         env:
           GENESIS_SCREEN_DIR: ${{ runner.temp }}/genesis-demo
         run: |
           set -euo pipefail
-          DEMO="$RUNNER_TEMP/Genesis1100-Demo.html"
-          WORLD="$RUNNER_TEMP/Genesis1100-4988.json"
-          node genesis/lab/case1100.cjs "$DEMO" "$WORLD"
-          sha256sum "$DEMO" "$WORLD"
-          node genesis/lab/checkcase1100.cjs "$DEMO" "$WORLD"
-          node genesis/lab/replaycase1100.cjs "$WORLD"
-          node genesis/tests/journal900.cjs "$DEMO" --decision
+          DEMO="$RUNNER_TEMP/Genesis1200-Demo.html"
+          WORLDS="$RUNNER_TEMP/worlds"
+          node genesis/lab/case1200.cjs "$DEMO" "$WORLDS"
+          sha256sum "$DEMO" "$WORLDS"/*.json
+          node genesis/tests/journal900.cjs "$DEMO" --contact
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Genesis-1100-demo-check
+          name: Genesis-1200-demo-check
           retention-days: 1
           if-no-files-found: warn
           path: ${{ runner.temp }}/genesis-demo/*.png
@@ -45,7 +43,7 @@ jobs:
         project: [app]
     timeout-minutes: 18
     env:
-      GENESIS_SIGNED: ${{ contains(github.event.head_commit.message, '[verify 1100.0]') && '1' || '0' }}
+      GENESIS_SIGNED: '0'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -54,26 +52,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Get the existing signed build for the 1100.0 device check
-        if: env.GENESIS_SIGNED == '1'
-        uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 53023374513
-          name: Genesis-1100.0
-          path: ${{ runner.temp }}/release/
-      - name: Verify the release checksum
-        if: env.GENESIS_SIGNED == '1'
-        run: |
-          cd "$RUNNER_TEMP/release"
-          echo '445c17e8294cd0d90c91b177adc98caf7a3fa100b25e6123220190bfe6a79812  EGO-Genesis-1100.0.apk' | sha256sum -c -
       - uses: gradle/actions/setup-gradle@v4
-        if: env.GENESIS_SIGNED != '1'
         with:
           gradle-version: '8.9'
           cache-disabled: true
       - name: Compile offline Android builder
-        if: env.GENESIS_SIGNED != '1'
         run: gradle -p genesis :${{ matrix.project }}:assembleDebug --no-daemon
       - name: Enable emulator acceleration
         run: |
@@ -87,7 +70,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Genesis-1100-device-views-${{ matrix.project }}
+          name: Genesis-1200-device-views-${{ matrix.project }}
           retention-days: 1
           if-no-files-found: warn
           path: |

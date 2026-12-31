@@ -371,3 +371,46 @@ body.journalOpen>#union80,body.journalOpen>header{visibility:hidden}
 #futures1100 summary{cursor:pointer;color:#a5d3f4;font-weight:600}
 #futures1100 small{display:block;color:#9fcadf;font-size:13px;margin:0 0 6px}
 #futures1100 #fForge{margin:18px 0 0;width:100%;min-height:47px}
+
+/* 1200 · a witness and the two possible landing sites */
+#union80 #desk900 #uContact{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:60px;background:linear-gradient(120deg,#373260,#253752);color:#fff1cb;padding:7px 12px 7px 8px;border:1px solid #6d6a94}
+#union80 #desk900 #uContact[hidden]{display:none!important}
+#uContact svg{width:69px;flex:none}
+#uContact i{margin-left:auto;font:700 22px system-ui}
+#union80 #desk900 #uContact small{margin:2px 0 0;color:#d0d9ff;display:block}
+#watch1200{position:fixed;inset:0;z-index:2147483330;overflow:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at top,#202843,#101828 520px);color:#f6ecd7;font:15px/1.46 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:0;text-align:left}
+#watch1200 *{box-sizing:border-box}
+#watch1200 main{display:block;max-width:526px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) clamp(14px,4vw,22px) calc(30px + env(safe-area-inset-bottom));width:100%;background:none}
+#watch1200 .wTop,#watch1200 .wData,#watch1200 .wTabs,#watch1200 .wTrail{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#watch1200 .wTop{font-size:11px;letter-spacing:1px;color:#b5c4ea}
+#watch1200 h1{font:720 clamp(30px,8.7vw,38px)/1.13 system-ui;letter-spacing:-1.2px;color:#fff3d3;margin:14px 0 6px}
+#watch1200 h2{font:690 17px/1.23 system-ui;color:#f8f1e6;margin:18px 0 10px}
+#watch1200 button{display:block;min-width:0;width:auto;min-height:44px;border:0;border-radius:13px;padding:10px 13px;margin:0;background:#303c58;color:#e7edff;letter-spacing:0;text-align:center;font:650 14px/1.24 system-ui;cursor:pointer;box-shadow:none;touch-action:manipulation}
+#watch1200 button:focus-visible{outline:2px solid #fad28a;outline-offset:2px}
+#watch1200 button:disabled{opacity:.48;cursor:default}
+#watch1200 #wApple,#watch1200 #wHost{background:#ffda8d;color:#362723}
+#watch1200 #wNext{grid-column:1/-1;background:#22434d;color:#a6ecdb}
+#watch1200 .wTabs{border-top:1px solid #384463;padding-top:11px;margin-top:10px;gap:3px}
+#watch1200 .wTabs button{flex:1;font-size:clamp(11px,3.3vw,14px);padding:4px 1px;min-height:37px;border-radius:9px}
+#watch1200 button[aria-pressed=true]{background:#cdbfea;color:#27203f}
+#watch1200 .wKicker{color:#c3cceb;font-size:13px;line-height:1.42}
+#watch1200 .wSky{display:block;width:100%;border-radius:18px;margin:14px 0}
+#watch1200 blockquote{font:500 clamp(19px,5vw,23px)/1.36 Georgia,serif;letter-spacing:-.15px;color:#fff0cf;padding:0;margin:10px 0 12px}
+#watch1200 .wHint{color:#d7e0f7;font-size:14px;margin:8px 0 14px}
+#watch1200 #wActions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#watch1200 #wActions button{padding:10px 4px}
+#watch1200 #wActions button:first-child:not(:has(+ #wOld)){grid-column:1/-1}
+#watch1200 #wStatus{color:#a6ecdb;font-size:13px;margin:7px 0}
+#watch1200 .wTrail{justify-content:flex-start;flex-wrap:wrap;margin:13px 0}
+#watch1200 .wTrail span{font-size:12px;font-weight:600;padding:6px 9px;background:#34435c;border-radius:8px;color:#d1dded}
+#watch1200 .wTrail [data-result="1"]{background:#413932;color:#ffda8d}
+#watch1200 .wTrail [data-result="2"]{background:#373356;color:#dfcaff}
+#watch1200 section{background:#1c2941;padding:14px 15px;border:0;border-radius:16px;margin:13px 0;font-size:14px;display:block}
+#watch1200 section h2{font-size:12px;margin:0 0 4px;text-transform:uppercase;letter-spacing:.8px;color:#b1bfdb}
+#watch1200 section b{font-size:17px;color:#ffdd9b}
+#watch1200 p{color:#becee6;margin:4px 0 10px;font:14px/1.5 system-ui}
+#watch1200 .wData{font-size:12px;color:#b7c5da;border-top:1px solid #35405b;padding-top:11px;align-items:flex-end}
+#watch1200 strong{color:#f7eddb;font-size:15px}
+#watch1200 .wEntry{display:grid;grid-template-columns:24% 76%;padding:9px 0;border-bottom:1px solid #2a384d;font-size:14px}
+#watch1200 .wEntry span,#watch1200 .wNote{font-size:13px;color:#a1b6d4}
+#watch1200 .wNote{margin:15px 0}

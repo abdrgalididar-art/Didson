@@ -3,7 +3,7 @@
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
 function build(root=path.resolve(__dirname,'..')){
  const read=k=>fs.readFileSync(path.join(root,k),'utf8');
- let html=read('index.html').replace('data-start="origin"','data-start="origin" data-browser="1100"');
+ let html=read('index.html').replace('data-start="origin"','data-start="origin" data-browser="1200"');
  const deferred=[];
  html=html.replace(/<link rel="stylesheet" href="(ui\/[\w.-]+\.css)">/g,(s,k)=>'<style>'+read(k)+'</style>');
  html=html.replace(/<script( defer)? src="(ui\/[\w.-]+\.js)"><\/script>/g,(s,d,k)=>{

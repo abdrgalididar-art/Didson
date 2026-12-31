@@ -35,8 +35,8 @@ async function evaluate(expression){
   if(reply.exceptionDetails)throw Error(reply.exceptionDetails.exception?.description||reply.exceptionDetails.text);
   return reply.result.value;
 }
-async function until(expression){
-  for(let n=0;n<90;n++){
+async function until(expression,attempts=90){
+  for(let n=0;n<attempts;n++){
     if(errors.length)throw Error(errors.join('\n'));
     if(await evaluate(expression))return;
     await sleep(60);
@@ -65,6 +65,30 @@ async function main(){
   const dest=pathToFileURL(path.resolve(process.argv[2])).href;
   await send('Page.navigate',{url:dest});
   await until('document.readyState==="complete" && document.querySelector("#uDevice900") && !document.querySelector("#desk900").hidden');
+  if(process.argv.includes('--contact')){
+   const press=async q=>{await evaluate("document.querySelector("+JSON.stringify(q)+").scrollIntoView({block:'center'})");await sleep(185);await tap(center(q))};
+   await until('!!document.querySelector("#wApple")&&paused&&s.united.tick===180');
+   for(const [w,h] of [[320,640],[384,840],[1024,884]]){
+    await metrics(w,h);await sleep(160);
+    const dims=await evaluate('(()=>{const x=document.querySelector("#watch1200");return [x.scrollWidth,x.clientWidth]})()');
+    assert(dims[0]<=dims[1]+1);await screenshot('contact'+w)
+   }
+   await metrics(384,840);await sleep(150);
+   await press('#wBack');await until('!document.querySelector("#watch1200")');await screenshot('sign-on-map');
+   await press('#uContact');await press('#wApple');
+   await until('s.united.people[0].inquiry.results.join("")==="1"');
+   await press('#wNext');await until('!paused&&s.united.tick>180');
+   await until('document.querySelector("#wApple")&&paused&&s.united.contact1200.attempt===2',400);
+   await press('#wApple');await until('document.querySelector("#wThought").textContent.includes("Кто-то меня видит")');
+   await screenshot('two-answers');
+   for(const [n,outcome] of [[3,'1133'],[2,'22'],[1,'11'],[0,'']]){
+    await press('[data-case="'+n+'"]');await until('s.united.people[0].inquiry.results.join("")==="'+outcome+'"&&paused');
+    await screenshot('history-'+n);
+   }
+   await press('#wOld');await until('s.united.people[0].inquiry.results.join("")==="2"');
+   await press('#wBack');await press('#uPause');await until('s.united.tick>180&&!paused');
+   assert.deepEqual(errors,[]);console.log('GENESIS_1200_DEMO_OK');return
+  }
   if(process.argv.includes('--decision')){
    await until('!!document.querySelector("#demoHint")&&paused');
    const press=async q=>{await evaluate("document.querySelector("+JSON.stringify(q)+").scrollIntoView({block:'center'})");await sleep(200);await tap(center(q))};
@@ -139,7 +163,10 @@ async function main(){
   }
   assert(await evaluate('Foundry800.validArchive(JSON.parse(exportJourney()).developer)'));
   await tapq('#fBack');await until('!document.querySelector("#futures1100")');
+  await tapq('#uContact');await until('!!document.querySelector("#wBack")&&spanLocks.has("watch1200")');
+  await screenshot('contact');await tapq('#wBack');
+  await until('!document.querySelector("#watch1200")&&!spanLocks.has("watch1200")');
   await tapq('#uBuild800');await sleep(350);await screenshot('browser-build');
-  assert.deepEqual(errors,[]);console.log('GENESIS_1100_BROWSER_OK')
+  assert.deepEqual(errors,[]);console.log('GENESIS_1200_BROWSER_OK')
 }
 main().catch(async e=>{console.error(e,errors,diagnostics);await screenshot('failed').catch(()=>{});process.exitCode=1}).finally(()=>{chrome.kill('SIGTERM');chrome.once('close',()=>fs.rmSync(profile,{recursive:true,force:true,maxRetries:4}))});

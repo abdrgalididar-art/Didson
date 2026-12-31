@@ -54,11 +54,11 @@ def start_app(name):
 def wait_download(edition):
  for i in range(95 if edition==2 else 60):
   try:
-   if 'Genesis-800-source.zip' in shell('ls','/sdcard/Download/Genesis/'):
-    for filename,ext in [('Genesis-800-world.apk','apk'),('Genesis-800-source.zip','zip')]:
+   if 'Genesis-900-source.zip' in shell('ls','/sdcard/Download/Genesis/'):
+    for filename,ext in [('Genesis-900-world.apk','apk'),('Genesis-900-source.zip','zip')]:
      adb('pull','/sdcard/Download/Genesis/'+filename,str(out/('world'+str(edition)+'.'+ext)))
     with zipfile.ZipFile(out/('world'+str(edition)+'.zip')) as src:
-     if ('android:versionName="800.0.'+str(edition)+'"').encode() in src.read('AndroidManifest.xml'):return
+     if ('android:versionName="900.0.'+str(edition)+'"').encode() in src.read('AndroidManifest.xml'):return
   except (sp.CalledProcessError,zipfile.BadZipFile,KeyError):pass
   if i in [5,21,40]:
    screenshot('progress'+str(i))
@@ -74,16 +74,20 @@ def check(edition):
  sp.run([tools/'apksigner','verify','--verbose',apk],check=True)
  badging=sp.check_output([tools/'aapt','dump','badging',apk]).decode()
  print(badging.splitlines()[0],flush=True)
- assert "name='org.didson.genesis.orbit'" in badging and "versionCode='"+str(80000+edition)+"'" in badging and 'uses-permission:' not in badging
+ assert "name='org.didson.genesis.orbit'" in badging and "versionCode='"+str(90000+edition)+"'" in badging and 'uses-permission:' not in badging
  with zipfile.ZipFile(apk) as z,zipfile.ZipFile(code) as src:
   assert not z.testzip() and not src.testzip()
   ai={x for x in z.namelist() if x.startswith('assets/')}
   assert set(z.namelist())-ai=={'classes.dex','AndroidManifest.xml'}
   assert set(src.namelist())-ai=={'MainActivity.smali','AndroidManifest.xml'}
   assert 'assets/ui/ego-genome.js' in ai and 'assets/ui/world800.js' in ai and 'assets/shell.bin' not in ai
+  rules=z.read('assets/ui/devices900.js')
+  assert b'function device1(' in rules and b'cell.commit(' in rules
+  if edition==2:assert b'function device2(' in rules
+  print('PHONE_CODE',edition,hashlib.sha256(rules).hexdigest(),flush=True)
   for item in ai:
    assert src.read(item)==z.read(item)
-   if item.endswith(('.js','.css','.html')) and item!='assets/ui/world800.js':
+   if item.endswith(('.js','.css','.html')) and item not in ('assets/ui/world800.js','assets/ui/devices900.js'):
     assert z.read(item)!=(pathlib.Path('genesis')/item[7:]).read_bytes(),item
   assert b'Lorg/didson/genesis/orbit/MainActivity;' in z.read('classes.dex')
   for obj in ['classes.dex','AndroidManifest.xml']:
@@ -94,7 +98,7 @@ def drive():
  print('CPU',shell('getprop','ro.product.cpu.abilist'),flush=True)
  time.sleep(10);shell('wm','size','1080x2160');shell('wm','density','380');shell('input','keyevent','82');time.sleep(6)
  signed=os.environ.get('GENESIS_SIGNED')=='1'
- path=out.parent/'release/EGO-Genesis-800.0.apk' if signed else 'genesis/app/build/outputs/apk/debug/app-debug.apk'
+ path=out.parent/'release/EGO-Genesis-900.0.apk' if signed else 'genesis/app/build/outputs/apk/debug/app-debug.apk'
  print(adb('install','-t',str(path)),flush=True)
  start_app('org.didson.genesis')
  wait_download(1)

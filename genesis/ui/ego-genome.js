@@ -3,6 +3,7 @@
 (function(g){
 'use strict';
 const Y=g.GenesisYard||(typeof require!=='undefined'&&require('./ego-shipyard.js'));
+const C=g.Crafts900||(typeof require!=='undefined'&&require('./ego-crafts.js'));
 const original=g.GenesisDispatch||(typeof require!=='undefined'&&require('./ego-dispatch.js'));
 const labels=['Материалы','Наставники','Застройка','Артели','Мастерские','Переправа'];
 const files=['united.js','horizons.js','commons.js','artels.js','ego-city.js','ego-dispatch.js'];
@@ -10,7 +11,7 @@ const rows=(n,f)=>Array.from({length:n},(_,i)=>f(i)),blank=()=>rows(5,()=>[0]);
 const seedPlan=()=>({edition:0,rules:blank(),route:original.tape.slice(),look:[114,1,0]});
 const clone=v=>JSON.parse(JSON.stringify(v)),clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
 function valid(p){
- try{return !!p&&Number.isInteger(p.edition)&&p.edition>=0&&p.edition<=900000&&p.rules.length===5&&p.rules.every(t=>Y.check(t))&&!!Y.check(p.route)&&Array.isArray(p.look)&&p.look.length===3&&p.look.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=[255,2,5][i])}catch{return false}
+ try{return !!p&&(p.crafts===undefined||C.validSet(p.crafts))&&Number.isInteger(p.edition)&&p.edition>=0&&p.edition<=900000&&p.rules.length===5&&p.rules.every(t=>Y.check(t))&&!!Y.check(p.route)&&Array.isArray(p.look)&&p.look.length===3&&p.look.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=[255,2,5][i])}catch{return false}
 }
 function features(v){
  const [a,b,c,d,e,f]=v.map(t=>clamp(Number(t)||0,-50,50));
@@ -124,7 +125,7 @@ function trial(parent=seedPlan(),profile=Y.profile(),counter=0,prior=null,mem=ob
 }
 function generate(...args){const a=trial(...args);for(let i=0;i<11;i++)a.batch();return a.finish()}
 function summary(w){
- return {people:w.people.length,miss:w.commons.stats.shortMeals,dead:w.totals.hunger,made:w.totals.made,taught:w.totals.taught,goods:w.ferry?.carried||0,tick:w.tick}
+ return {used:w.crafts900?.total||0,parts:w.crafts900?.spent||0,people:w.people.length,miss:w.commons.stats.shortMeals,dead:w.totals.hunger,made:w.totals.made,taught:w.totals.taught,goods:w.ferry?.carried||0,tick:w.tick}
 }
 function rehearsal(R,w,from,to,days=6){
  const a=clone(w),b=clone(w);
@@ -137,7 +138,13 @@ function rehearsal(R,w,from,to,days=6){
   if(n!==days*2)throw Error('Прерывание проверки');
   R.validateImport(a);R.validateImport(b);
   const before=summary(a),after=summary(b);
-  return {before,after,ok:after.people>0&&after.dead<=before.dead&&after.miss<=before.miss&&after.people>=before.people}
+  const proposed=to.crafts?.at(-1);
+  const id=proposed&&C.key(proposed);
+  const module=b.crafts900?.modules.find(m=>m.id===id);
+  const old=w.crafts900?.modules.find(m=>m.id===id);
+  const fired=(module?.uses||0)-(old?.uses||0);
+  const fresh=!!id&&!from.crafts?.some(t=>C.key(t)===id);
+  return {before,after,fired,output:module?.output,ok:(!fresh||fired>0)&&after.people>0&&after.dead<=before.dead&&after.miss<=before.miss&&after.people>=before.people}
  }
  return {step,finish}
 }

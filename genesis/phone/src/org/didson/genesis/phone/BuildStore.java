@@ -77,7 +77,7 @@ public final class BuildStore {
     @android.annotation.TargetApi(29)
     static boolean publish(Context context,File file,String sha,boolean source){
         ContentResolver resolver=context.getContentResolver();SharedPreferences sp=prefs(context);
-        String key=source?"src800":"apk800";Uri uri=null;
+        String key=source?"src900":"apk900";Uri uri=null;
         try{
             String last=sp.getString(key,"");
             if(last.startsWith(MediaStore.Downloads.EXTERNAL_CONTENT_URI.toString()+"/")){
@@ -89,7 +89,7 @@ public final class BuildStore {
             ContentValues values=new ContentValues();
             values.put(MediaStore.Downloads.IS_PENDING,1);
             if(uri==null){
-                values.put(MediaStore.Downloads.DISPLAY_NAME,source?"Genesis-800-source.zip":"Genesis-800-world.apk");
+                values.put(MediaStore.Downloads.DISPLAY_NAME,source?"Genesis-900-source.zip":"Genesis-900-world.apk");
                 values.put(MediaStore.Downloads.MIME_TYPE,source?"application/zip":"application/vnd.android.package-archive");
                 values.put(MediaStore.Downloads.RELATIVE_PATH,"Download/Genesis");
                 uri=resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);

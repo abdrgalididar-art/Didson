@@ -783,7 +783,7 @@ function save(w){
  let prior=false;try{prior=!!localStorage.getItem('genesis.before120')}catch(_){}
  let original=false;
  try{original=!!localStorage.getItem('genesis.before100')}catch(_){}
- return box('Единый мир · 800.0','День '+(w.day+1)+' · такт '+w.tick+' · '+(paused?'на паузе':'идёт расчёт'),'Сети учатся на походах. Модель GGUF для советов можно подключить в разделе «Разум EGO» → «Память».')+
+ return box('Единый мир · 900.0','День '+(w.day+1)+' · такт '+w.tick+' · '+(paused?'на паузе':'идёт расчёт'),'Сети учатся на походах. Модель GGUF для советов можно подключить в разделе «Разум EGO» → «Память».')+
  sub('Пока меня нет','<p>При возвращении считаем один день за 10 минут отсутствия, до '+spanMax+' дней. Пауза останавливает расчёт.</p>'+
  control('away',spanEnabled?'Отключить расчёт в отсутствие':'Включить расчёт в отсутствие')+
  control('advance','Прожить 10 дней без вмешательства')+
@@ -1001,7 +1001,7 @@ function frame(){
   $('uBuild700').hidden=trailMode||w.v!==600;
   if(!trailMode)put('uBuildText','Код №'+(window.GenesisGenome?.active?2+window.GenesisGenome.current.edition:R.ferry.policy.revision)+'　·　'+(w.ferry?.trips?'Доставок '+w.ferry.arrivals:'Правило переправы'));
   const city=R.city.get(w);$('uVillage').hidden=trailMode||!city?.on;
-  if(city)put('uVillageStatus','800.0　·　'+(city.edition?'Проект №'+city.edition+'　·　Сделок '+city.counters.deals:'Жители учатся и строят'));
+  if(city)put('uVillageStatus','900.0　·　'+(city.edition?'Проект №'+city.edition+'　·　Сделок '+city.counters.deals:'Жители учатся и строят'));
   $('uDemo').hidden=trailMode||!w.ego?.on;$('uForge').hidden=trailMode||!w.ego.forge;markup('uForge',studio.strip(w));markup('uEgo',egoStrip(w));$('uEgo').hidden=trailMode;markup('uCrew',ribbon(w));$('uCrew').hidden=trailMode;
   markup('uStats','<span>Жители <strong>'+w.people.length+'</strong></span><span>Дома <strong>'+n+'</strong></span><span>Поколение <strong>'+w.depth+'</strong></span>');
   put('uPause',paused?'▶':'Ⅱ');$('uPause').setAttribute('aria-label',paused?'Продолжить':'Пауза');

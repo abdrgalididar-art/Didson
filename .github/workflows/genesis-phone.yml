@@ -19,7 +19,7 @@ jobs:
         project: [app]
     timeout-minutes: 18
     env:
-      GENESIS_SIGNED: ${{ matrix.project == 'app' && contains(github.event.head_commit.message, '[verify 800.0]') && '1' || '0' }}
+      GENESIS_SIGNED: ${{ matrix.project == 'app' && false && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -61,7 +61,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Genesis-800-device-views-${{ matrix.project }}
+          name: Genesis-900-device-views-${{ matrix.project }}
           retention-days: 1
           if-no-files-found: warn
           path: |

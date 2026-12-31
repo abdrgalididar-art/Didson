@@ -241,6 +241,7 @@ function arrival(w,a){
     if(x.special==='rope'&&!(w.ego?.on&&w.tech&&h.bin[2].some(u=>u.special))&&H.keepRope(w,h,a,x))j.msg='Отложил верёвку №'+x.n+' для переправы';
     else h.bin[x.k].push(x)
    }
+   if(!j.cancelled)craft900.fire(w,h,1,a);
    if(j.cancelled)manifest(w,a,j,'возврат');
    else if(j.load[0].ref?.startsWith('haul-'))manifest(w,a,j,'доставлен');
   }
@@ -593,6 +594,7 @@ function sunset(w){
    h.active=false;h.ruin=true;h.chief='';h.votes=0;
    note(w,'extinct',h.name+' пустует. Запасы остались на месте.','',i);continue
   }
+  craft900.fire(w,h,0,null);
   H.reserve(w,h,group.length);C.observe(w,h,group.length);F.pulse(w,h,group.length);D.reserve(w,h,group.length,[food-32,water-32]);
   const turn=choose(w,group.length),queue=group.slice(turn).concat(group.slice(0,turn)).sort((a,b)=>a.health-b.health);
   for(const k of [0,1]){
@@ -697,6 +699,7 @@ function invariant(w){
  if(w.v>=300)G.validate(w,check,units);
  if(w.v>=400){E.validate(w,check,units);D.validate(w,check,units)}else check(w.ego===undefined,"future data");
  if(w.ferry!==undefined)J.validate(w,check,units);
+ if(w.crafts900!==undefined)craft900.validate(w,check);
  units(w.loose.map(x=>x.item));
  check(tokens.size+w.spent===w.issued,'stock '+tokens.size+' + '+w.spent+' / '+w.issued);
  return true
@@ -874,6 +877,7 @@ function validateImport(w){
  return true
 }
 
+const craft900=(root.Crafts900||(typeof require==='function'&&require('./ego-crafts.js'))).engine({unit,note,remember,label,physical});
 const C=(root.GenesisCommons||(typeof require==='function'&&require('./commons.js')))({artels:()=>G,useGift:(...args)=>H.useGift(...args),unit,note,act,finish,remember,push,person,physical,range,clamp,label,goods,members,names});
 const T=(root.GenesisTrails||(typeof require==='function'&&require('./trails.js')))({unit,act,back,finish,push,person,remember,range,note,label,goods});
 const H=(root.GenesisHorizons||(typeof require==='function'&&require('./horizons.js')))({artels:()=>G,unit,act,back,finish,push,person,remember,range,note,label,goods,members,names,home,commons:C,trails:T,physical});

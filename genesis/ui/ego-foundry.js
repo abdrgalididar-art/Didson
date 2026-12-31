@@ -1,13 +1,13 @@
 (function(g){
 'use strict';
-const G=g.GenesisGenome,Y=g.GenesisYard,A=g.GenesisAI,child=g.World800;
+const C=g.Crafts900,G=g.GenesisGenome,Y=g.GenesisYard,A=g.GenesisAI,child=g.World800;
 const native=!!(A&&typeof A.compile800==='function'),supported=native||!!child;
 const key='genesis.800.autonomy.v2',copy=v=>JSON.parse(JSON.stringify(v));
 let memory={enabled:true,day:0,net:null,history:[],counter:0,baseline:false},receipt=null,stage=null,world=null,screen=null,host=null,last=0;
 let error='',notice='',demo=false,started=false,failures=0,queued=0,pending=null;
 const readable=n=>Number(n).toLocaleString('ru-RU');
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-const eqPlan=(a,b)=>a?.edition===b?.edition&&same(a?.rules,b?.rules)&&same(a?.look,b?.look)&&same(a?.route,b?.route);
+const eqPlan=(a,b)=>a?.edition===b?.edition&&same(a?.rules,b?.rules)&&same(a?.look,b?.look)&&same(a?.route,b?.route)&&same(a?.crafts,b?.crafts);
 function read(raw){
  const r=JSON.parse(raw);
  if(!r||!G.valid(r.plan)||!['sha','source','dex'].every(k=>/^[a-f0-9]{64}$/.test(r[k]))||!Number.isInteger(r.size))throw Error('Некорректная квитанция');
@@ -21,7 +21,8 @@ function restore(){
  }catch{}
  if(native){
   try{const r=A.release800();if(r)receipt=read(r)}catch{error='Не удалось прочитать последнюю сборку. Автоматический запуск приостановлен.';memory.enabled=false}
-  if(receipt&&!memory.baseline)G.install(receipt.plan)
+  if(receipt&&!memory.baseline)G.install(receipt.plan);
+  if(receipt&&!receipt.plan.crafts)notice='Установлена версия 900.0. Создаю первый чертёж для этого мира.' 
  }
 }
 function save(){
@@ -57,14 +58,15 @@ function begin(){
  const task=G.trial(parent,profile,memory.counter,memory.net);
  const edition=parent.edition+1;
  stage={edition,n:0,label:'Обучение сети',wait:false};render();
- let test=null,days=30,origin=null,reduce=[],cut=0;
+ let test=null,days=30,origin=null,reduce=[],cut=0,design=null;
  function retry(){
   if(cut>=reduce.length)return false;
-  const keep=reduce[cut++];
+  const [keep,choice]=reduce[cut++];
+  pending.report.design.choice=choice;
   const next=copy(pending.plan);
   for(let k=0;k<5;k++)if(!keep.includes(k))next.rules[k]=parent.rules[k];
   if(!keep.includes(5))next.route=parent.route;
-  pending.candidate=next;pending.keep=keep;stage.n=11;
+  next.crafts=design.choices[choice];pending.candidate=next;pending.keep=keep;stage.n=11;
   stage.label='Повторная проверка · '+cut;
   test=G.rehearsal(g.GenesisUnited,origin,parent,next,days);return true
  }
@@ -76,13 +78,18 @@ function begin(){
     if(stage.n<11){requestAnimationFrame(loop);return}
     const result=task.finish();memory.net=result.net;memory.counter++;
     pending={parent,plan:result.plan,report:result.report,day:world?.day||0,applied:false};
-    if(!result.report.ok){finish(false,'Ни одно изменение не улучшило контрольный результат. Действующий мир сохранён.');return}
+    if(!world&&!result.report.ok){finish(false,'Ни одно изменение не улучшило контрольный результат. Действующий мир сохранён.');return}
     if(world){
      origin=copy(world);
      const offered=result.report.accepted.concat(result.report.route?[5]:[]);
-     if(offered.length>1){
-      const m=Math.ceil(offered.length/2);reduce=[offered.slice(0,m),offered.slice(m)]
-     }
+     design=C.invent(origin,parent.crafts||[],memory.counter,memory.deviceNet);
+     memory.deviceNet=design.net;
+     pending.report.design=design.report;pending.report.design.choice=0;
+     result.plan.crafts=design.choices[0];
+     // Try isolating the new module and trying alternative finalists. Every
+     // attempt starts with the very same snapshot. Never promote a dormant rule.
+     reduce=[[[],0],[offered,1],[[],2],[[],3],[[],4]];
+     if(!offered.length)reduce.shift()
      test=G.rehearsal(g.GenesisUnited,origin,parent,result.plan,days);stage.label='Два мира · 30 дней';stage.n=11
     }
    }
@@ -99,6 +106,7 @@ function begin(){
     report.accepted=keep.filter(k=>k!==5);report.route=keep.includes(5);
     report.loss.forEach((x,i)=>{if(!keep.includes(i))x[2]=x[0]});report.retries=cut
    }
+   if(pending.report.design)pending.report.ok=true;
    if(demo){finish(true,'Готов новый исходник. Для компиляции APK нужна игра на Android.');return}
    stage.label='Компиляция DEX и подпись';stage.wait=true;stage.n=24;render();
    if(!A.compile800(JSON.stringify(pending.plan)))compiled('')
@@ -108,13 +116,13 @@ function begin(){
 }
 function queue(ms){
  if(queued||stage||!memory.enabled||child||!native)return;
- queued=setTimeout(()=>{queued=0;if(memory.enabled&&!document.hidden&&world&&!world.ended)begin();else if(!receipt)started=false},ms)
+ queued=setTimeout(()=>{queued=0;if(memory.enabled&&!document.hidden&&world&&!world.ended)begin();else if(!receipt?.plan.crafts)started=false},ms)
 }
 function tick(w){
  if(!supported)return;
  world=w;
  if(child)return;
- if(!started){started=true;last=Date.now();if(!receipt)queue(2500)}
+ if(!started){started=true;last=Date.now();if(!receipt?.plan.crafts)queue(2500)}
  if(!memory.enabled||stage||document.hidden||!w||w.ended)return;
  if(memory.day>w.day){memory.day=w.day;save()}
  if(w.day-memory.day>=30&&Date.now()-last>45000)queue(180)
@@ -128,7 +136,7 @@ function status(){
  return 'Автосборка включена  ·  На телефоне'
 }
 const markup=`<main>
-<header><div class="word"><i></i>Genesis <b>800.0</b></div><button id="close">К миру</button></header>
+<header><div class="word"><i></i>Genesis <b>900.0</b></div><button id="close">К миру</button></header>
 <div class="over" id="over"></div>
 <h1 id="name">Автосборка EGO</h1>
 <div class="poster" id="art"></div>
@@ -149,7 +157,7 @@ const markup=`<main>
 <section id="chart"><div class="over">История</div><div id="history"></div></section>
 <section id="probes"><div class="over">Исполнение</div><h2>Какие файлы работают</h2><div id="counts"></div></section>
 <section><div class="over">Как это устроено</div><p id="explainer"></p><p>Сеть выбирает выражения из ограниченного набора операций. В приложении EGO сравнивает две копии мира. Новая версия не должна увеличить число голодных смертей и пропущенных пайков или сократить население.</p><p id="scope"></p></section>
-<footer>GENESIS　 /　 EGO　 /　 800.0</footer></main>`;
+<footer>GENESIS　 /　 EGO　 /　 900.0</footer></main>`;
 const css=`*{box-sizing:border-box}body,:host{display:block;margin:0;color:#fff7df;background:#0d2027;font:15px/1.45 system-ui,sans-serif;color-scheme:dark;font-variant-numeric:tabular-nums;letter-spacing:normal;min-height:100%}main{max-width:624px;padding:16px 16px 48px;margin:auto;text-align:left}
 header,.line,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .word{display:flex;gap:8px;align-items:center;font-size:23px;font-weight:800;letter-spacing:-1px}.word b{font-size:13px;color:#a8c8c5;letter-spacing:0}
@@ -196,9 +204,9 @@ function mount(doc){
   say('over',child?'Самостоятельная игра':demo?'Опыт в браузере':memory.enabled?'На телефоне · автоматически':'На телефоне · пауза');
   say('name',child?'Мир №'+p.edition:'Автосборка EGO');
   say('phase',stage?stage.label:child?'Работает новая программа':demo?p.edition?'Код №'+p.edition+' готов':'Исходная программа':receipt?'APK №'+p.edition+' готов':'Первая версия');
-  say('pct',stage?Math.round(l*4)+'%':child?'800.0.'+p.edition:receipt?readable(receipt.sources)+' файлов':demo?'310 вариантов':memory.enabled?'Ожидание':'Пауза');
+  say('pct',stage?Math.round(l*4)+'%':child?'900.0.'+p.edition:receipt?readable(receipt.sources)+' файлов':demo?'310 вариантов':memory.enabled?'Ожидание':'Пауза');
   $('track').querySelector('i').style.width=(stage?Math.max(3,l*4):p.edition?100:4)+'%';
-  say('status',stage?'Идёт проверка версии №'+stage.edition+'. Твой мир продолжает жить.':error||notice||(child?'Эта игра собрана на Android. Посмотри, какие правила она использует.':demo?'Запусти обучение. Можно сравнить программы и сохранить одну из функций.':receipt?(receipt.saved?'Файл Genesis-800-world.apk в папке Download/Genesis.':'Рабочая копия хранится в игре.'):'EGO сам создаст и проверит игру. Оставь приложение открытым.'));
+  say('status',stage?'Идёт проверка версии №'+stage.edition+'. Твой мир продолжает жить.':error||notice||(child?'Эта игра собрана на Android. Посмотри, какие правила она использует.':demo?'Запусти обучение. Можно сравнить программы и сохранить одну из функций.':receipt?(receipt.saved?'Файл Genesis-900-world.apk в папке Download/Genesis.':'Рабочая копия хранится в игре.'):'EGO сам создаст и проверит игру. Оставь приложение открытым.'));
   hide('release',!receipt);hide('run',!!child);hide('toggle',demo||child);hide('reset',!receipt);hide('close',demo);
   say('run',stage?'Идёт разработка…':demo?'Запустить EGO':'Собрать следующую версию');
   for(const k of ['apk','zip','run','reset'])$(k).disabled=!!stage;
@@ -248,7 +256,7 @@ function close(){
  if(!host)return false;host.remove();host=null;screen=null;document.body.classList.remove('dockOpen');spanLocks.delete('build800');g.UnitedView?.frame();return true
 }
 function preview(doc){demo=true;memory={enabled:false,net:null,counter:0,day:0,history:[]};screen=mount(doc);doc.body.dataset.ready='yes'}
-const api={markup,css,preview,open,close,tick,status,supported,compiled,saved};
+const api={get latest(){return memory.history.find(v=>v.applied&&eqPlan(v.plan,active()))},get state(){return {working:!!stage,baseline:memory.baseline,enabled:memory.enabled}},markup,css,preview,open,close,tick,status,supported,compiled,saved};
 g.Foundry800=api;
 if(typeof module!=='undefined')module.exports=api;else if(native)restore()
 })(globalThis);

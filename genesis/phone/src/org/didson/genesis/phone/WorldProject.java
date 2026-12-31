@@ -14,6 +14,7 @@ final class WorldProject {
     final int[][] rules=new int[5][];
     final int[] route;
     final JSONObject plan;
+    final Devices devices;
     final CodeLearner optimizer;
     int sources=0,sites=0,conditions=0;
     final List<String> names=new ArrayList<>();
@@ -38,8 +39,9 @@ final class WorldProject {
         JSONArray out=new JSONArray();
         for(int j=0;j<5;j++){rules[j]=tape(decisions.getJSONArray(j));out.put(new JSONArray(rules[j]));}
         route=tape(p.getJSONArray("route"));
+        devices=new Devices(p.getJSONArray("crafts"));
         plan=new JSONObject().put("edition",edition).put("rules",out).put("route",new JSONArray(route))
-          .put("look",new JSONArray(new int[]{accent,density,order}));
+          .put("crafts",devices.program).put("look",new JSONArray(new int[]{accent,density,order}));
     }
     static byte[] bytes(AssetManager a,String path)throws IOException{
         try(InputStream in=a.open(path);ByteArrayOutputStream data=new ByteArrayOutputStream()){
@@ -93,8 +95,8 @@ final class WorldProject {
         }
         String next=optimizer.rewrite(source,ops,inserts);
         if(path.equals("index.html")){
-            next=next.replace("<title>EGO Genesis 800.0</title>","<title>Genesis · Мир "+edition+"</title>\n<script src=\"ui/world800.js\"></script>")
-                .replace("<small class=\"build\">800.0</small>","<small class=\"build\">Мир №"+edition+"</small>");
+            next=next.replace("<title>EGO Genesis 900.0</title>","<title>Genesis · Мир "+edition+"</title>\n<script src=\"ui/world800.js\"></script>\n<script src=\"ui/devices900.js\"></script>")
+                .replace("<small class=\"build\">900.0</small>","<small class=\"build\">Мир №"+edition+"</small>");
         }else{
             if(a.length()==0)next+="\n;globalThis.World800?.hit("+index+");\n";
             for(int i=0;i<paths.length;i++)if(path.equals("ui/"+paths[i])){
@@ -135,5 +137,6 @@ final class WorldProject {
             "globalThis.World800={plan,modules,log,hit(i){log[i][0]++},test(i,value){log[i][value?1:2]++;return value}};\n"+
             "document.documentElement.style.setProperty('--world-tone','hsl("+hue+" 56% 75%)');\n})();\n";
         files.put("ui/world800.js",js.getBytes(StandardCharsets.UTF_8));sources++;
+        files.put("ui/devices900.js",devices.source().getBytes(StandardCharsets.UTF_8));sources++;
     }
 }

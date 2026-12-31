@@ -82,3 +82,22 @@ test('600 · adoption, observation and automatic rollback in an unassisted world
  const m=D.get(middle);assert(D.revert(middle));assert.deepEqual(m.rules,first);assert(!m.auto);
  go(middle,1200);assert.equal(m.edition,3)
 });
+test('560 · drought consumes numbered surplus and imported duplicate water fails',()=>{
+ const w=go(R.start600(60202,{isolated:true}),60*120),c=D.get(w),z=c.teams[0];
+ assert(z.stored>z.given&&z.given>0&&z.pumped>0&&z.charge<=18);
+ assert.equal(z.stored-z.given,z.cache.flat().length);
+ const water=z.cache.find(k=>k.length>1);assert(water);water[1]=copy(water[0]);
+ assert.throws(()=>R.validateImport(w))
+});
+test('501 · an old supply program has to beat a new passing proposal in a longer comparison',()=>{
+ const w=go(R.start600(60201,{isolated:true}),70*120),c=D.get(w);
+ const v=c.supply.find(x=>x.chosen!==-1),t=v.book.find(x=>x.when===v.chosen);
+ assert(t.pass);assert(t.long[1]!==null&&t.long[0]>t.long[1]);
+ assert.equal(c.counters.picked,1);assert.equal(w.totals.gifts,0)
+});
+test('600 · pausing new designs leaves the current observation window running',()=>{
+ const w=demo(),c=D.get(w);go(w,1200);const tries=c.counters.trials;
+ c.auto=false;go(w,2400);assert.equal(c.pending,null);
+ assert.equal(c.counters.trials,tries);assert.equal(c.history[0].why,'rollback');
+ c.history[1].actual.live.people=-1;assert.throws(()=>R.validateImport(w))
+});

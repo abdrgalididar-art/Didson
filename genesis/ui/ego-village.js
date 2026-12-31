@@ -33,6 +33,7 @@ section,#news{background:#183638;border:1px solid #2e4e4d;border-radius:17px;pad
 nav{grid-template-columns:1.4fr 1fr 1.17fr 1.24fr;background:#0d2023;border-radius:13px;position:sticky;top:0;margin:14px 0 10px;padding:4px;gap:1px;z-index:4}nav button{font-size:clamp(11px,3.05vw,15px);padding:6px 1px;color:#c4d9d1;background:none;border:none;border-radius:9px;min-height:39px}
 .wide,#tools>button{width:100%;margin-top:8px}#demo{color:#ffdc9e;border-color:#706344;background:#333f37}#panel{overflow-wrap:anywhere}.tag{color:#ffda9e;font-size:13px}.line{padding:10px 0;border-bottom:1px solid #315355}.line:last-child{border:none}.chips{display:flex;gap:6px;overflow-x:auto;padding:5px 1px}.chips button{flex:0 0 auto;font-size:14px;padding:9px 13px}.cells{grid-template-columns:1fr 1fr;gap:8px;margin:11px 0 3px}.cell{background:#112c2d;border-radius:11px;padding:10px}.cell b,.cell small{display:block}.cell b{font-size:17px;color:#ffda9e}
 .bar{height:6px;background:#0e2828;border-radius:4px;margin-top:6px}.bar i{display:block;height:100%;border-radius:4px;background:#98e6bf}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border-radius:12px;font:12px/1.6 monospace;background:#0a2021;color:#cff7e1}summary{cursor:pointer;padding:10px 0;color:#9be7ce;font-weight:650}footer{margin-top:24px;text-align:center;color:#709c90}.pair{display:grid;grid-template-columns:1.75fr 1fr 1fr;gap:4px;border-top:1px solid #365557;padding:7px 0}.pair b{text-align:right}#tools{margin-top:13px}#paired{padding:10px 0}#reset{font-size:13px}
+.gauge{border-top:1px solid #345455;padding:12px 0}.gauge small{display:block;font-size:12px;margin:3px 0}.gauge strong{color:#ffda96}.gauge .bar{position:relative}.gauge u{display:block;width:2px;height:12px;position:absolute;top:-3px;background:#f7dfa7}.gauge .bar i.off{background:#6d8988}.limit{font-size:12px;color:#acd2ca}.metric{font-size:12px;text-align:right;flex-shrink:0;color:#ffd99b}.metric b{display:block;font-size:19px}.explain{border-left:2px solid #f7d093;padding-left:12px}.changes{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}.changes span{color:#c4e9d2;font-size:12px;border-radius:8px;background:#133031;padding:5px 8px}
 @media(min-width:650px){main{max-width:700px}canvas{max-width:100%}.row button{min-height:54px}#hint,.hint,.muted,p,small{font-size:16px}}
 @media(max-width:355px){main{padding:10px}#topline,.over,#season{font-size:10px;letter-spacing:1px}h1{font-size:21px}#day{font-size:14px}section,#news{padding:12px}.row{gap:4px}#quick small{font-size:11px}.word{font-size:19px}}`;
 function landscape(p,w,bank,highlight,time){
@@ -143,7 +144,25 @@ const tile=(title,value)=>'<div class="cell"><small>'+esc(title)+'</small><b>'+e
 const tag=(name,title,text='')=>'<section><div class="over">'+esc(name)+'</div><h2>'+esc(title)+'</h2>'+text+'</section>';
 const btn=(k,v,text,on)=>'<button data-'+k+'="'+esc(v)+'" aria-pressed="'+!!on+'">'+esc(text)+'</button>';
 const src=rows=>rows.length?D.codeFor(rows):'Базовый режим · нет дополнительных условий';
-const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function cards(c,w,h,people){
+ const witness=people.find(a=>a.id===c.teams[h.i].head)||people[0],signals=D.conditions(w,h,people.length,witness);
+ return c.rules.map((row,k)=>{
+  const [j,dir,d,op,bump,field]=row,threshold=20*(d+1),reading=signals[j],pass=dir?reading>=threshold/100:reading<threshold/100;
+  const [n,total,gain]=c.meters[k],shown=[n,total,n?num(gain/n):'—'][field];
+  return '<div class="gauge"><div class="spread"><div><strong>'+D.outputs[op]+' ×'+(bump+1)+'</strong><small>'+D.senses[j]+(dir?' ≥ ':' &lt; ')+threshold+'%</small></div><div class="metric"><b>'+shown+'</b>'+D.instruments[field]+'</div></div>'+
+   '<div class="bar"><i class="'+(pass?'':'off')+'" style="width:'+Math.round(reading*100)+'%"></i><u style="left:'+threshold+'%"></u></div>'+
+   '<div class="limit">'+esc(h.name)+' · '+Math.round(reading*100)+'% · '+(pass?'условие выполнено':'ожидание')+'</div></div>'
+ }).join('')
+}
+function changes(c){
+ const labels=Array.from(new Set(c.rules.map(r=>D.outputs[r[3]])));
+ return labels.length?'<div class="changes">'+labels.map(t=>'<span>'+t+'</span>').join('')+'</div>':''
+}
+function reason(actual){
+ const {control:a,live:b}=actual;
+ return [['miss','Пропущено пайков',1],['dead','Погибло от голода',1],['people','Жители',-1],['meals','Порции',-1],['trades','Сделки',-1],['output','Добыто',-1],['stress','Дефицит',1],['disputes','Споры',1]]
+  .filter(([k,label,s])=>s*(b[k]-a[k])>0).slice(0,3).map(([k,l])=>l+' '+a[k]+' → '+b[k]).join(' · ')
+}
 function paired(a,b,left='Было',right='Стало'){
  const row=(title,x,y)=>'<div class="pair"><span>'+esc(title)+'</span><b>'+esc(x)+'</b><b>'+esc(y)+'</b></div>';
  return row('Показатель',left,right)+[['Жители','people'],['Пропуски пайков','miss'],['Нехватка запаса','stress'],['Порции','meals'],['Сделки','trades'],['Уроки','teach'],['Добыто','output']].map(([l,k])=>row(l,a[k],b[k])).join('')
@@ -163,7 +182,7 @@ function panel(w,tab,i,id){
   const links=z.partners.map((n,k)=>n?esc(w.homes[k].name)+' ×'+n:'').filter(Boolean).join(' · ');
   out+=tag('Бригада · '+h.name,'Ведущий '+(z.head||'пока не выбран'),'<p>Жителей '+people.length+' · Обменов '+z.partners.reduce((a,b)=>a+b,0)+' · Построек '+z.builds+'</p>'+
    (z.locked>w.day?'<p>После спора торговля приостановлена до дня '+(z.locked+1)+'.</p>':'')+
-   '<p>'+links+'</p><div class="cells">'+tile('Еда',h.bin[0].length)+tile('Вода',h.bin[1].length)+tile('Материалы',h.bin[2].length)+tile('Доверие бригады',z.trust)+'</div>');
+   '<p>'+links+'</p><div class="cells">'+tile('Еда',h.bin[0].length)+tile('Вода',h.bin[1].length)+tile('Материалы',h.bin[2].length)+tile('Доверие бригады',z.trust)+tile('Сохранено впрок',z.stored-z.given)+tile('Помощь к ужину',z.given+z.pumped)+'</div>');
   return out+tag('Весь мир','Что сделали жители','<div class="cells">'+tile('Проекты построек',c.drawings.length)+tile('Перестройки',q.rebuilt)+tile('Передача опыта',q.classes)+tile('Споры',q.disputes)+'</div>')
  }
  if(tab===1){
@@ -178,14 +197,11 @@ function panel(w,tab,i,id){
  }
  if(tab===2){
   const f=w.ego.forge,v=c.history[0],r=c.history.find(x=>x.actual);
-  const current=c.rules.map((row,k)=>{
-   const [n,total,reward]=c.meters[k],shown=[n,total,n?num(reward/n):'—'][row[5]];
-   return line((k+1)+' · '+D.explain(row),D.instruments[row[5]]+' · '+shown)
-  }).join('');
-  let out=tag('EGO · проект №'+c.edition,'Действующие правила',current||'<p>Жители пока работают без дополнительных условий.</p>');
+  const current=cards(c,w,h,people);
+  let out=tag('EGO · проект №'+c.edition,'Действующие правила',current?'<p>Полосы показывают условия в выбранном доме для ведущего бригады. Справа — результаты по всему миру с момента установки.</p>'+current:'<p>Жители пока работают без дополнительных условий.</p>');
   out+=tag('Генератор','Отбор на копиях мира','<div class="cells">'+tile('Проектов',q.trials)+tile('Установлено',q.releases)+tile('Отклонено',q.refused)+tile('Откатов',q.rolled)+'</div><p>Шагов обучения генератора · '+c.net.steps+'. Правила влияют на предпочтения работников, устройство построек и объём производства.</p>');
   if(v?.a)out+=tag('Проверка · '+v.days+' д.',why[v.why],paired(v.a,v.b,'Раньше','Проект')+'<p>Итоговая оценка '+v.score+'. Сравнение учитывает снабжение, число жителей, труд и обмены.</p>');
-  if(r)out+=tag('После установки · 14 д.',r.actual.bad?'Потребовался откат':'Проверка пройдена',paired(r.actual.control,r.actual.live,'Прогноз','Мир')+'<p>Прогноз прежних правил сравнивается с живым миром. На него могут повлиять и другие события.</p>');
+  if(r)out+=tag('Проект №'+r.edition+' · проверка за 14 д.',r.actual.bad?'Потребовался откат':'Проверка пройдена',paired(r.actual.control,r.actual.live,'Прогноз','Мир')+'<p>Прогноз прежних правил сравнивается с живым миром. На него могут повлиять и другие события.</p>');
   const lastChange=c.history.find(e=>e.why!=='rejected');
   out+=tag('Исполняемый код','Условия и действия',source(c.rules)+(lastChange?'<details><summary>Код до изменения</summary>'+source(lastChange.old)+'</details>':'')+
    '<p>Числа обозначают сигнал, действие, силу и показатель на панели. Код строится из проверенных команд.</p>');
@@ -232,8 +248,9 @@ function mount(doc,initial,bridge=null){
   const lead=e?'День '+(e.day+1)+' · EGO':w.ended?'Мир завершён':c.auto?'Проверка через '+Math.max(0,c.next-w.day)+' д.':'Правила на паузе';
   const hint=e?(bad?'Повторная проверка выявила ухудшение. ':'')+'Условий было '+e.old.length+', стало '+e.rows.length+'. Откройте «Правила» для сравнения.':
    w.ended?'Откройте хронику, чтобы посмотреть итог.':c.pending?'Проект на проверке до дня '+(c.pending.due+1)+'.':'Нажмите «+10 дней». EGO проверит идеи. Нажмите на селение, чтобы увидеть его жителей и постройки.';
+  const report=bad?c.history.find(t=>t.why==='released'&&t.actual?.bad&&t.edition===e.edition-1):null;
   $('news').className=bad?'bad':'';
-  $('news').innerHTML='<div class="over">'+esc(lead)+'</div><strong>'+esc(headline)+'</strong><p>'+esc(hint)+'</p>';
+  $('news').innerHTML='<div class="over">'+esc(lead)+'</div><strong>'+esc(headline)+'</strong><p>'+esc(hint)+'</p>'+changes(c)+(report?'<p class="explain">Прогноз → факт. '+esc(reason(report.actual))+'</p>':'');
   $('gift').disabled=$('ten').disabled=$('play').disabled=w.ended||busy;
   $('compare').disabled=busy||!c.rules.length||w.ended;
   $('json').hidden=!!bridge;$('compile').hidden=!!bridge&&(demo||!bridge.canBuild);
@@ -267,7 +284,7 @@ function mount(doc,initial,bridge=null){
  function route(e){
   const b=e.target.closest('button');if(!b||busy)return;
   const t=b.dataset;
-  if(t.tab!==undefined){tab=+t.tab;refresh()}
+  if(t.tab!==undefined){tab=+t.tab;refresh();if(doc.querySelector('nav').getBoundingClientRect().top<5)doc.querySelector('nav').scrollIntoView({block:'start'})}
   if(t.item!==undefined){gift=+t.item;$('tray').hidden=true;note(itemNames[gift]+' · коснитесь карты, чтобы оставить предмет.')}
   if(t.home!==undefined){town=+t.home;bank=town>>2;id='';update()}
   if(t.person!==undefined){id=t.person;refresh()}

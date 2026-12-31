@@ -83,7 +83,7 @@ function create({unit,act,back,finish,note,push,person,remember,step,openRoad,F,
   const f=w.ego.forge;
   if(f){
    const c=f.city={since:w.tick,seed:(w.seed^0x610205)>>>0,auto:true,on:opt.on!==false,train:opt.train!==false,recall:opt.recall!==false,
-    minds:{},teams:vec(8,()=>({head:'',site:null,next:w.tick+1,trust:0,locked:0,actions:0,visits:0,partners:vec(8),builds:0})),
+    minds:{},teams:vec(8,()=>({head:'',site:null,next:w.tick+1,trust:0,locked:0,actions:0,visits:0,charge:0,cache:[[],[]],stored:0,given:0,pumped:0,partners:vec(8),builds:0})),
     net:makeNet(w.seed^0x751306,10,8,sum(axes)+2),rules:[],meters:[],prior:null,pending:null,edition:0,
     next:w.day+(w.day?2:4),events:[],history:[],memory:[],drawings:[],supply:[],counters:Object.fromEntries(counts.map(k=>[k,0]))};
    for(const a of w.people)birth(c,a);
@@ -216,7 +216,7 @@ function create({unit,act,back,finish,note,push,person,remember,step,openRoad,F,
      food.cook=a.id;food.kitchen=w.day;food.drink=water.n;food.warm=D.seal+wind>=5;
      stock.meals.push(food);w.spent++;w.totals.consumed++;w.commons.stats.meals++;made++;
     }
-    site.hp--;site.age++;site.out+=result;site.meals+=made;
+    z.charge=Math.min(18,z.charge+1+Math.floor(D.axle/3));site.hp--;site.age++;site.out+=result;site.meals+=made;
     S.worked++;S.produced+=result;S.cooked+=made;
     gain=cap((result+made-1)*.34,-.7,.95);
     msg=a.id+' · '+name(D)+' · добыто '+result+' · готово порций '+made;
@@ -261,6 +261,34 @@ function create({unit,act,back,finish,note,push,person,remember,step,openRoad,F,
    const r=c.meters[i];r[0]++;r[1]+=result;r[2]=round(r[2]+gain)
   }
   log(w,h,a,k,msg);finish(w,a,msg)
+ }
+ // Charge is earned only by doing work. Recover part of the natural overflow
+ // which would otherwise be clipped to a stock of 32. Each stored unit is unique.
+ function reserve(w,h,n,overflow){
+  const c=get(w);if(!c?.on||!w.tech)return;
+  const z=c.teams[h.i];if(!z.site)return;
+  const {by,model}=z.site,ready=w.commons.towns[h.i].meals.length;
+  const before=z.given+z.pumped;
+  const draw=(k,from)=>{
+   z.charge--;w.totals.harvest++;h.harvest++;
+   return unit(w,k,h.i,by,0,from+'-'+z.site.parts[0].n)
+  };
+  for(const k of [0,1]){
+   const store=z.cache[k],bin=h.bin[k];
+   while(store.length&&bin.length+ready<n){bin.push(store.shift());z.given++}
+   let limit=k?model.seal:model.axle;
+   while(z.charge&&limit>0&&h.wild[k]&&bin.length+ready<n){
+    h.wild[k]--;bin.push(draw(k,'urgent'));limit--;z.pumped++
+   }
+   // Water storage scales with sealed area. Every replacement leaves its
+   // filled containers in the settlement, but adds no free water.
+   let excess=Math.min(overflow[k],k?model.seal:1);
+   while(excess>0&&z.charge>3&&store.length<(k?3+model.seal*3+Math.min(z.builds*2,8):3+model.axle)){
+    excess--;
+    store.push(draw(k,'surplus'));z.stored++
+   }
+  }
+  if(z.given+z.pumped>before)log(w,h,null,8,'Перед ужином добавлено из запаса и источника · '+(z.given+z.pumped-before))
  }
  function summary(w){
   const d=get(w).counters;
@@ -351,8 +379,9 @@ function create({unit,act,back,finish,note,push,person,remember,step,openRoad,F,
    const z=c.teams[h.i];if(!z.head||w.day%7===0)ballot(w,h,z);
    if(z.trust<0&&w.day===z.locked){z.trust++;c.counters.peace++;log(w,h,null,5,'Бригада снова готова к обмену')}
   }
-  if(shadow||!w.tech||!c.auto)return;
+  if(shadow||!w.tech)return;
   review(w);
+  if(!c.auto)return;
   if(w.day>=c.next&&!c.pending)roundCity(w)
  }
  // Compare the archived supply programs with the strongest fresh proposal.
@@ -385,7 +414,7 @@ function create({unit,act,back,finish,note,push,person,remember,step,openRoad,F,
  }
  function validate(w,check,units){
   const c=get(w);
-  if(w.v!==600||!w.ego.forge){check(c===undefined,'future works');return}
+  if(w.v!==600||!w.ego.forge){check(c===undefined&&!w.people.some(a=>a.work?.kind==='city600'),'future works');return}
   const hist=(x,limit)=>Array.isArray(x)&&x.length<=limit;
   const id=t=>typeof t==='string'&&/^(A|B|[UCI]\d{1,7}|P[012])$/.test(t);
   const nums=(a,n,lo,hi)=>shape(a,n)&&a.every(t=>Number.isFinite(t)&&t>=lo&&t<=hi);
@@ -399,7 +428,7 @@ function create({unit,act,back,finish,note,push,person,remember,step,openRoad,F,
   const metrics=v=>v&&'people miss dead meals trades teach output disputes work build wins stress'.split(' ').every(k=>nat(v[k]))&&Number.isSafeInteger(v.variety);
   const p=c.pending;
   check(!p||nat(p.due)&&nat(p.stress)&&metrics(p.control)&&metrics(p.base)&&c.prior,'pending review');
-  check(hist(c.history,12)&&c.history.every(v=>time(v.day)&&rows(v.rows)&&rows(v.old)&&nat(v.edition)&&
+  check(hist(c.history,12)&&c.history.every(v=>time(v.day)&&rows(v.rows)&&rows(v.old)&&nat(v.edition)&&(!v.actual||v.why==='released'&&metrics(v.actual.control)&&metrics(v.actual.live)&&flag(v.actual.bad))&&
     (['manual','rollback'].includes(v.why)||['released','rejected'].includes(v.why)&&[5,10].includes(v.days)&&metrics(v.a)&&metrics(v.b)&&v.score===score(v.a,v.b)&&
      (v.why!=='released'||better(v.a,v.b)))),'city history');
   check(hist(c.supply,10)&&c.supply.every(x=>time(x.day)&&hist(x.book,5)&&x.book.every(t=>time(t.when)&&Number.isFinite(t.s)&&flag(t.pass))&&(time(x.chosen)||x.chosen===-1)),'supply history');
@@ -419,13 +448,15 @@ function create({unit,act,back,finish,note,push,person,remember,step,openRoad,F,
    const s=z.site;
    check(shape(z.partners,8)&&z.partners.every((v,k)=>nat(v)&&v===c.teams[k].partners[i])&&(!z.head||id(z.head))&&
     ['locked','next','visits','actions','builds'].every(k=>nat(z[k]))&&Number.isFinite(z.trust),'workshop team');
+   check(nat(z.charge)&&z.charge<=18&&nat(z.stored)&&nat(z.given)&&nat(z.pumped)&&shape(z.cache,2)&&hist(z.cache[0],10)&&hist(z.cache[1],26)&&z.stored-z.given===z.cache[0].length+z.cache[1].length,'reserve');
+   units(z.cache[0],0);units(z.cache[1],1);
    if(!s)continue;
    check(s.owner===i&&shape(s.parts,2)&&id(s.by)&&time(s.start)&&nat(s.model.form)&&s.model.form<=2&&eq(design(s.parts,s.model.form),s.model)&&
     nat(s.out)&&nat(s.meals)&&nat(s.hp)&&nat(s.age)&&s.hp+s.age===s.model.hp,'workshop design');
    units(s.parts,2)
   }
  }
- return {get,enter,birth,retire,attempt,arrive,day,validate,valid,codeFor,explain,materials,physics,professions,senses,outputs,instruments,score,better,run,roundCity,revert,position,recall,design,type,name,active,conditions,forward}
+ return {get,enter,reserve,birth,retire,attempt,arrive,day,validate,valid,codeFor,explain,materials,physics,professions,senses,outputs,instruments,score,better,run,roundCity,revert,position,recall,design,type,name,active,conditions,forward}
 }
 root.GenesisCity=create;if(typeof module!=='undefined')module.exports=create
 })(globalThis);

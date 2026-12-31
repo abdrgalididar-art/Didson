@@ -580,8 +580,8 @@ function sunset(w){
  for(const h of w.homes){
   const i=h.i,storm=w.block===i&&w.day<w.storm;
   const dry=season===1||storm,frost=season===3;
-  h.wild[0]=Math.min(32,h.wild[0]+(frost?(i===0?4:2):i===1?5:10));
-  h.wild[1]=Math.min(32,h.wild[1]+(storm?(w.phase+h.i)%3:dry?(i===1?4:2):i===0?6:11));
+  const food=h.wild[0]+(frost?(i===0?4:2):i===1?5:10);h.wild[0]=Math.min(32,food);
+  const water=h.wild[1]+(storm?(w.phase+h.i)%3:dry?(i===1?4:2):i===0?6:11);h.wild[1]=Math.min(32,water);
   h.wild[2]=Math.min(20,h.wild[2]+(season===3?1:3));
   h.remoteStock=Math.min(8,h.remoteStock+(storm?0:1));
   if(!h.active)continue;
@@ -590,7 +590,7 @@ function sunset(w){
    h.active=false;h.ruin=true;h.chief='';h.votes=0;
    note(w,'extinct',h.name+' пустует. Запасы остались на месте.','',i);continue
   }
-  H.reserve(w,h,group.length);C.observe(w,h,group.length);F.pulse(w,h,group.length);
+  H.reserve(w,h,group.length);C.observe(w,h,group.length);F.pulse(w,h,group.length);D.reserve(w,h,group.length,[food-32,water-32]);
   const turn=choose(w,group.length),queue=group.slice(turn).concat(group.slice(0,turn)).sort((a,b)=>a.health-b.health);
   for(const k of [0,1]){
    const short=h.bin[k].length+w.commons.towns[i].meals.length<queue.length;

@@ -931,11 +931,17 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     await until(vc('#day')+".textContent==='День 54'&&!"+vc('#ten')+".disabled");
     assert.ok(await evaluate(vc('#plate')+".textContent.includes('№2')"));
     await vcClick('[data-tab="2"]');
-    await evaluate(vc('#panel')+".scrollIntoView({block:'center'})");await sleep(200);
+    assert.equal(await evaluate(vc('#panel')+".querySelectorAll('.gauge').length"),5);
+    assert.ok(await evaluate("!/(NaN|undefined)/.test("+vc('#panel')+".textContent)"));
+    await evaluate(vc('#panel')+".scrollIntoView({block:'start'})");await sleep(200);
     await screenshot('village-policy');
     await vcClick('#ten');
     await until(vc('#day')+".textContent==='День 64'&&!"+vc('#ten')+".disabled");
     assert.ok(await evaluate(vc('#news')+".textContent.includes('Автоматически')"));
+    assert.equal(await evaluate(vc('#panel')+".querySelectorAll('.gauge').length"),3);
+    assert.ok(await evaluate(vc('#news')+".textContent.includes('Порции')"));
+    await evaluate(vc('#news')+".scrollIntoView({block:'center'})");await sleep(200);
+    await screenshot('village-return');
     await vcClick('#exit');
     assert.equal(await evaluate('window.exportWorld()'),raw400);
     console.log('GENESIS_600_OK live workshop, experiment, automatic adoption and rollback');
@@ -986,7 +992,7 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     await until("document.body?.dataset.ready==='yes'");
     for(const [width,height] of [[320,640],[384,840],[1024,780]]){
       await metrics(width,height);await sleep(120);
-      assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1&&!document.body.innerText.includes('undefined')"));
+      assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1&&!/(NaN|undefined)/.test(document.body.innerText)"));
       if(width===384)await screenshot('portable');
     }
     await trTap('#ten');for(let t=0;t<1200;t++)R.step(copy);
@@ -1005,7 +1011,7 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
      await metrics(width,height);await sleep(170);
      for(let k=0;k<4;k++){
       await evaluate("document.querySelector('[data-tab=\""+k+"\"]').click()");
-      assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1&&!document.body.innerText.includes('undefined')"));
+      assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1&&!/(NaN|undefined)/.test(document.body.innerText)"));
      }
      if(width===384)await screenshot('village-export');
     }

@@ -6,7 +6,8 @@ assert(Number.isInteger(offset)&&Number.isInteger(stride)&&offset>=0&&offset<str
 const out=['series','seed','mode','days','people','need','miss','hunger','won','variety','supply','retested','returned','designs','approved','rollback','personal','decisions','built','renewed','meals','trade','classes','disputes','maxBytes'];
 let batch=0;
 console.log(out.join(','));
-for(const [series,seed0,n,days,modes] of [['plain',60101,12,150,Object.keys(opts)],['isolated',60201,6,180,['old','full']],['long',60301,4,400,['old','full']]]){
+const trials=process.argv.includes('--holdout')?[['plain',61101,8,150,['old','full']],['isolated',61201,8,180,['old','full']]]:[['plain',60101,12,150,Object.keys(opts)],['isolated',60201,6,180,['old','full']],['long',60301,4,400,['old','full']]];
+for(const [series,seed0,n,days,modes] of trials){
  for(let seed=seed0;seed<seed0+n;seed++)for(const mode of modes){
   if(batch++%stride!==offset)continue;
   const isolated=series==='isolated';

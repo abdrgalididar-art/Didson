@@ -8,7 +8,7 @@ const ids='manual built moved taken fed runs empty drafts accepted rejected step
 const blank=()=>({part:null,by:'',day:0,stock:[],runs:0,meters:[],log:[],fed:0});
 const meter=()=>[0,0,0];
 const pos=h=>({x:h.x+27,y:h.y-17});
-function create({act,finish,note,remember,unit,step,validateImport,push}){
+function create({city,act,finish,note,remember,unit,step,validateImport,push}){
 function init(w,opts){
  const e=w.ego;
  if(!e.on||opts.classic401||!e.route||opts.freezeRoute||opts.learn===false||opts.auto===false)return null;
@@ -169,13 +169,16 @@ function round(w,count=3){
  let a=baseline,b=best.b;
  const span=w.isolated?45:10;
  if(stage){a=branch(raw,f.code,span);b=branch(raw,best.code,span)}
- const ok=stage&&better(a,b)&&!equal(best.code,f.code);
- const report={day:w.day,ok,a,b,code:copy(best.code),old:copy(f.code),days:stage?span:5,
-  n:pool.length,kit:!best.tape,score:score(a,b),predicted:pool.map(p=>p.score),steps:net.steps};
+ let ok=stage&&better(a,b)&&!equal(best.code,f.code);
+ const archive=f.city?city().recall(w,raw,stage?a:null,best,stage?span:0,ok):null;
+ if(archive){a=archive.a;b=archive.b;ok=true}
+ const chosen=archive?.code||best.code;
+ const report={day:w.day,ok,a,b,code:copy(chosen),old:copy(f.code),days:archive?.days??(stage?span:5),
+  n:pool.length,kit:!archive&&!best.tape,...(archive?{recalled:archive.when}:{}),score:score(a,b),predicted:pool.map(p=>p.score),steps:net.steps};
  f.epoch++;stats.drafts+=pool.length;
  if(ok){
   f.prior=copy(f.code);f.canUndo=true;f.revision++;
-  install(f,best.code);stats.accepted++;push(f.installed,report,5);
+  install(f,chosen);stats.accepted++;push(f.installed,report,5);
   note(w,'ego','EGO · установил проект №'+f.revision+' «'+S.label(f.code)+'». На карте появилась панель проекта.')
  }
  stats.rejected+=pool.length-Number(ok);
@@ -201,7 +204,7 @@ function validate(w,check,units){
  const event=d=>day(d.day)&&nat(d.site)&&d.site<8&&nat(d.rev)&&d.rev<=f.revision&&nat(d.i)&&d.i<6&&[0,1].includes(d.k)&&
   nat(d.op)&&d.op<4&&list(d.numbers,3,n=>nat(n)&&n>0&&n<=w.issued)&&d.numbers.length>0;
  const metric=r=>r&&['miss','people','dead','won','sites','moved','fed','stress','discover'].every(k=>nat(r[k]))&&Number.isFinite(r.buffer)&&r.buffer>=0;
- const report=r=>day(r.day)&&S.valid(r.code)&&program(r.old)&&metric(r.a)&&metric(r.b)&&[5,10,45].includes(r.days)&&
+ const report=r=>day(r.day)&&S.valid(r.code)&&program(r.old)&&metric(r.a)&&metric(r.b)&&[5,10,30,45].includes(r.days)&&
   nat(r.n)&&r.n>=2&&r.n<=9&&nat(r.steps)&&r.steps<=F.steps&&typeof r.kit==='boolean'&&r.score===score(r.a,r.b)&&
   list(r.predicted,9,Number.isFinite)&&r.predicted.length===r.n&&typeof r.ok==='boolean'&&
   (!r.ok||r.days>=10&&better(r.a,r.b));

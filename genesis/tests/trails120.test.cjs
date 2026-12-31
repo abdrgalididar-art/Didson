@@ -11,7 +11,7 @@ test('101 · migrate in-progress 100.0 harvest and workshop deliveries exactly o
  assert(old.united.people.some(a=>a.work?.kind==='community'&&a.work.load.length));
  assert(old.united.people.some(a=>a.work?.evaluation));
  const f=game(m),now=JSON.parse(f('exportWorld()')).world;
- assert.equal(now.united.v,500);assert.equal(now.tick,old.tick);
+ assert.equal(now.united.v,600);assert.equal(now.tick,old.tick);
  assert.deepEqual(now.united.people.map(x=>x.work),old.united.people.map(x=>x.work));
  assert.equal(now.united.issued,old.united.issued);assert.equal(now.united.spent,old.united.spent);
  assert.equal(now.united.trails.since,old.tick);
@@ -99,13 +99,13 @@ test('117 · exact checkpoint through every field action, including empty return
 });
 test('118 · span results, reload and exact undo restore signs, markers, carriers and witnesses',()=>{
  const m=new Map();let f=game(m);const w=until(world(),w=>find(w,'routeMark'));
- const original=JSON.stringify({format:'genesis-world-1',world:{tick:w.tick,united:w}});
+ R.upgrade(w);const original=JSON.stringify({format:'genesis-world-1',world:{tick:w.tick,united:w}});
  assert(f('importWorld('+JSON.stringify(original)+')'));assert.equal(f('runUnitedSpan(24)'),24);assert(f('s.united.away.routes>0'));
  f=game(m);assert(f('spanUndo()'));assert.equal(f('exportWorld()'),original);
 });
 test('119 · malformed path, references or fabricated goods leave both save slots intact',()=>{
  const w=sim(world({previous:true}),20149),m=new Map(),f=game(m);
- const raw=JSON.stringify({format:'genesis-world-1',world:{tick:w.tick,united:w}});
+ R.upgrade(w);const raw=JSON.stringify({format:'genesis-world-1',world:{tick:w.tick,united:w}});
  assert(f('importWorld('+JSON.stringify(raw)+')'));
  const prev=m.get('genesis.previous.v1');
  for(const edit of ['f.spots.pop()','f.stats.gathered++','f.spots[1].stock++','f.stories[0].chain=[]','f.spots[0].x++','u.people[0].paths=[{}]','f.spots[0].report={}','f.events.push({})','u.v=100']){

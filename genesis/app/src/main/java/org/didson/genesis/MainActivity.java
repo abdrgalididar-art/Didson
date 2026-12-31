@@ -133,7 +133,7 @@ public class MainActivity extends Activity {
         int split = document.indexOf(mark);
         if (!document.startsWith("<!doctype html>") || split < 0) throw new IOException();
         StringBuilder result = new StringBuilder(document.substring(0, split));
-        final String[] assets = "commons trails horizons artels ego-forecast ego-policy ego-kernel ego-sensor ego-route ego-synth ego-born ego-forge ego united ego-portable".split(" ");
+        final String[] assets = "commons trails horizons artels ego-forecast ego-policy ego-kernel ego-sensor ego-route ego-synth ego-born ego-forge ego-city ego united ego-portable ego-village".split(" ");
         byte[] buf = new byte[16384];
         for (int i = 0; i < assets.length; i++) {
             if (i > 0) result.append("\n;\n");

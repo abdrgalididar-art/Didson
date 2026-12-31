@@ -17,7 +17,7 @@ const fields='estimates right ideas tried won failed cancelled borrowed legacy b
 const clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
 const initial=()=>({next:3,tool:null,plans:[],n:0});
 function upgrade(w,opts={}){
- if(w.v===500)return w;
+ if(w.v===500||w.v===600)return w;
  if(w.v===401){w.ego.forge=F.init(w,opts);w.v=500;return w}
  if(w.v===400){w.ego.route=Route.init(w.ego,opts);w.v=401;return upgrade(w,opts)}
  if(w.v!==300||w.ego!==undefined)throw Error('Версия EGO');

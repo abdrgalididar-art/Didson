@@ -42,7 +42,7 @@ test('421–430 · old JSON keeps prior learning, active work and an independent
  const old=JSON.stringify(require('./fixtures/united401.json').world),m=new Map([['genesis01',old]]);
  const game=()=>load(m,...Array(26).fill(true),{start:'origin',seed:6}).run;
  const f=game();const now=f('exportWorld()'),w=JSON.parse(now).world;
- assert.equal(m.get('genesis.before500'),old);assert.equal(w.united.v,500);
+ assert.equal(m.get('genesis.before500'),old);assert.equal(w.united.v,600);
  assert(w.united.ego.forge);delete w.united.ego.forge;w.united.v=401;assert.deepEqual(w,JSON.parse(old));
  assert.equal(f('runUnitedSpan(10)'),10);const more=f('exportWorld()');
  const d=game();assert.equal(d('exportWorld()'),more);assert(d('restore401()'));assert.equal(d('exportWorld()'),now);

@@ -156,6 +156,6 @@ function make({R,esc,box,show,frame,put}){
  }
  return {render,strip,onClick,map,spot,reset}
 }
-root.buildWorkshop=()=>root.GenesisPortable.build(JSON.parse(root.exportWorld()).world.united);
+root.buildWorkshop=()=>root.GenesisVillage?.exportActive()||root.GenesisPortable.build(JSON.parse(root.exportWorld()).world.united);
 root.GenesisStudio=make
 })(globalThis);

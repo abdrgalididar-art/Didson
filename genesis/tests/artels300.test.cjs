@@ -13,7 +13,7 @@ test('201–205 · upgrade 200.0 from its real APK. Preserve 8 homes, numbered l
  const source=JSON.stringify(old.world),earlier=JSON.stringify(require('./fixtures/united120.json').world);
  const files=new Map([['genesis01',source],['genesis.before200',earlier]]);
  const f=native(files),w=JSON.parse(f('exportWorld()')).world.united;
- assert.equal(w.v,500);assert.equal(w.artels.since,26057);assert.equal(w.artels.stats.assemblies,0);
+ assert.equal(w.v,600);assert.equal(w.artels.since,26057);assert.equal(w.artels.stats.assemblies,0);
  const {ego,artels,v,...carry}=w;assert.deepEqual({...carry,v:200},old.world.united);
  assert(w.people.some(a=>a.work?.load?.length));
  assert.equal(files.get('genesis.before300'),source);assert.equal(f('runUnitedSpan(24)'),24);
@@ -128,7 +128,7 @@ test('271–277 · replay every new experiment on two snapshots, leave the sourc
  assert.deepEqual(result.branches.map(x=>x.loss),[0,0]);assert.equal(dump(w),raw)
 });
 test('278–284 · old inventories, paired construction, refitting and active parcels survive reload and span rollback',()=>{
- const w=demo(),raw=dump(w),m=new Map(),f=native(m);
+ const w=R.upgrade(demo()),raw=dump(w),m=new Map(),f=native(m);
  assert(f('importWorld('+JSON.stringify(raw)+')'));assert.equal(f('exportWorld()'),raw);
  const g=native(m);assert.equal(g('exportWorld()'),raw);assert.equal(g('runUnitedSpan(24)'),24);
  assert(g('s.united.away.consumedAid>=0&&s.united.away.waterSaved>=0'));assert(g('spanUndo()'));assert.equal(g('exportWorld()'),raw)

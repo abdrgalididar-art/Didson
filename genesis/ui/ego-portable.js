@@ -2,7 +2,7 @@
 // JS source. Treat the rest of the save as inert JSON. No network or imports.
 (function(root){
 'use strict';
-const lib='commons trails horizons artels ego-forecast ego-policy ego-kernel ego-sensor ego-route ego-synth ego-born ego-forge ego united ego-portable'.split(' ');
+const lib='commons trails horizons artels ego-forecast ego-policy ego-kernel ego-sensor ego-route ego-synth ego-born ego-forge ego-city ego united ego-portable ego-village'.split(' ');
 const marker='/*__GENESIS_RUNTIME_500__*/';
 function compile(code,S){
  if(!S.valid(code))throw Error('Missing program');
@@ -264,7 +264,7 @@ function launch(doc=document,example=null){
  const i=w.homes.find(h=>w.ego.forge.sites[h.i].part)?.i||0;selected=i;bank=Number(i>=4);
  play(false);detail();(doc.host||doc.body).dataset.ready='yes';requestAnimationFrame(loop)
 }
-const layout=`<main><header><span class="brand"><i></i> EGO <em>Genesis</em></span><span>500.0　 /　Автономная копия</span></header>
+const layout=`<main><header><span class="brand"><i></i> EGO <em>Genesis</em></span><span>600.0　 /　Автономная копия</span></header>
 <div class="intro"><div><small id="version"></small><h1 id="title"></h1></div><span id="day"></span></div>
 <section id="delta" aria-live="polite"><div class="cap" id="reason"></div><div id="why"></div><p id="outcome"></p></section>
 <div class="split"><div><section class="map"><canvas width="1080" height="840" id="field" aria-label="Карта поселений"></canvas><div class="legend"><span>● Житель</span><span>● Еда</span><span>● Вода</span><span>◇ Устройство</span></div>

@@ -647,7 +647,7 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
   {
     const R=require('../ui/united.js'),w=R.start(6,{previous:true});
     while(w.tick<20149)R.step(w);
-    const data=JSON.stringify({format:'genesis-world-1',world:{tick:w.tick,united:w}});
+    R.upgrade(w);const data=JSON.stringify({format:'genesis-world-1',world:{tick:w.tick,united:w}});
     assert.ok(await evaluate("paused=true;window.importWorld("+JSON.stringify(data)+")"));
     await until("document.body.classList.contains('united80')&&document.querySelector('#uStats').textContent.length>0");
     for(const [width,height] of [[320,640],[360,740],[384,840]]){
@@ -718,7 +718,7 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     const {identifier}=await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem("genesis01",'+JSON.stringify(fixture)+');window.GenesisAI={ready:()=>false,hasModel:()=>false,isModelEnabled:()=>false}'});
     await send('Page.reload',{ignoreCache:true});await sleep(500);
     await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
-    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),500);
+    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),600);
     const original80=await evaluate("localStorage.getItem('genesis.before100')");
     assert.equal(original80,fixture);
     await send('Page.removeScriptToEvaluateOnNewDocument',{identifier});
@@ -730,7 +730,7 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
       'localStorage.setItem("genesis01",'+JSON.stringify(prior)+');'});
     await send('Page.reload',{ignoreCache:true});await sleep(500);
     await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
-    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),500);
+    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),600);
     assert.equal(await evaluate("localStorage.getItem('genesis.before120')"),prior);
     assert.equal(await evaluate("localStorage.getItem('genesis.before100')"),fixture);
     await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:init100.identifier});
@@ -741,13 +741,13 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     const init120=await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem("genesis01",'+JSON.stringify(raw120)+');'});
     await send('Page.reload',{ignoreCache:true});await sleep(550);
     await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
-    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),500);
+    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),600);
     assert.equal(await evaluate("localStorage.getItem('genesis.before200')"),raw120);
     await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:init120.identifier});
     await tap(center('#openData'));await until("!!document.querySelector('[data-cmd=restore120]')");
     console.log('GENESIS_120_UPGRADE_OK');
     const gen=R.start(6,{classic200:true});while(gen.tick<26057)R.step(gen);
-    const packed=JSON.stringify({format:'genesis-world-1',world:{tick:gen.tick,united:gen}});
+    R.upgrade(gen);const packed=JSON.stringify({format:'genesis-world-1',world:{tick:gen.tick,united:gen}});
     assert.ok(await evaluate("paused=true;window.importWorld("+JSON.stringify(packed)+")"));
     await until("!document.querySelector('#uAtlas').hidden");
     await trTap('#uBanks [data-bank="1"]');
@@ -802,14 +802,14 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
       'localStorage.setItem("genesis01",'+JSON.stringify(old200)+');'});
     await send('Page.reload',{ignoreCache:true});await sleep(600);
     await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
-    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),500);
+    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),600);
     assert.equal(await evaluate("localStorage.getItem('genesis.before300')"),old200);
     assert.equal(await evaluate("localStorage.getItem('genesis.before200')"),raw120);
     await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:init200.identifier});
     await tap(center('#openData'));await until("!!document.querySelector('[data-cmd=restore200]')");
     console.log('GENESIS_200_UPGRADE_OK');
     const current300=R.start(6,{classic300:true});while(current300.tick<28989)R.step(current300);
-    const raw300=JSON.stringify({format:'genesis-world-1',world:{tick:current300.tick,united:current300}});
+    R.upgrade(current300);const raw300=JSON.stringify({format:'genesis-world-1',world:{tick:current300.tick,united:current300}});
     assert.ok(await evaluate("paused=true;window.importWorld("+JSON.stringify(raw300)+")"));
     await until("!document.querySelector('#uAtlas').hidden&&document.querySelector('#uCrew').innerText.includes('Артели')");
     await widthFits();await screenshot('artel-map');
@@ -863,7 +863,7 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:boot401.identifier});
     await tap(center('#openData'));await until("!!document.querySelector('[data-cmd=restore400]')");
     const exp=R.start(6);while(exp.tick<23280)R.step(exp);
-    const raw400=JSON.stringify({format:'genesis-world-1',world:{tick:exp.tick,united:exp}});
+    R.upgrade(exp);const raw400=JSON.stringify({format:'genesis-world-1',world:{tick:exp.tick,united:exp}});
     assert.ok(await evaluate("paused=true;window.importWorld("+JSON.stringify(raw400)+")"));
     await until("!document.querySelector('#uAtlas').hidden&&document.querySelector('#uEgo')?.textContent.includes('Разум EGO')");
     await widthFits();await screenshot('ego-map');await trTap('#uEgo');
@@ -917,6 +917,28 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     assert.equal(await evaluate("window.exportWorld()"),raw400);
     assert.equal(await evaluate("spanLocks.has('ego-sample')"),false);
     console.log('GENESIS_DEMO_OK 52121 independent simulation, changed project, return to untouched world');
+    // Run the village on an isolated world, then check Android stand-alone export.
+    await trTap('#uVillage');
+    await until("document.querySelector('#village600')?.dataset.ready==='yes'");
+    const vc=q=>"document.querySelector('#village600').shadowRoot.querySelector("+JSON.stringify(q)+")";
+    const vcClick=async q=>evaluate(vc(q)+".click()");
+    const freshVillage=await evaluate("window.buildWorkshop()");
+    assert.ok(freshVillage.includes("GenesisVillage.mount(document"));
+    await vcClick('#demo');
+    await until(vc('#day')+".textContent==='День 44'&&!"+vc('#ten')+".disabled");
+    await screenshot('village-sample');
+    await vcClick('#ten');
+    await until(vc('#day')+".textContent==='День 54'&&!"+vc('#ten')+".disabled");
+    assert.ok(await evaluate(vc('#plate')+".textContent.includes('№2')"));
+    await vcClick('[data-tab="2"]');
+    await evaluate(vc('#panel')+".scrollIntoView({block:'center'})");await sleep(200);
+    await screenshot('village-policy');
+    await vcClick('#ten');
+    await until(vc('#day')+".textContent==='День 64'&&!"+vc('#ten')+".disabled");
+    assert.ok(await evaluate(vc('#news')+".textContent.includes('Автоматически')"));
+    await vcClick('#exit');
+    assert.equal(await evaluate('window.exportWorld()'),raw400);
+    console.log('GENESIS_600_OK live workshop, experiment, automatic adoption and rollback');
     await trTap('#uForge');
     await until("!!document.querySelector('.fgModule')");
     assert.equal(await evaluate("document.querySelectorAll('.fgModule').length"),exp.ego.forge.code.length);
@@ -973,6 +995,25 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     assert.equal(await evaluate("document.querySelector('#source').textContent"),library.compile(copy.ego.forge.code,R.forge.S));
     await screenshot('portable-wide');
     console.log('GENESIS_PORTABLE_OK independent HTML, 320/384/1024, generated source and real steps');
+    const V=require('../ui/ego-village.js'),cityFile=path.join(profile,'village600.html');
+    const villageHTML=freshVillage.replace(library.marker,()=>runtime);
+    assert.equal(villageHTML,V.build(exp,runtime));
+    fs.writeFileSync(cityFile,villageHTML);
+    await send('Page.navigate',{url:pathToFileURL(cityFile).href});
+    await until("document.body?.dataset.ready==='yes'&&!!document.querySelector('#scene')");
+    for(const [width,height] of [[320,640],[384,840],[1024,780]]){
+     await metrics(width,height);await sleep(170);
+     for(let k=0;k<4;k++){
+      await evaluate("document.querySelector('[data-tab=\""+k+"\"]').click()");
+      assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1&&!document.body.innerText.includes('undefined')"));
+     }
+     if(width===384)await screenshot('village-export');
+    }
+    await trTap('#gift');await trTap('[data-item="4"]');await tap(center('#scene'));
+    assert.ok(await evaluate("document.querySelector('#hint').textContent.includes('Сковорода')"));
+    await trTap('#ten');await until("!document.querySelector('#ten').disabled&&document.querySelector('#day').innerText==='День "+(exp.day+11)+"'");
+    console.log('GENESIS_600_EXPORT_OK 320,384,1024, drop a pan and continue');
+
   }
   assert.deepEqual(errors,[]);
   console.log('GENESIS_TOUCH_OK 320 360 384 · audio, cancel, drag, tap, identity, restart');

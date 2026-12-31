@@ -1,0 +1,40 @@
+/* One world. All controls leave residents in charge of their own work. */
+body.united80>main,body.united80>nav{display:none!important}
+#union80{max-width:660px;margin:auto;padding:12px clamp(10px,3.6vw,20px) calc(98px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
+#union80 *{box-sizing:border-box}
+#union80 h1{font-size:21px;letter-spacing:-.65px;font-weight:720;line-height:1.2;margin:0}
+#union80 h2{font-size:16px;letter-spacing:-.2px;margin:16px 0 8px;color:#eff9f5}
+#union80 small,#union80 p{font-size:13px;color:#afc5c9;line-height:1.46;margin:3px 0;display:block}
+#union80 .uTop{display:flex;gap:6px;justify-content:space-between;align-items:center;margin:0 0 11px}
+#uSeason{color:#efce93;font-size:13px}
+#uMap{display:block;width:100%;max-width:100%;aspect-ratio:9/7;border-radius:18px;background:#367b81;box-shadow:0 4px 14px #020c122b;touch-action:manipulation}
+#union80 .uPanel,#union80 .uBox{display:block;border:1px solid #29434a;background:#14282e;border-radius:15px;padding:12px;text-align:left;margin:8px 0;width:100%}
+#union80 .uPanel{background:linear-gradient(115deg,#1d393a,#152931);border-color:#365656}
+#union80 .uPanel b,#union80 .uBox b{display:block;font-size:15px;margin-bottom:3px;color:#f2faf4}
+#union80 .uPanel small:last-child{color:#a3e9ce}
+#union80 .uRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}
+#union80 .uRow button{flex:auto}
+#union80 .uBar{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr 1.8fr;gap:4px;margin-top:10px}
+#union80 .uBar button{padding:2px;font-size:13px;border-radius:11px}
+#union80 #uGift,#union80 .uPrimary,#union80 [aria-pressed=true]{background:#9ae7c7;color:#092f29}
+#union80 #uPause{font-weight:800;background:#254644;color:#a8ebd0;font-size:17px}
+#union80 .uStrip{display:flex;align-items:baseline;gap:5px;justify-content:space-between;margin:10px 2px 9px;font-size:13px;color:#bad0d1}
+#union80 .uStrip strong{font-size:16px;color:var(--mint)}
+#union80 #uNotice{color:var(--gold);margin:6px 0;font-size:13px}
+#union80 .uTabs{display:flex;position:fixed;z-index:12;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:660px;padding:7px 6px calc(8px + env(safe-area-inset-bottom));background:#102027fa;border-top:1px solid #284249;box-shadow:0 -6px 16px #0915192e}
+#union80 .uTabs button{background:none;flex:1;min-height:52px;flex-direction:column;gap:4px;color:#95b1b8;font-size:11px;padding:4px 0;border-radius:11px}
+#union80 .uTabs svg{width:21px;height:21px}
+#union80 .uTabs button[aria-pressed=true]{background:#1c383b;color:#9bf1ca}
+#union80 .uLine{padding:9px 1px;border-top:1px solid #263d43;font-size:14px;line-height:1.46}
+#union80 .uLine em,#union80 .uBox em,#union80 .uPanel em{color:#f4cd88;font-style:normal;font-weight:600}
+#union80 .uBox span,#union80 .uHint{color:var(--mint)}
+#union80 #uPeople button{flex:none;min-width:46px;padding:8px 10px}
+#union80 .uAction{display:block;width:100%;text-align:left;margin:6px 0}
+#union80 #uQuestion{display:flex;align-items:center;gap:7px}
+#union80 #uQuestion input{flex:1;font-size:15px}
+#union80 #uAnswer{font-size:14px;line-height:1.5;color:var(--mint)}
+#union80 #uMessage:empty,#union80 #uNotice:empty{display:none}
+#union80 #uMessage{padding:8px 10px;margin:8px 0;background:#2d3634;border-radius:12px;font-size:13px;color:#ffdf9b}
+#union80 #uGiftList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}
+#union80 #uGiftList button{padding:7px 3px;font-size:13px}
+@media(max-width:355px){#union80 h1{font-size:19px}#union80 .uStrip{font-size:12px}#union80 .uStrip strong{font-size:14px}#union80 .uBar button{font-size:12px}#union80 .uPanel{padding:10px}}

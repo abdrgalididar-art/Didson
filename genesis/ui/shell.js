@@ -139,6 +139,7 @@
     $('veil').hidden=true;document.body.classList.remove('open');priorFocus?.focus?.({preventScroll:true});
   }
   window.goBackGenesis=()=>{
+    if(s.united)return window.UnitedView.back();
     if(spanJob){spanCancel();return true}
     if(!$('veil').hidden){if(guide.back())return true;closeSheet();return true}
     if(meadow.cancel())return true;
@@ -149,7 +150,7 @@
   $('veil').onclick=e=>{if(e.target===$('veil'))closeSheet()};
   document.addEventListener('keydown',e=>{if(e.key==='Escape')window.goBackGenesis()});
   buttons('tab',go);
-  $('openData').onclick=()=>go('data');$('openSpeech').onclick=()=>go('talk');$('openLog').onclick=()=>go('history');
+  $('openData').onclick=()=>s.united?window.UnitedView.show('save'):go('data');$('openSpeech').onclick=()=>go('talk');$('openLog').onclick=()=>go('history');
   $('mapInfo').onclick=()=>sheet('info','Как устроен мир');
   const observer=window.makeObserver({el,text,buttons,select,metrics,display,go,clock,icon,day});
   const town=window.makeTownView({el,text,all,buttons,select,metrics,display,go,clock,notify,icon});
@@ -663,7 +664,7 @@
   function model(){
     const exists=native?.hasModel?.()||false,active=exists&&native.isModelEnabled();
     $('androidModel').hidden=!native;$('modelOn').disabled=!exists;$('modelOn').checked=active;
-    text('modelFlag',active?'GGUF':'Локально');text('engineState',active?'GGUF':'Алгоритм');
+    text('modelFlag',s.united?'Мир':active?'GGUF':'Локально');text('engineState',active?'GGUF':'Алгоритм');
     text('modelStatus',!native?'Импорт GGUF доступен в приложении Android.':!exists?'Мир работает автономно. Для подсказок нейросети можно подключить свой файл GGUF.':active?'Модель подключена. Она помогает выбирать цели в открытом мире.':'Модель сохранена и отключена.');
     text('pickModel',exists?'Заменить GGUF':'Импорт GGUF');
     thoughts.dialogue.modelChanged();
@@ -679,12 +680,14 @@
     if(!quiet)notify(msg);
   };
   function render(){
+    if(s.united){window.UnitedView.frame();return}
     syncFounders();memoryView.render(s);valley();
     $('warning').hidden=!saveProblem;text('warning',saveProblem);
     ({home,lab:observer.render,town:town.render,span:chronicle.render,talk,mind,history:journal,data})[tab]();
   }
   window.onWorldFrame=render;
   window.onWorldChanged=()=>{
+    closeSheet();window.UnitedView.changed();if(s.united)return;
     meadow.reset();town.reset();thoughts.reset();chronicle.reset();observer.reset();if(solo()&&['town','span','lab'].includes(tab)){tab='home';all('[data-view]').forEach(v=>v.hidden=v.dataset.view!==tab);}
     closeSheet();vocabKey=sceneKey=eventsKey='';$('chart').dataset.key='';
     $('phrase').value='';$('lexFilter').value='all';mode='ask';learner=who=caller='A';lastAidError=previousAidKey='';

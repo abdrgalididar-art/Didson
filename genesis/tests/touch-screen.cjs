@@ -644,6 +644,31 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     assert.deepEqual(await evaluate('JSON.parse(window.exportWorld()).world.life.realms'),before);
     console.log('GENESIS_VALLEY_OK');
   }
+  {
+    const R=require('../ui/united.js'),w=R.start(6);
+    while(w.tick<13200)R.step(w);
+    const data=JSON.stringify({format:'genesis-world-1',world:{tick:w.tick,united:w}});
+    assert.ok(await evaluate("paused=true;window.importWorld("+JSON.stringify(data)+")"));
+    await until("document.body.classList.contains('united80')&&document.querySelector('#uStats').textContent.length>0");
+    for(const [width,height] of [[320,640],[360,740],[384,840]]){
+      await metrics(width,height);await sleep(170);
+      assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"));
+      if(width===384)await screenshot('united-map');
+    }
+    await tap(center('#uFocus'));await until("!document.querySelector('#uList').hidden");
+    await tap(center('#uQuestion button'));await until("document.querySelector('#uAnswer').textContent.length>0");
+    await tap(center('[data-pane=craft]'));await sleep(160);await screenshot('united-work');
+    for(const p of ['homes','history','map'])await tap(center('[data-pane='+p+']'));
+    assert.equal(await evaluate('window.exportWorld()'),data);
+    await tap(center('#uGift'));await tap(center('[data-item="0"]'));await tap(center('#uMap'));
+    await until('JSON.parse(exportWorld()).world.united.totals.gifts===1');
+    await tap(center('#openData'));await until("document.querySelector('[data-cmd=away]')!=null");
+    const before=await evaluate('exportWorld()');
+    await send('Page.reload',{ignoreCache:true});await sleep(600);
+    await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
+    assert.equal(await evaluate('exportWorld()'),before);
+    console.log('GENESIS_UNITED_OK');
+  }
   assert.deepEqual(errors,[]);
   console.log('GENESIS_TOUCH_OK 320 360 384 · audio, cancel, drag, tap, identity, restart');
 }

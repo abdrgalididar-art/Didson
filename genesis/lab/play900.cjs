@@ -13,11 +13,14 @@ function build(root=path.resolve(__dirname,'..')){
   return code
  });
  // Insert scripts before the closing body using a callback. No $ substitutions.
- html=html.replace('</body></html>',()=>deferred.join('\n')+'\n</body></html>');
+ html=html.replace(/<\/body><\/html>\s*$/,()=>deferred.join('\n')+'\n</body></html>');
  html=html.replace(/src="(ui\/[\w.-]+\.ogg)"/g,(s,k)=>'src="data:audio/ogg;base64,'+fs.readFileSync(path.join(root,k)).toString('base64')+'"');
  html=html.replace('<head>',()=>'<head>\n<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; img-src data: blob:; media-src data: blob:; base-uri \'none\'; form-action \'none\'">');
  assert(!/<(?:script|link|audio) [^>]*?(?:src|href)="ui\//i.test(html));
  assert(deferred.length>=1&&html.includes('g.Journal900='));
+ const blocks=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+ assert(blocks.length===read('index.html').match(/<script[ >]/g).length);
+ for(const block of blocks)new (require('node:vm').Script)(block[1]);
  return html
 }
 if(require.main===module)fs.writeFileSync(process.argv[2],build(process.argv[3]));

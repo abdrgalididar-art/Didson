@@ -51,6 +51,7 @@ footer{text-align:center;margin-top:26px;color:#779b9b}#warning{color:#ffc585}#p
 const plain=p=>({revision:p.revision,tape:p.tape});
 const escape=v=>String(v).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'})[c]);
 const label=n=>n.toLocaleString('ru-RU');
+const missed=n=>label(n)+' '+(n%100>=11&&n%100<=14?'пропусков':n%10===1?'пропуск':n%10>=2&&n%10<=4?'пропуска':'пропусков');
 const coords=[[76,68],[300,62],[96,167],[284,164]];
 function map(r,day,seed){
  const water=r?.k===1,tone=water?'#92eaff':'#ffcc79';
@@ -124,7 +125,17 @@ function latest(){
  if(native())return receipt||installed;
  return store.trials.find(x=>x.accepted)?.next||installed
 }
-function reports(){return [...store.trials,...history.slice().reverse()]}
+let comparison=null;
+function reports(){
+ const base=history.at(-1)?.next;
+ if(base&&installed.revision!==base.revision&&!comparison){
+  // A local child APK contains the new source, but not its parent's private trials.
+  const profile=Y.profile(),hold=Array.from({length:18},(_,i)=>710000+i);
+  const validation=[Y.evaluate(base.tape,hold,profile,24),Y.evaluate(installed.tape,hold,profile,24,installed.score)];
+  comparison={diagnostic:true,previous:base,next:plain(installed),profile,hold,validation}
+ }
+ return [...store.trials,...(comparison?[comparison]:[]),...history.slice().reverse()]
+}
 function redraw(){if(screen)screen.update()}
 function onBuilt(raw){
  if(!job?.pending)return;
@@ -186,11 +197,11 @@ function mount(doc,world){
  function update(){
   const r=report,[a,b]=r.validation,diff=a.miss-b.miss;
   say('badge','В игре №'+installed.revision);
-  say('small',job?'ИДЁТ РАЗРАБОТКА':'ПРОВЕРКА · '+(r.accepted?'ПРОЙДЕНА':'ОТКЛОНЕНО'));
-  say('result',job?(job.pending?'Сборка ветки №'+job.pending.revision:'Проверено '+job.count+' из 60'):diff>0?'На '+label(diff)+' пропусков меньше':diff===0?'Столько же пропусков':'На '+label(-diff)+' пропусков больше');
+  say('small',job?'ИДЁТ РАЗРАБОТКА':r.diagnostic?'ВЕТКА И ОСНОВНАЯ ИГРА':r.accepted?'ПРОВЕРКА · ПРОЙДЕНА':'ПРОЕКТ ОТКЛОНЁН');
+  say('result',job?(job.pending?'Сборка ветки №'+job.pending.revision:'Проверено '+job.count+' из 60'):diff>0?'На '+missed(diff)+' меньше':diff===0?'Столько же пропусков':'На '+missed(-diff)+' больше');
   const meter=(name,v,first)=>'<div class="metric"><span>'+name+'</span><b>'+escape(label(v))+'</b></div><div class="meter '+(first?'first':'')+'"><i style="width:'+Math.round(100*v/Math.max(1,a.miss,b.miss))+'%"></i></div>';
   $('chart').innerHTML=meter('До · код №'+r.previous.revision,a.miss,true)+meter('После · вариант №'+r.next.revision,b.miss,false);
-  say('proof','Пропущенные пайки на 18 картах за 24 дня. Всего нужно '+label(a.need)+'. Изменено весов сети — '+r.changes+' из 509.');
+  say('proof','Пропущенные пайки на 18 картах за 24 дня. Всего нужно '+label(a.need)+'. '+(r.diagnostic?'Это отдельное сравнение на новых картах. Журнал обучения остался в основной игре.':'Изменено весов сети — '+r.changes+' из 509.'));
   $('evolve').disabled=!!job;say('evolve',job?'EGO работает…':native()?'Запустить EGO и собрать APK':'Запустить EGO');
   $('progress').hidden=!job;if(job)$('progress').querySelector('i').style.width=job.count*100/60+'%';
   say('message',info||(native()?'EGO сам изменит код и соберёт отдельный APK, если проект пройдёт проверку.':'Здесь EGO создаёт код локально. Сборка APK доступна в основной игре для Android.'));
@@ -210,7 +221,7 @@ function mount(doc,world){
    say('automatic',store.automatic?'Остановить авторазработку':'Включить авторазработку');
    say('autoNote',native()?'Раз в 30 игровых дней EGO проведёт новый отбор в открытой игре. После успешной проверки новый APK заменит последнюю пробную сборку в приложении. Установка всегда вручную.':'Пробная ветка живёт независимо от основной игры.')
   }
-  $('releases').innerHTML=reports().map((v,i)=>'<button data-report="'+i+'" class="log" aria-pressed="'+(v===r)+'"><div>№'+v.previous.revision+' → №'+v.next.revision+'<span>'+escape(v.accepted?'Отбор пройден':'Отклонено')+' · опыт '+escape(v.seed)+'</span></div><b>'+escape(v.validation[0].miss)+' → '+escape(v.validation[1].miss)+'</b></button>').join('');
+  $('releases').innerHTML=reports().map((v,i)=>'<button data-report="'+i+'" class="log" aria-pressed="'+(v===r)+'"><div>№'+v.previous.revision+' → №'+v.next.revision+'<span>'+(v.diagnostic?'Сравнение с основной игрой':escape(v.accepted?'Отбор пройден':'Отклонено')+' · опыт '+escape(v.seed))+'</span></div><b>'+escape(v.validation[0].miss)+' → '+escape(v.validation[1].miss)+'</b></button>').join('');
   code()
  }
  bind('back',close);$('back').hidden=!world;

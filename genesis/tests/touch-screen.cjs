@@ -1038,7 +1038,9 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     await until("document.body?.dataset.ready==='yes'&&!!document.querySelector('#evolve')");
     for(const [width,height] of [[320,640],[384,840],[1024,780]]){
      await metrics(width,height);await sleep(200);
-     assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1&&!/(NaN|undefined)/.test(document.body.innerText)"));
+     assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"),'Shipyard overflow at '+width);
+     // The displayed JS source contains the CommonJS guard typeof module !== 'undefined'.
+     assert.equal(await evaluate("document.body.innerText.replaceAll(\"typeof module!=='undefined'\",'').match(/.{0,30}(?:NaN|undefined).{0,30}/)?.[0]||''"),'');
      if(width===384)await screenshot('ego-html700');
     }
     await trTap('#before');await trTap('#after');await trTap('#swap');

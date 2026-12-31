@@ -159,7 +159,7 @@ const wrapper='<!doctype html><meta charset="utf-8"><output>testing</output><ifr
 const server=http.createServer((req,res)=>{
   if(req.url==='/')return res.writeHead(200,{'Content-Type':'text/html'}).end(wrapper);
   const name=req.url.slice(1);
-  if(!/^(?:index\.html|ui\/[a-z]+\.(?:js|css|ogg))$/.test(name))return res.writeHead(404).end();
+  if(!/^(?:index\.html|ui\/[a-z]+(?:-[a-z]+)*\.(?:js|css|ogg))$/.test(name))return res.writeHead(404).end();
   const file=path.join(root,name);
   if(!fs.existsSync(file))return res.writeHead(404).end();
   if(name.endsWith('.ogg'))return res.writeHead(200,{'Content-Type':'audio/ogg'}).end(fs.readFileSync(file));

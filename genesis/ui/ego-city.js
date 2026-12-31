@@ -2,6 +2,9 @@
 // The generator and each member use separate, persisted two-layer policies.
 (function(root){
 'use strict';
+/*<gene:4>*/
+function rank800(x){return globalThis.GenesisGenome?.rank(4,x)??x[0]}
+/*</gene>*/
 const vec=(n,f=()=>0)=>Array.from({length:n},(_,i)=>f(i)), cap=(x,l=0,h=1)=>Math.max(l,Math.min(h,x));
 const rnd=b=>(b.seed=(Math.imul(1664525,b.seed)+1013904223)>>>0)/4294967296;
 const round=x=>Math.round(x*1e5)/1e5,dupe=x=>JSON.parse(JSON.stringify(x)),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -128,7 +131,8 @@ function create({unit,act,back,finish,note,push,person,remember,step,openRoad,F,
    const parts=[list[l],list[r]],model=design(parts,form);
    const gain=model.power+.13*model.hp+(h.wild[1]<h.wild[0]?model.seal*1.1:0)+buff[4]*model.axle*.16+buff[5]*model.seal*.5+parts.filter(x=>x.special).length*2
     +(get(w).drawings.some(v=>v.key===model.key)?0:2.5);
-   if(!top||gain>top.gain)top={gain,parts,model}
+   const grade=rank800([gain,model.power,model.axle,model.hp/4,model.seal,model.flex/2]);
+   if(!top||grade>top.gain)top={gain:grade,parts,model}
   }
   return top
  }

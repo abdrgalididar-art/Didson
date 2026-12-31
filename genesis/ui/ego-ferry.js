@@ -7,10 +7,11 @@ function enable(w){
  w.ferry??={start:w.tick,trips:0,arrivals:0,returns:0,carried:0,ship:null,log:[]};
  return w
 }
+function scorer(x){return root.GenesisGenome?.active?root.GenesisGenome.ferry(x):policy.score(x)}
 function best(list){
  // Java and JS are compiled from the same expression. The native app checks both.
- const web=Y.choose(list,policy.score);
- if(!web||!root.GenesisAI?.route700)return web;
+ const web=Y.choose(list,scorer);
+ if(!web||root.GenesisGenome?.active||!root.GenesisAI?.route700)return web;
  try{
   const index=root.GenesisAI.route700(JSON.stringify(list.map(t=>t.x)));
   if(Number.isInteger(index)&&list[index]&&list[index].x===web.x)return {...list[index],value:web.value,native:true}
@@ -33,11 +34,11 @@ function move(w,open,note,shadow){
  if(!w.aid||!w.tech||w.isolated||c.ship||w.tick%120!==61||!w.horizon)return;
  const stations=Y.towns(w);
  const list=Y.routes(stations,(i,j)=>open(w,i,j));
- const r=shadow?Y.choose(list,policy.score):best(list);
+ const r=shadow?Y.choose(list,scorer):best(list);
  if(!r)return;
  const from=w.homes[r.a],load=from.bin[r.k].splice(-r.count);
  for(const u of load)u.owner=r.a;
- c.ship={a:r.a,b:r.b,k:r.k,begin:w.tick,end:w.tick+Math.min(54,18+r.x[5]*3),load,revision:policy.revision,native:!!r.native};c.trips++
+ c.ship={a:r.a,b:r.b,k:r.k,begin:w.tick,end:w.tick+Math.min(54,18+r.x[5]*3),load,revision:root.GenesisGenome?.active?2+root.GenesisGenome.current.edition:policy.revision,native:!!r.native};c.trips++
 }
 function validate(w,check,units){
  if(w.ferry===undefined)return;

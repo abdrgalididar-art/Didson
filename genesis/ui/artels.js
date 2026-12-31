@@ -2,6 +2,9 @@
 // There is no second population, extra clock, or resource replenishment here.
 (function(root){
 'use strict';
+/*<gene:3>*/
+function rank800(x){return globalThis.GenesisGenome?.rank(3,x)??x[0]}
+/*</gene>*/
 function create({act,back,finish,unit,note,push,person,members,range,physical,names,goods,label,H}){
 const options=['specialty','friends','tanks','refit','requests','evidence','irrigation'];
 const types=['joinTank','brace','storeWater','irrigate','mendTank','refitTank'];
@@ -122,7 +125,7 @@ function work(w,h,a,n,peers){
   if(h.bin[2].length<2||!prefer(w,a,5,peers))return false;
   const raw=selectable(h);if(!raw.length)return false;
   const i=z.parts.length;
-  const score=u=>{const p=physical([u]);return [p.strength,p.volume,p.seal,7-p.mass][i]};
+  const score=u=>{const p=physical([u]);return rank800([[p.strength,p.volume,p.seal,7-p.mass][i],p.strength,p.volume,7-p.mass,p.seal,p.life/2])};
   const u=raw.sort((x,y)=>score(y)-score(x))[0];
   let mate=null;
   if(f.flags.friends){

@@ -216,6 +216,6 @@ function gate(a,b,c,d){
 function evolve(current,p,seed,n,options){
  const t=trial(current,p,seed,n,options);for(let i=0;i<6;i++)t.batch();return t.finish()
 }
-const api={check,run,source,describe,routes,choose,towns,profile,arena,turn,ports,fields,evaluate,network,validNet,gate,trial,evolve};
+const api={sample,train,check,run,source,describe,routes,choose,towns,profile,arena,turn,ports,fields,evaluate,network,validNet,gate,trial,evolve};
 root.GenesisYard=api;if(typeof module!=='undefined')module.exports=api
 })(globalThis);

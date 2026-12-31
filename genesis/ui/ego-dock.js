@@ -2,7 +2,7 @@
 'use strict';
 const Y=g.GenesisYard,installed=g.GenesisDispatch,history=g.GenesisLineage||[];
 const markup=`<main>
-<header><div class="brand"><i></i>Genesis <em>700.0</em></div><button id="back">К миру</button></header>
+<header><div class="brand"><i></i>Genesis <em>800.0</em></div><button id="back">К миру</button></header>
 <div class="head"><div><small>РАЗРАБОТЧИК EGO</small><h1>Переправа</h1></div><span id="badge"></span></div>
 <div class="scene"><div id="islands"></div><div class="legend"><span id="leg"></span><button id="swap">Другой рейс ↻</button></div></div>
 <div id="cargo"></div>
@@ -22,7 +22,7 @@ const markup=`<main>
 <p id="expression"></p><pre id="code"></pre><details><summary>Что означают переменные</summary><div id="fields"></div></details></section>
 <section><small>УСТРОЙСТВО ОПЫТА</small><h2>Как EGO выбирает код</h2><p>Четыре посёлка и один рейс в день. Нейросеть строит 60 функций для выбора маршрута. На семи учебных картах EGO меняет веса сети и отбирает одну функцию. На 18 других картах проверяет, стали ли реже пропускать еду с учётом расстояния и длительности дефицита.</p>
 <p>Карты опыта моделируют доставку отдельно от полной игры. Потребность в пайках и погода одинаковы в каждой паре. Изменения могут помочь одним поселениям сильнее, чем другим.</p>
-<p id="limits"></p></section><footer>EGO GENESIS　 /　 700.0</footer></main>`;
+<p id="limits"></p></section><footer>EGO GENESIS　 /　 800.0</footer></main>`;
 const css=`*{box-sizing:border-box}body,:host{display:block;margin:0;color:#fff6df;background:#0d2226;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;color-scheme:dark;letter-spacing:normal;min-height:100%}
 main{max-width:630px;margin:auto;padding:14px 15px 40px;text-align:left}
 header,.head,.legend,.metric,.log{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -204,7 +204,7 @@ function mount(doc,world){
   say('proof','Пропущенные пайки на 18 картах за 24 дня. Всего нужно '+label(a.need)+'. '+(r.diagnostic?'Это отдельное сравнение на новых картах. Журнал обучения остался в основной игре.':'Изменено весов сети — '+r.changes+' из 509.'));
   $('evolve').disabled=!!job;say('evolve',job?'EGO работает…':native()?'Запустить EGO и собрать APK':'Запустить EGO');
   $('progress').hidden=!job;if(job)$('progress').querySelector('i').style.width=job.count*100/60+'%';
-  say('message',info||(native()?'EGO сам изменит код и соберёт отдельный APK, если проект пройдёт проверку.':'Здесь EGO создаёт код локально. Сборка APK доступна в основной игре для Android.'));
+  say('message',info||(native()?'EGO сам изменит код и соберёт отдельный APK, если проект пройдёт проверку.':'Это опыт с переправой. Создание APK выполняется в разделе «Автосборка EGO» основной игры.'));
   $('apk').hidden=!receipt;$('apk').disabled=!!job;$('receipt').hidden=!receipt;
   if(receipt){
    say('apk','Сохранить APK · ветка №'+receipt.revision);

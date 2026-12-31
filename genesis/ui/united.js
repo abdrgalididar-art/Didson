@@ -2,6 +2,9 @@
 // A turn is 60 ticks. Goods leave their source at dispatch, and arrive only after the walk.
 (function(root){
 'use strict';
+/*<gene:0>*/
+function rank800(x){return globalThis.GenesisGenome?.rank(0,x)??x[0]}
+/*</gene>*/
 const sites=[['Роща',87,98],['Ключ',273,99],['Исток',177,221],['Остров',312,239]];
 const eastern=[['Утёс',447,98],['Перевал',633,99],['Заря',537,221],['Маяк',672,239]];
 const goods=['еда','вода','сырьё'],names=['лоза','кора','тростник','дерево','глина','ткань'];
@@ -120,7 +123,7 @@ function material(h,k,a,step){
  const list=h.bin[2];if(!list.length)return null;
  const prefer=a.method?.[step],index=list.findIndex(x=>x.mat===prefer);
  if(index>=0)return list[index];
- const value=x=>{const [m,s,r,v]=matter[x.mat];return (k?r:s)+v*.6-m*.35};
+ const value=x=>{const [m,s,r,v]=matter[x.mat];return rank800([(k?r:s)+v*.6-m*.35,k?r:s,v,8-m,k?s:r,+!!x.special*4])};
  return list.slice().sort((a,b)=>value(b)-value(a))[0];
 }
 function offerProject(w,h,a,k,why){

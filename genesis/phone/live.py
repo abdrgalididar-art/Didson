@@ -48,69 +48,78 @@ def tap(text,**opts):
  x,y=find(text,**opts)
  shell('input','tap',x,y)
  time.sleep(.85)
-def launch(name,kind):
- print('START',shell('am','start','-W','-n',name+'/.MainActivity')[-190:])
+def start_app(name):
+ print('START',shell('am','start','-W','-n',name+'/.MainActivity')[-190:],flush=True)
  time.sleep(7)
- find('Верфь EGO',swipe=True)
- screenshot(kind+'-main')
- tap('Верфь EGO',swipe=True)
- time.sleep(.8)
- screenshot(kind+'-dock')
+def wait_download(edition):
+ for i in range(55):
+  try:
+   if 'Genesis-800-source.zip' in shell('ls','/sdcard/Download/Genesis/'):
+    for filename,ext in [('Genesis-800-world.apk','apk'),('Genesis-800-source.zip','zip')]:
+     adb('pull','/sdcard/Download/Genesis/'+filename,str(out/('world'+str(edition)+'.'+ext)))
+    with zipfile.ZipFile(out/('world'+str(edition)+'.zip')) as src:
+     if ('android:versionName="800.0.'+str(edition)+'"').encode() in src.read('AndroidManifest.xml'):return
+  except (sp.CalledProcessError,zipfile.BadZipFile,KeyError):pass
+  if i in [5,21,40]:
+   screenshot('progress'+str(i))
+   try:capture()
+   except Exception:pass
+  time.sleep(2)
+ raise RuntimeError('No automatic output in Download/Genesis')
+def check(edition):
+ import hashlib
+ apk=out/('world'+str(edition)+'.apk')
+ code=out/('world'+str(edition)+'.zip')
+ tools=pathlib.Path(os.environ['ANDROID_HOME'])/'build-tools'/'35.0.0'
+ sp.run([tools/'apksigner','verify','--verbose',apk],check=True)
+ badging=sp.check_output([tools/'aapt','dump','badging',apk]).decode()
+ print(badging.splitlines()[0],flush=True)
+ assert "name='org.didson.genesis.orbit'" in badging and "versionCode='"+str(80000+edition)+"'" in badging and 'uses-permission:' not in badging
+ with zipfile.ZipFile(apk) as z,zipfile.ZipFile(code) as src:
+  assert not z.testzip() and not src.testzip()
+  ai={x for x in z.namelist() if x.startswith('assets/')}
+  assert set(z.namelist())-ai=={'classes.dex','AndroidManifest.xml'}
+  assert set(src.namelist())-ai=={'MainActivity.smali','AndroidManifest.xml'}
+  assert 'assets/ui/ego-genome.js' in ai and 'assets/ui/world800.js' in ai and 'assets/shell.bin' not in ai
+  for item in ai:
+   assert src.read(item)==z.read(item)
+   if item.endswith(('.js','.css','.html')) and item!='assets/ui/world800.js':
+    assert z.read(item)!=(pathlib.Path('genesis')/item[7:]).read_bytes(),item
+  assert b'Lorg/didson/genesis/orbit/MainActivity;' in z.read('classes.dex')
+  for obj in ['classes.dex','AndroidManifest.xml']:
+   print('PHONE_NEW_FILE',edition,obj,hashlib.sha256(z.read(obj)).hexdigest(),flush=True)
+  print('PHONE_SOURCE_OK',len(ai),apk.stat().st_size,flush=True)
+  return z.read('classes.dex')
 def drive():
- print('CPU',shell('getprop','ro.product.cpu.abilist'))
- time.sleep(12)
- shell('wm','size','1080x2160');shell('wm','density','380');shell('input','keyevent','82')
- time.sleep(8)
+ print('CPU',shell('getprop','ro.product.cpu.abilist'),flush=True)
+ time.sleep(10);shell('wm','size','1080x2160');shell('wm','density','380');shell('input','keyevent','82');time.sleep(6)
  signed=os.environ.get('GENESIS_SIGNED')=='1'
- path=out.parent/'release/EGO-Genesis-700.0.apk' if signed else 'genesis/app/build/outputs/apk/debug/app-debug.apk'
+ path=out.parent/'release/EGO-Genesis-800.0.apk' if signed else 'genesis/app/build/outputs/apk/debug/app-debug.apk'
  print(adb('install','-t',str(path)),flush=True)
- launch('org.didson.genesis','android')
- find('В игре №2')
- tap('Запустить EGO',swipe=True)
- time.sleep(3);screenshot('compile')
- find('Сохранить APK',swipe=True,tries=9)
- screenshot('signed')
- apk=out/'local.apk'
- if signed:
-  tap('Сохранить APK',swipe=True)
-  time.sleep(3)
-  screenshot('save-dialog')
-  for i in range(8):
-   try:tree=capture()
-   except ET.ParseError:continue
-   buttons=[n for n in tree.iter('node') if n.get('text','').lower() in ['save','сохранить'] and n.get('enabled')=='true' and 'documentsui' in n.get('package','')]
-   if buttons:break
-   time.sleep(1)
-  else:raise AssertionError('Android file chooser not ready')
-  a,b,c,d=map(int,re.findall(r'\d+',buttons[0].get('bounds')))
-  shell('input','tap',str((a+c)//2),str((b+d)//2))
-  time.sleep(4)
-  screenshot('exported')
-  print(adb('pull','/sdcard/Download/Genesis-Branch.apk',str(apk)),flush=True)
-  print('PHONE_EXPORTED_APK',apk.stat().st_size,flush=True)
- else:
-  apk.write_bytes(sp.check_output(['adb','exec-out','run-as','org.didson.genesis','cat','files/branch.apk']))
- buildtools=pathlib.Path(os.environ['ANDROID_HOME'])/'build-tools'/'35.0.0'
- sp.run([buildtools/'apksigner','verify','--verbose',apk],check=True)
- with zipfile.ZipFile(apk) as z:
-  assert not z.testzip()
-  data=z.read('assets/ui/ego-dispatch.js')
-  assert b'revision:3,' in data
-  assert 'assets/shell.bin' not in z.namelist()
-  for item in z.namelist():
-   if item.startswith('assets/') and item!='assets/ui/ego-dispatch.js':
-    assert z.read(item)==(pathlib.Path('genesis')/item[7:]).read_bytes(),item
-  (out/'phone-dispatch.js').write_bytes(data)
- sp.run(['node','-e',"""const assert=require("node:assert/strict"),Y=require('./genesis/ui/ego-shipyard.js'),p=require('./genesis/ui/ego-dispatch.js');
-  const out=Y.evolve(p,Y.profile(),7001).report;
-  assert(out.accepted);assert.equal(require('fs').readFileSync(process.argv[1],'utf8'),Y.source(out.next));""",out/'phone-dispatch.js'],check=True)
- print('PHONE_NEURAL_SOURCE_MATCH')
- print(adb('install',str(apk)))
- launch('org.didson.genesis.seed','branch')
- find('В игре №3')
- find('ВЕТКА И ОСНОВНАЯ ИГРА')
- print('PHONE_GENESIS_CHILD_RUNNING')
- apk.unlink()
+ start_app('org.didson.genesis')
+ wait_download(1)
+ screenshot('automatic')
+ print('PHONE_AUTONOMOUS_BEFORE_TAP',flush=True)
+ first=check(1)
+ tap('Автосборка EGO',swipe=True)
+ find('APK №1 готов')
+ screenshot('source')
+ tap('Собрать следующую версию',swipe=True)
+ wait_download(2)
+ screenshot('second')
+ second=check(2)
+ assert first!=second
+ for i in (1,2):
+  print(adb('install','-r',str(out/('world'+str(i)+'.apk'))),flush=True)
+  start_app('org.didson.genesis.orbit')
+  find('Мир №'+str(i),swipe=True)
+  screenshot('branch'+str(i))
+  tap('Сборка на телефоне',swipe=True)
+  find('Работает новая программа')
+  screenshot('inspect'+str(i))
+  print('PHONE_CHILD_LIVE',i,flush=True)
+ print('PHONE_GENESIS_REBUILD_OK',flush=True)
+
 def probe():
  time.sleep(5)
  screenshot('probe'+sys.argv[2])

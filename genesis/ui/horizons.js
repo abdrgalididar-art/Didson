@@ -1,6 +1,9 @@
 // Genesis 121–200. All settlement decisions run on the existing world clock.
 (function(root){
 'use strict';
+/*<gene:1>*/
+function rank800(x){return globalThis.GenesisGenome?.rank(1,x)??x[0]}
+/*</gene>*/
 function create({artels,unit,act,back,finish,push,person,remember,range,note,label,goods,members,names,home,commons,trails,physical}){
 const professions=['собиратель','водонос','огородник','повар','изобретатель','строитель','проводник','перевозчик','наставник'];
 const gifts=['book','spoon','chair','rope'],giftNames=['Книга','Ложка','Стул','Верёвка'];
@@ -91,9 +94,14 @@ function lesson(w,h,a,n,peers){
  const f=w.horizon,t=a.trade;
  if(!w.teach||!f.flags.apprentices||!f.flags.careers||t.training||w.day-t.last<7||a.age<4||a.age>48||a.energy<33||
   Math.min(h.bin[0].length,h.bin[1].length)<n+2||peers.some(b=>b.work?.kind==='learnJob'))return false;
+ function teacherRank(b){
+  const bond=artels().trust(w,a.id,b.id);
+  return rank800([b.trade.level+bond*.35,b.trade.level,b.energy/12,Math.max(0,8-b.trade.students),Math.max(0,bond),8-range(a,b)/10])
+ }
  const teacher=peers.filter(b=>b!==a&&!b.work&&b.energy>=28&&b.trade.role>=0&&b.trade.role<8&&b.trade.level>=2&&
-  range(a,b)<74&&t.xp[b.trade.role]<5&&!t.learned.includes(b.trade.role)).sort((x,y)=>y.trade.level-x.trade.level+
-    (artels().trust(w,a.id,y.id)-artels().trust(w,a.id,x.id))*.35||x.trade.students-y.trade.students)[0];
+  range(a,b)<74&&t.xp[b.trade.role]<5&&!t.learned.includes(b.trade.role)).sort((x,y)=>globalThis.GenesisGenome?.active||globalThis.World800?
+    teacherRank(y)-teacherRank(x)||x.trade.students-y.trade.students:
+    y.trade.level-x.trade.level+(artels().trust(w,a.id,y.id)-artels().trust(w,a.id,x.id))*.35||x.trade.students-y.trade.students)[0];
  if(!teacher)return false;
  const k=teacher.trade.role;
  act(w,a,'learnJob',teacher,'Учится делу · '+professions[k],label(teacher)+' покажет приём. Нужна своя практика.',{teacher:teacher.id,k});

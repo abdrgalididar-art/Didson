@@ -15,11 +15,10 @@ import java.security.cert.X509Certificate;
 import java.util.*;
 import java.util.zip.*;
 
-// Build only our fixed, offline Genesis shell. Inputs are bounded expression tokens.
+// Expression compiler shared by all Android source targets.
 // No filenames, Java, JavaScript, manifests, certificates or archives from callers.
 public final class BranchBuilder {
     private static final String KEY = "genesis.simulation.fork.1";
-    public static File last(Context context) { return new File(context.getFilesDir(),"branch.apk"); }
 
     public static String source(int revision, int[] tape) {
         if (revision<1 || revision>999999 || tape.length>67 || tape.length==0) throw new IllegalArgumentException();

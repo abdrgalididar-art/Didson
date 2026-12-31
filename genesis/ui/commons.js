@@ -1,6 +1,9 @@
 // Genesis 81–100. All inputs are physical units or observations made before the decision.
 (function(root){
 'use strict';
+/*<gene:2>*/
+function rank800(x){return globalThis.GenesisGenome?.rank(2,x)??x[0]}
+/*</gene>*/
 function create({artels,useGift,unit,note,act,finish,remember,push,person,physical,range,clamp,label,goods,members,names}){
 const titles=['Водосбор','Огород','Кухня'],seasons=['Весна','Лето','Осень','Зима'],costs=[4,3,3];
 const actions=['raise','fill','sow','pick','cook','mend'];
@@ -80,7 +83,8 @@ function decide(w,h,people){
  const ratings=[z.risk[1]+(h.wild[1]<n*2?8:0)+(h.rule===1?5:1)+n,
   z.risk[0]+(h.wild[0]<n*2?8:0)+(food<water?3:0)+n,
   people.filter(x=>x.health<6||x.energy<50).length*2+Math.min(8,n)+(raw>4?3:0)];
- const candidates=[0,1,2].filter(i=>!z.sites[i]).sort((a,b)=>ratings[b]-ratings[a]);
+ const priority=i=>rank800([ratings[i],Math.min(12,ratings[i]/2),Math.min(9,raw),10-costs[i],i===2?people.filter(a=>a.energy<50).length:Math.max(0,2*n-(i?food:water)),Math.min(10,n)]);
+ const candidates=[0,1,2].filter(i=>!z.sites[i]).sort((a,b)=>priority(b)-priority(a));
  if(!candidates.length)return;
  const i=candidates[0];z.last=w.day;
  const yes=eligible.filter(a=>a.id===h.chief||ratings[i]+(a.custom===i?3:0)+a.resolve>=7+(Math.min(food,water)<n?5:0)).length;

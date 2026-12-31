@@ -8,7 +8,7 @@ const num=(v)=>Number(v.toFixed(2));
 const itemNames=['Яблоко','Вода','Стул','Ложка','Сковорода','Книга','Верёвка','Дерево','Глина','Ткань','Кувшин'];
 const special=['','','chair','spoon','pan','book','rope','','','','jar'];
 const layout=`<main>
-<header><div class="word"><i></i>Genesis <small>700.0</small></div><button id="exit" hidden>Вернуться</button><button id="reset" hidden>С начала</button></header>
+<header><div class="word"><i></i>Genesis <small>800.0</small></div><button id="exit" hidden>Вернуться</button><button id="reset" hidden>С начала</button></header>
 <div id="topline"><b id="context">АВТОНОМНЫЙ МИР</b><span id="season"></span></div>
 <div class="title"><h1 id="place">Живая мастерская</h1><span id="day"></span></div>
 <div class="field"><canvas id="scene" width="1200" height="900" aria-label="Поселения, мастерские и жители"></canvas>
@@ -21,7 +21,7 @@ const layout=`<main>
 <div id="panel"></div><div id="tools"><button id="compare">Сравнить 10 дней с правилами и без</button><div id="paired" hidden></div>
 <button class="primary" id="compile">Собрать приложение HTML</button><button id="json">Сохранить мир для Android</button>
 <div class="hint" id="outinfo">Копия содержит мир, код и веса сети. При повторном открытии файл начнёт с момента сохранения.</div></div>
-<footer>GENESIS　 /　 EGO　　 700.0</footer></main>`;
+<footer>GENESIS　 /　 EGO　　 800.0</footer></main>`;
 const css=`*{box-sizing:border-box}body,:host{margin:0;display:block;background:#102628;color:#f4f3e4;font:15px/1.44 system-ui,sans-serif;font-variant-numeric:tabular-nums;color-scheme:dark}main{max-width:805px;margin:auto;padding:14px clamp(12px,4vw,28px) 28px}button{color:#e8eee2;background:#234346;border:1px solid #36565a;border-radius:13px;padding:11px 13px;min-height:44px;letter-spacing:-.02em;font:inherit;font-weight:660;cursor:pointer;-webkit-tap-highlight-color:transparent}button:disabled{opacity:.48;cursor:default}button:active,button[aria-pressed=true]{color:#143132;background:#ffd594}button:focus-visible,summary:focus-visible{outline:3px solid #fac590}button[hidden],[hidden]{display:none!important}
 header,.title,#topline,.spread{display:flex;gap:9px;align-items:center;justify-content:space-between}header{margin-bottom:16px}header button{min-height:35px;padding:7px 13px;font-size:13px;color:#d4e2db}.word{display:flex;align-items:center;font-size:22px;font-weight:760;letter-spacing:-.8px;gap:8px}.word small{font-weight:520;font-size:13px;margin-left:2px;letter-spacing:0;color:#a5c6bc}.word i{display:inline-block;width:21px;height:21px;background:#96e5bd;border-radius:50% 50% 50% 8%;transform:rotate(-18deg);box-shadow:6px 5px 0 -2px #f2b36b;margin-right:6px}
 #topline,.over,footer{color:#8fdcc4;font-weight:750;letter-spacing:1.65px;font-size:11px;text-transform:uppercase}#season{color:#b0c6c3;font-size:11px;letter-spacing:1px}
@@ -359,7 +359,7 @@ function build(w,runtime=root.GenesisPortable.marker){
  const code=c.rules.length?'globalThis.GenesisCityScript={rows:'+JSON.stringify(c.rules)+',run:'+D.codeFor(c.rules)+'};':'';
  return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
   '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">'+
-  '<title>Genesis 700.0 · Живая мастерская</title><style>'+css+'</style></head><body>'+layout+
+  '<title>Genesis 800.0 · Живая мастерская</title><style>'+css+'</style></head><body>'+layout+
   '<script id="runtime">'+runtime+'<\/script><script type="application/json" id="snapshot">'+raw+'<\/script><script id="module">'+code+
   '<\/script><script>GenesisVillage.mount(document,JSON.parse(document.getElementById("snapshot").textContent))<\/script></body></html>'
 }

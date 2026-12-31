@@ -16,10 +16,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [probe]
+        project: [app]
     timeout-minutes: 18
     env:
-      GENESIS_SIGNED: ${{ matrix.project == 'app' && contains(github.event.head_commit.message, '[verify 700.0]') && '1' || '0' }}
+      GENESIS_SIGNED: '0'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,19 +28,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Load the already signed release for a device check
-        if: env.GENESIS_SIGNED == '1'
-        uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 52976104845
-          name: Genesis-700.0
-          path: ${{ runner.temp }}/release
-      - name: Check the exact release digest
-        if: env.GENESIS_SIGNED == '1'
-        run: |
-          cd "$RUNNER_TEMP/release"
-          echo '450f4562dff67cdc850798d2e780c304141717a2f3bf46ede0b1f530115aa695  EGO-Genesis-700.0.apk' | sha256sum -c -
       - uses: gradle/actions/setup-gradle@v4
         if: env.GENESIS_SIGNED != '1'
         with:
@@ -66,4 +53,5 @@ jobs:
           if-no-files-found: warn
           path: |
             ${{ runner.temp }}/simulation/*.png
-            ${{ runner.temp }}/simulation/*.js
+            ${{ runner.temp }}/simulation/*.zip
+            ${{ runner.temp }}/simulation/*.apk

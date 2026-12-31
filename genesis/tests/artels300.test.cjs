@@ -10,7 +10,8 @@ const to=(w,tick)=>seek(w,w=>w.tick>=tick,tick);
 let sample;
 function demo(){if(!sample)sample=to(R.start(6),28989);return copy(sample)}
 test('201–205 · upgrade 200.0 from its real APK. Preserve 8 homes, numbered loads and restore points',()=>{
- const source=JSON.stringify(old.world),files=new Map([['genesis01',source]]);
+ const source=JSON.stringify(old.world),earlier=JSON.stringify(require('./fixtures/united120.json').world);
+ const files=new Map([['genesis01',source],['genesis.before200',earlier]]);
  const f=native(files),w=JSON.parse(f('exportWorld()')).world.united;
  assert.equal(w.v,300);assert.equal(w.artels.since,26057);assert.equal(w.artels.stats.assemblies,0);
  const {artels,v,...carry}=w;assert.deepEqual({...carry,v:200},old.world.united);
@@ -20,6 +21,8 @@ test('201–205 · upgrade 200.0 from its real APK. Preserve 8 homes, numbered l
  const g=native(files);assert(g('restore200()'));assert.equal(g('s.tick'),26057);
  assert(g('openPrevious()'));assert.equal(g('exportWorld()'),now);
  assert.equal(files.get('genesis.before300'),source);
+ assert.equal(files.get('genesis.before200'),earlier);assert(g('restore120()'));
+ assert.equal(g('s.tick'),JSON.parse(earlier).tick);assert.equal(files.get('genesis.before300'),source);
  const a=copy(w);R.upgrade(a);assert.deepEqual(a,w)
 });
 test('206–213 · the council cannot create a cistern. Two builders must reach the site',()=>{

@@ -789,7 +789,13 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     console.log('GENESIS_200_OK two banks, physical gifts, professionals, bridge, designs, pacts, 40-day comparison');
     // Test a first Android-style launch from the published 200.0 trajectory.
     const old200=JSON.stringify(require('./fixtures/united200.json').world);
-    const init200=await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem("genesis01",'+JSON.stringify(old200)+');'});
+    // Fresh file:// document. Supply the complete pre-upgrade storage image
+    // including the earlier restore point, independently of browser cache eviction.
+    const before200=await evaluate("localStorage.getItem('genesis.before200')");
+    assert.ok(before200===raw120,'The 120.0 restore point survived activity in the 200.0 scenario');
+    const init200=await send('Page.addScriptToEvaluateOnNewDocument',{source:
+      'localStorage.setItem("genesis.before200",'+JSON.stringify(before200)+');'+
+      'localStorage.setItem("genesis01",'+JSON.stringify(old200)+');'});
     await send('Page.reload',{ignoreCache:true});await sleep(600);
     await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
     assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),300);
@@ -827,6 +833,7 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.cxRow')[35].children,x=>x.textContent)"),['Собрано от полива','93','6']);
     assert.equal(await evaluate('window.exportWorld()'),raw300);
     await trTap('[data-pane=map]');
+    await evaluate("window.scrollTo(0,0)");await sleep(120);
     await tap(pinSpot({x:65,y:68}));await until("!document.querySelector('#uInfo').hidden&&!!document.querySelector('#uInfo .arLake')");
     assert.equal(await evaluate('window.exportWorld()'),raw300);
     console.log('GENESIS_300_OK eight tanks, numbered reserves, working pairs, meal receipts, refits and side-by-side irrigation');

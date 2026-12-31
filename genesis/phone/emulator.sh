@@ -27,6 +27,7 @@ if [[ "${GENESIS_FULL:-0}" == 1 ]];then
   python3 genesis/phone/live.py
   exit 0
 fi
+sleep 12
 adb install -t genesis/probe/build/outputs/apk/debug/probe-debug.apk
 adb logcat -c
 adb shell am start -W -n org.didson.genesis.probe/.MainActivity
@@ -42,10 +43,4 @@ adb exec-out run-as org.didson.genesis.probe cat files/branch.apk > "$apk"
 unzip -p "$apk" assets/ui/ego-dispatch.js
 adb install "$apk"
 adb shell am start -W -n org.didson.genesis.seed/.MainActivity
-for i in {1..12};do
-  sleep 2
-  adb shell uiautomator dump /sdcard/genesis.xml >/dev/null || continue
-  if adb shell cat /sdcard/genesis.xml | grep -q 'GENESIS FORK 11';then echo PHONE_CODE_ACTIVE; exit 0;fi
-done
-adb logcat -d -s AndroidRuntime:E chromium:W | tail -40
-exit 1
+python3 genesis/phone/live.py --probe

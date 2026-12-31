@@ -9,6 +9,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   phone:
     runs-on: ubuntu-latest
@@ -17,6 +18,8 @@ jobs:
       matrix:
         project: [app, probe]
     timeout-minutes: 18
+    env:
+      GENESIS_SIGNED: ${{ matrix.project == 'app' && contains(github.event.head_commit.message, '[verify 700.0]') && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,11 +28,26 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Load the already signed release for a device check
+        if: env.GENESIS_SIGNED == '1'
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52976104845
+          name: Genesis-700.0
+          path: ${{ runner.temp }}/release
+      - name: Check the exact release digest
+        if: env.GENESIS_SIGNED == '1'
+        run: |
+          cd "$RUNNER_TEMP/release"
+          echo '450f4562dff67cdc850798d2e780c304141717a2f3bf46ede0b1f530115aa695  EGO-Genesis-700.0.apk' | sha256sum -c -
       - uses: gradle/actions/setup-gradle@v4
+        if: env.GENESIS_SIGNED != '1'
         with:
           gradle-version: '8.9'
           cache-disabled: true
       - name: Compile offline Android builder
+        if: env.GENESIS_SIGNED != '1'
         run: gradle -p genesis :${{ matrix.project }}:assembleDebug --no-daemon
       - name: Enable emulator acceleration
         run: |
@@ -41,9 +59,9 @@ jobs:
           GENESIS_FULL: ${{ matrix.project == 'app' && '1' || '0' }}
         run: bash genesis/phone/emulator.sh
       - uses: actions/upload-artifact@v4
-        if: always() && matrix.project == 'app'
+        if: always()
         with:
-          name: Genesis-700-device-views
+          name: Genesis-700-device-views-${{ matrix.project }}
           retention-days: 1
           if-no-files-found: warn
           path: |

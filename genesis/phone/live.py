@@ -61,7 +61,9 @@ def drive():
  time.sleep(12)
  shell('wm','size','1080x2160');shell('wm','density','380');shell('input','keyevent','82')
  time.sleep(8)
- print(adb('install','-t','genesis/app/build/outputs/apk/debug/app-debug.apk'))
+ signed=os.environ.get('GENESIS_SIGNED')=='1'
+ path=out.parent/'release/EGO-Genesis-700.0.apk' if signed else 'genesis/app/build/outputs/apk/debug/app-debug.apk'
+ print(adb('install','-t',str(path)),flush=True)
  launch('org.didson.genesis','android')
  find('В игре №2')
  tap('Запустить EGO',swipe=True)
@@ -69,7 +71,25 @@ def drive():
  find('Сохранить APK',swipe=True,tries=9)
  screenshot('signed')
  apk=out/'local.apk'
- apk.write_bytes(sp.check_output(['adb','exec-out','run-as','org.didson.genesis','cat','files/branch.apk']))
+ if signed:
+  tap('Сохранить APK',swipe=True)
+  time.sleep(3)
+  screenshot('save-dialog')
+  for i in range(8):
+   try:tree=capture()
+   except ET.ParseError:continue
+   buttons=[n for n in tree.iter('node') if n.get('text','').lower() in ['save','сохранить'] and n.get('enabled')=='true' and 'documentsui' in n.get('package','')]
+   if buttons:break
+   time.sleep(1)
+  else:raise AssertionError('Android file chooser not ready')
+  a,b,c,d=map(int,re.findall(r'\d+',buttons[0].get('bounds')))
+  shell('input','tap',str((a+c)//2),str((b+d)//2))
+  time.sleep(4)
+  screenshot('exported')
+  print(adb('pull','/sdcard/Download/Genesis-Branch.apk',str(apk)),flush=True)
+  print('PHONE_EXPORTED_APK',apk.stat().st_size,flush=True)
+ else:
+  apk.write_bytes(sp.check_output(['adb','exec-out','run-as','org.didson.genesis','cat','files/branch.apk']))
  buildtools=pathlib.Path(os.environ['ANDROID_HOME'])/'build-tools'/'35.0.0'
  sp.run([buildtools/'apksigner','verify','--verbose',apk],check=True)
  with zipfile.ZipFile(apk) as z:
@@ -91,7 +111,13 @@ def drive():
  find('ВЕТКА И ОСНОВНАЯ ИГРА')
  print('PHONE_GENESIS_CHILD_RUNNING')
  apk.unlink()
-try:drive()
+def probe():
+ time.sleep(5)
+ find('GENESIS FORK 11',tries=15)
+ print('PHONE_CODE_ACTIVE')
+try:
+ if '--probe' in sys.argv:probe()
+ else:drive()
 except Exception:
  screenshot('error')
  try:

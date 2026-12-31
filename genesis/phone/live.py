@@ -81,6 +81,13 @@ def check(edition):
   assert set(z.namelist())-ai=={'classes.dex','AndroidManifest.xml'}
   assert set(src.namelist())-ai=={'MainActivity.smali','AndroidManifest.xml'}
   assert 'assets/ui/ego-genome.js' in ai and 'assets/ui/world800.js' in ai and 'assets/shell.bin' not in ai
+  # These three files are newly generated, not rewrites of base modules.
+  plan=json.loads(z.read('assets/ui/world800.js').decode().split('const plan=')[1].split(';\n')[0])
+  assert plan['edition']==edition
+  for module,compiled,field in [('ego-school','school1000','school'),('ego-crafts','devices900','crafts')]:
+   expected=sp.check_output(['node','-e','process.stdout.write(require("./genesis/ui/'+module+'.js").source(JSON.parse(process.argv[1])))',json.dumps(plan[field])])
+   assert expected==z.read('assets/ui/'+compiled+'.js')
+  print('PHONE_PROGRAMS_MATCH',edition,flush=True)
   school=z.read('assets/ui/school1000.js')
   assert b'function ordinary(x)' in school and b'function shortage(x)' in school
   print('PHONE_SCHOOL',edition,hashlib.sha256(school).hexdigest(),flush=True)
@@ -94,7 +101,7 @@ def check(edition):
   print('PHONE_CODE',edition,hashlib.sha256(rules).hexdigest(),flush=True)
   for item in ai:
    assert src.read(item)==z.read(item)
-   if item.endswith(('.js','.css','.html')) and item not in ('assets/ui/world800.js','assets/ui/devices900.js'):
+   if item.endswith(('.js','.css','.html')) and item not in ('assets/ui/world800.js','assets/ui/devices900.js','assets/ui/school1000.js'):
     assert z.read(item)!=(pathlib.Path('genesis')/item[7:]).read_bytes(),item
   assert b'Lorg/didson/genesis/orbit/MainActivity;' in z.read('classes.dex')
   for obj in ['classes.dex','AndroidManifest.xml']:

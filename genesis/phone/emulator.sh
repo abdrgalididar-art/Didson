@@ -1,12 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
 export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+export ANDROID_USER_HOME="$HOME/.android"
+export ANDROID_EMULATOR_HOME="$HOME/.android"
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 SDK='system-images;android-35;google_apis;x86_64'
 sdkmanager emulator platform-tools "$SDK" >/dev/null
-echo no | avdmanager create avd --force -n genesis -k "$SDK" --device pixel_6 >/dev/null
+echo no | avdmanager create avd --force -n genesis -k "$SDK" --device pixel_6 -p "$ANDROID_AVD_HOME/genesis.avd"
+test -f "$ANDROID_AVD_HOME/genesis.avd/config.ini"
+if [ ! -s "$ANDROID_AVD_HOME/genesis.ini" ]; then
+  printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/genesis.avd" >"$ANDROID_AVD_HOME/genesis.ini"
+fi
+emulator -list-avds | grep -F genesis
+adb start-server
 emulator -avd genesis -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics -memory 2304 -cores 2 >"$RUNNER_TEMP/emu.log" 2>&1 &
 trap 'adb emu kill || true' EXIT
-timeout 150 adb wait-for-device || { tail -40 "$RUNNER_TEMP/emu.log"; exit 1; }
+timeout 90 adb wait-for-device || { tail -40 "$RUNNER_TEMP/emu.log"; exit 1; }
 for i in {1..90}; do
  if adb shell getprop sys.boot_completed | grep -q 1;then break;fi
  sleep 2

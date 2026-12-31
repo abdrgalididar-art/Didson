@@ -2,7 +2,7 @@
 // world clock. Only the foreground view can request predictions from Android.
 (function(root){
 'use strict';
-function create({act,back,finish,unit,note,push,person,range,physical,names,goods,H,step,validateImport}){
+function create({act,back,finish,unit,note,push,person,range,physical,names,goods,H,step,validateImport,F}){
 const forecast=root.GenesisForecast||(typeof require==='function'&&require('./ego-forecast.js'));
 const K=root.GenesisKernel||(typeof require==='function'&&require('./ego-kernel.js'));
 const built=root.GenesisPolicy||(typeof require==='function'&&require('./ego-policy.js'));
@@ -17,8 +17,9 @@ const fields='estimates right ideas tried won failed cancelled borrowed legacy b
 const clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
 const initial=()=>({next:3,tool:null,plans:[],n:0});
 function upgrade(w,opts={}){
- if(w.v===401)return w;
- if(w.v===400){w.ego.route=Route.init(w.ego,opts);w.v=401;return w}
+ if(w.v===500)return w;
+ if(w.v===401){w.ego.forge=F.init(w,opts);w.v=500;return w}
+ if(w.v===400){w.ego.route=Route.init(w.ego,opts);w.v=401;return upgrade(w,opts)}
  if(w.v!==300||w.ego!==undefined)throw Error('Версия EGO');
  w.v=400;
  const on=!opts.classic300&&!opts.classic200&&!opts.previous&&opts.ego!==false;
@@ -287,6 +288,13 @@ function day(w,shadow){
   for(const [list,max] of [[w.events,48],[w.history,55],[w.trips,24],[w.commons.timeline,90],[w.horizon.ledger,24]])
    if(list.length>max)list.length=max
  }
+ // Beyond 350 days retain a smaller tail of presentation-only journals.
+ // Do not discard personal memories, training rows, inventories or kinship.
+ if(w.day>350&&e.forge){
+  for(const [list,max] of [[w.events,32],[w.history,32],[w.trips,14],[w.commons.timeline,64],
+    [w.commons.events,35],[w.horizon.events,30],[w.horizon.ledger,16]])
+   if(list.length>max)list.length=max
+ }
  if(e.advice&&e.advice.until<w.day)e.advice=null;
  for(const h of w.homes){
   const z=e.labs[h.i];
@@ -334,7 +342,8 @@ function validate(w,check,units){
   list(e.weights,46)&&e.weights.length===46&&e.weights.every(x=>finite(x)&&Math.abs(x)<=4)&&
   list(e.archive,48)&&e.archive.every(x=>features(x.f)&&finite(x.reward))&&
   list(e.diary,14)&&list(e.receipts,8)&&list(e.forecasts,10)&&list(e.board,10)&&(!e.checkpoint||K.valid(e.checkpoint)),'ego data');
- if(w.v===401)Route.validate(e,check,key,id,day);else check(e.route===undefined,'future route data');
+ if(w.v>=500)F.validate(w,check,units);else check(e.forge===undefined,'future program');
+ if(w.v>=401)Route.validate(e,check,key,id,day);else check(e.route===undefined,'future route data');
  let trials=0;
  function verify(d,parts,i){
   check(d&&pair(d)&&signal(d.inputs)&&typeof d.forecast==='boolean'&&key(d.key)&&d.at===i&&nat(d.i)&&d.i>0&&d.i<=e.serial&&id(d.maker)&&day(d.day)&&

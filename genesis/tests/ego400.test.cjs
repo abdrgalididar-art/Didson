@@ -21,7 +21,7 @@ test('301 · carry all 300 fields, restore original and current saves in turn',(
  const obj={tick:prev.tick,united:prev},text=JSON.stringify(obj);
  const m=new Map([['genesis01',text]]),f=native(m);
  const changed=JSON.parse(f('exportWorld()')).world.united,{v,ego,...other}=changed;
- assert.equal(v,401);assert(ego.on);assert.equal(ego.since,2640);assert.deepEqual({...other,v:300},prev);
+ assert.equal(v,500);assert(ego.on);assert.equal(ego.since,2640);assert.deepEqual({...other,v:300},prev);
  assert.equal(m.get('genesis.before400'),text);assert.equal(f('runUnitedSpan(10)'),10);
  const now=f('exportWorld()');assert(f('restore300()'));assert.equal(f('s.tick'),2640);
  assert(f('openPrevious()'));assert.equal(f('exportWorld()'),now);
@@ -158,11 +158,11 @@ test('400 · independent cold starts preserve the entire chain of earlier backup
   if(w){delete w.ego;w.v=300}
   const text=JSON.stringify(w?{tick:w.tick,united:w}:require('./fixtures/united'+v+'.json').world);
   m.set('genesis01',text);
-  const f=native(m);assert.equal(f('s.united.v'),401);assert.equal(f('s.tick'),JSON.parse(text).tick);
+  const f=native(m);assert.equal(f('s.united.v'),500);assert.equal(f('s.tick'),JSON.parse(text).tick);
   originals.push(['genesis.before'+target,text]);
   for(const [key,saved] of originals)assert.ok(m.get(key)===saved,key)
  }
  const fresh=native(m);
- for(const v of [80,100,120,200,300,400]){assert.ok(fresh('restore'+v+'()'));assert.equal(fresh('s.united.v'),401)}
+ for(const v of [80,100,120,200,300,400]){assert.ok(fresh('restore'+v+'()'));assert.equal(fresh('s.united.v'),500)}
  for(const [key,saved] of originals)assert.ok(m.get(key)===saved,key)
 });

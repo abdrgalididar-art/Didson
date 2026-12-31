@@ -213,6 +213,7 @@ function examine(w,h,a){
 function prospect(w,b,h){return Math.min(...b.wild.slice(0,2))*2+Math.max(...b.wild.slice(0,2))-range(b,h)/8-(b.i===3?6:0)}
 function arrival(w,a){
  const j=a.work,h=w.homes[j.origin],d=w.homes[j.dest],k=j.k,s=w.totals;
+ if(j.kind==='assemble500'){F.assemble(w,h,a,j);return}
  if(j.kind==='egoTest'){E.arrive(w,h,a,j);return}
  if(G.types.includes(j.kind)){G.complete(w,h,a,j);return}
  if(H.types.includes(j.kind)){H.complete(w,h,a,j);return}
@@ -429,6 +430,7 @@ function plan(w,a){
    act(w,a,'scout',b,'Разведывает · '+b.name,'В доме '+n+' жителей. Сравню запасы и расстояние.',{dest:b.i});return
   }
  }
+ if(!urgent&&F.build(w,h,a,peers))return;
  if(!urgent&&E.tryWork(w,h,a,n,peers))return;
  if(!urgent&&a.age>=6&&a.energy>=25&&market(w,h,a,Math.min(available[0],available[1])<2*n))return;
  if(!urgent&&G.work(w,h,a,n,peers))return;
@@ -586,7 +588,7 @@ function sunset(w){
    h.active=false;h.ruin=true;h.chief='';h.votes=0;
    note(w,'extinct',h.name+' пустует. Запасы остались на месте.','',i);continue
   }
-  H.reserve(w,h,group.length);C.observe(w,h,group.length);
+  H.reserve(w,h,group.length);C.observe(w,h,group.length);F.pulse(w,h,group.length);
   const turn=choose(w,group.length),queue=group.slice(turn).concat(group.slice(0,turn)).sort((a,b)=>a.health-b.health);
   for(const k of [0,1]){
    const short=h.bin[k].length+w.commons.towns[i].meals.length<queue.length;
@@ -645,7 +647,7 @@ function sunset(w){
 function step(w,shadow=false){
  w.tick++;if(w.ended)return;
  for(const a of w.people)travel(w,a);
- if(w.tick%120===0){sunset(w);E.day(w,shadow)}
+ if(w.tick%120===0){sunset(w);E.day(w,shadow);F.day(w,shadow)}
  if(w.tick%60===1&&!w.ended){
   const n=w.people.length,offset=choose(w,n);
   for(let i=0;i<n;i++){const a=w.people[(i+offset)%n];if(!a.work)plan(w,a)}
@@ -654,7 +656,7 @@ function step(w,shadow=false){
 function invariant(w){
  function check(condition,msg){if(!condition)throw Error(msg+' @'+w?.tick)}
  const ids=new Set(),tokens=new Set(),tools=new Set(),integer=n=>Number.isSafeInteger(n)&&n>=0;
- check((w?.v===80||w?.v===100||w?.v===120||w?.v===200||w?.v===300||w?.v===400||w?.v===401)&&integer(w.tick)&&integer(w.day)&&integer(w.seed)&&integer(w.issued)&&integer(w.spent)&&integer(w.serial),'world');
+ check((w?.v===80||w?.v===100||w?.v===120||w?.v===200||w?.v===300||w?.v===400||w?.v===401||w?.v===500)&&integer(w.tick)&&integer(w.day)&&integer(w.seed)&&integer(w.issued)&&integer(w.spent)&&integer(w.serial),'world');
  check((w.homes.length===4||w.v>=200&&w.homes.length===8)&&w.people.length<=(w.homes.length===4?32:56)&&w.loose.length<=80&&w.events.length<=72&&w.history.length<=90&&w.trips.length<=36,'bounds');
  check(w.people.length===w.initial+w.totals.arrivals+w.totals.births-w.totals.deaths&&w.ended===!w.people.length,'roster');
  check(countKeys.every(k=>integer(w.totals[k])),'counters');
@@ -847,7 +849,7 @@ function validateImport(w){
   need(!a.idea||!!w.homes[a.idea.dst]);
   const j=a.work;
   if(j){
-   need([...(w.v>=400?['egoTest']:[]),...(w.v>=300?G.types:[]),...(w.v>=200?H.types:[]),...(w.v>=120?T.types:[]),'community','scout','share','rest','move','settle','trade','aid','gather','gift','study','build','show','read','propose','repair','inspect','listen','signal'].includes(j.kind));
+   need([...(w.v>=500?['assemble500']:[]),...(w.v>=400?['egoTest']:[]),...(w.v>=300?G.types:[]),...(w.v>=200?H.types:[]),...(w.v>=120?T.types:[]),'community','scout','share','rest','move','settle','trade','aid','gather','gift','study','build','show','read','propose','repair','inspect','listen','signal'].includes(j.kind));
    if(['scout','settle','aid','trade','move'].includes(j.kind))need(!!w.homes[j.dest]);
    if(j.kind==='gather')need([0,1,2].includes(j.k)&&(!j.returning||Array.isArray(j.load)));
    need(!j.record||plan(j.record.plan))
@@ -869,9 +871,10 @@ const C=(root.GenesisCommons||(typeof require==='function'&&require('./commons.j
 const T=(root.GenesisTrails||(typeof require==='function'&&require('./trails.js')))({unit,act,back,finish,push,person,remember,range,note,label,goods});
 const H=(root.GenesisHorizons||(typeof require==='function'&&require('./horizons.js')))({artels:()=>G,unit,act,back,finish,push,person,remember,range,note,label,goods,members,names,home,commons:C,trails:T,physical});
 const G=(root.GenesisArtels||(typeof require==='function'&&require('./artels.js')))({act,back,finish,unit,note,push,person,members,range,physical,names,goods,label,H});
-const E=(root.GenesisEgo||(typeof require==='function'&&require('./ego.js')))({act,back,finish,unit,note,push,person,range,physical,names,goods,H,step,validateImport});
+const F=(root.GenesisForge||(typeof require==='function'&&require('./ego-forge.js')))({act,finish,note,remember,unit,step,validateImport,push});
+const E=(root.GenesisEgo||(typeof require==='function'&&require('./ego.js')))({act,back,finish,unit,note,push,person,range,physical,names,goods,H,step,validateImport,F});
 function upgrade(w){
- validateImport(w);if(w.v===401)return w;
+ validateImport(w);if(w.v===500)return w;
  if(w.v===80)C.upgrade(w);
  if(w.v===100)T.upgrade(w);
  if(w.v===120)H.upgrade(w);
@@ -905,7 +908,7 @@ function compare(w,field='works',days=40){
  });
  return {field,days,start:w.tick,branches}
 }
-const api={ego:E,artels:G,horizon:H,upgrade,ancestors,compare,titles:C.titles,costs:C.costs,site:C.site,validateImport,migrate,answer,start,step,invariant,gift,diagnose,physical,yieldFor,toolName,names,goods,roles,rules,label,sites};
+const api={forge:F,ego:E,artels:G,horizon:H,upgrade,ancestors,compare,titles:C.titles,costs:C.costs,site:C.site,validateImport,migrate,answer,start,step,invariant,gift,diagnose,physical,yieldFor,toolName,names,goods,roles,rules,label,sites};
 root.GenesisUnited=api;
 if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

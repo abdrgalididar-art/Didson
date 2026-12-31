@@ -28,7 +28,7 @@ public class MainActivity extends Activity {
     private final EgoRecall recall = new EgoRecall();
     public void onNativeProgress(byte[] ignored) {}
 
-    private static final int MODEL = 41, EXPORT = 42, IMPORT = 43;
+    private static final int MODEL = 41, EXPORT = 42, IMPORT = 43, WORKSHOP = 44;
     private static final int MAX_WORLD = 2 * 1024 * 1024;
     private static final String START = "file:///android_asset/index.html";
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -81,9 +81,10 @@ public class MainActivity extends Activity {
     private void selectFile(int action) {
         runOnUiThread(() -> {
             if (closed) return;
-            Intent i = new Intent(action == EXPORT ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
+            Intent i = new Intent(action == EXPORT || action == WORKSHOP ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
-            i.setType(action == EXPORT ? "application/json" : "*/*");
+            i.setType(action == WORKSHOP ? "text/html" : action == EXPORT ? "application/json" : "*/*");
+            if (action == WORKSHOP) i.putExtra(Intent.EXTRA_TITLE, "Genesis-" + BuildConfig.VERSION_NAME + "-EGO.html");
             if (action == EXPORT) i.putExtra(Intent.EXTRA_TITLE, "genesis-world-" + BuildConfig.VERSION_NAME + ".json");
             try { startActivityForResult(i, action); }
             catch (RuntimeException e) { status("Не удалось открыть выбор файла", false); }
@@ -95,9 +96,9 @@ public class MainActivity extends Activity {
         if (closed || res != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
         if (req == IMPORT) storage.execute(() -> readWorld(uri));
-        if (req == EXPORT) {
-            web.evaluateJavascript("window.exportWorld && window.exportWorld()", value -> {
-                if (!closed) storage.execute(() -> writeWorld(uri, value));
+        if (req == EXPORT || req == WORKSHOP) {
+            web.evaluateJavascript(req == WORKSHOP ? "window.buildWorkshop && window.buildWorkshop()" : "window.exportWorld && window.exportWorld()", value -> {
+                if (!closed) storage.execute(() -> writeWorld(uri, value, req == WORKSHOP));
             });
         }
         if (req == MODEL && !importing) {
@@ -126,18 +127,39 @@ public class MainActivity extends Activity {
         } catch (Exception e) { status("Не удалось прочитать мир. Нужен файл JSON до 2 МБ.", false); }
     }
 
-    private void writeWorld(Uri uri, String value) {
+    // Bundle only local game assets. No arbitrary paths or imported scripts.
+    private String portable(String document) throws IOException {
+        final String mark = "/*__GENESIS_RUNTIME_500__*/";
+        int split = document.indexOf(mark);
+        if (!document.startsWith("<!doctype html>") || split < 0) throw new IOException();
+        StringBuilder result = new StringBuilder(document.substring(0, split));
+        final String[] assets = "commons trails horizons artels ego-forecast ego-policy ego-kernel ego-sensor ego-route ego-synth ego-born ego-forge ego united ego-portable".split(" ");
+        byte[] buf = new byte[16384];
+        for (int i = 0; i < assets.length; i++) {
+            if (i > 0) result.append("\n;\n");
+            try (InputStream in = getAssets().open("ui/" + assets[i] + ".js");
+                 ByteArrayOutputStream body = new ByteArrayOutputStream()) {
+                int n;
+                while ((n = in.read(buf)) != -1) body.write(buf, 0, n);
+                result.append(body.toString("UTF-8"));
+            }
+        }
+        return result.append(document.substring(split + mark.length())).toString();
+    }
+
+    private void writeWorld(Uri uri, String value, boolean app) {
         try {
             Object decoded = new JSONTokener(value).nextValue();
             if (!(decoded instanceof String)) throw new IOException();
-            byte[] bytes = ((String) decoded).getBytes(StandardCharsets.UTF_8);
+            String text = (String) decoded;
+            byte[] bytes = (app ? portable(text) : text).getBytes(StandardCharsets.UTF_8);
             if (bytes.length > MAX_WORLD) throw new IOException();
             try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
                 if (out == null) throw new IOException();
                 out.write(bytes);
             }
-            status("Копия мира записана в файл", false);
-        } catch (Exception e) { status("Ошибка записи копии мира", false); }
+            status(app ? "Мини-приложение сохранено. Откройте HTML в браузере." : "Копия мира записана в файл", false);
+        } catch (Exception e) { status(app ? "Не удалось записать приложение" : "Ошибка записи копии мира", false); }
     }
 
     private void importModel(Uri uri) {
@@ -177,6 +199,7 @@ public class MainActivity extends Activity {
     }
 
     public class Bridge {
+        @JavascriptInterface public void exportWorkshop() { selectFile(WORKSHOP); }
         @JavascriptInterface public void exportBackup() { selectFile(EXPORT); }
         @JavascriptInterface public void importBackup() { selectFile(IMPORT); }
         @JavascriptInterface public void pickModel() {

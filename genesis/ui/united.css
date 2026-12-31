@@ -185,3 +185,50 @@ body.united80>main,body.united80>nav{display:none!important}
 #union80 .rtRow b:nth-child(2){color:#e9e1d0}
 #union80 .rtRow b:nth-child(3){color:#cebfff}
 #union80 .rtLegend{color:#bfced4}
+/* The neural builder is visible from the world, even before its first release. */
+#union80 .egNav{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:12px}
+#union80 #uForge{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;border:1px solid #3c756a;border-radius:17px;color:#e9fff5;background:linear-gradient(112deg,#1e443f,#142d35);text-align:left;margin:10px 0 8px}
+#uForge strong{margin-left:auto;font-size:22px}
+#uForge .fgGlyph{font-size:30px;color:#90e8c6;font-weight:550}
+#uForge small,#union80 .fg small{display:block;font-size:12px;color:#b3cdca;line-height:1.35;font-weight:450;margin-top:3px}
+#union80 .fg{padding-bottom:24px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#union80 .fgHero{background:radial-gradient(ellipse at right,#1d494a,#123434 62%,#10292e);border:1px solid #376462;border-radius:19px;display:grid;grid-template-columns:55% 45%;padding:14px;align-items:center;margin:0 0 9px}
+#union80 .fgHero strong{display:block;color:#e1fff4;font-size:clamp(18px,5.6vw,25px);line-height:1.13;font-weight:620;margin:9px 0}
+#union80 .fgDrawing{width:100%;min-width:0}
+#union80 .fgBadge{color:#93dec6;letter-spacing:1px;text-transform:uppercase;font-size:11px;font-weight:640}
+#union80 .fgBins,#union80 .fgTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#union80 .fgBins span{text-align:center;border-radius:12px;padding:10px 2px;background:#162c32}
+#union80 .fgBins b{display:block;font-size:21px;color:#fae4bd}
+#union80 .fgBins small{font-size:12px}
+#union80 .fgTabs{gap:3px;border-radius:15px;background:#17272d;padding:4px;margin:13px 0 6px}
+#union80 .fgTabs button{min-height:40px;padding:9px 2px;border:0;border-radius:12px;font-size:clamp(11px,3.29vw,14px)}
+#union80 .fgTabs button:not([aria-pressed=true]){background:none;color:#cad7da}
+#union80 .fgHint{line-height:1.45;color:#b8cacc;font-size:13px;margin:9px 1px}
+#union80 .fgBtn{width:100%;border:1px solid #436168;border-radius:14px;padding:11px 8px;min-height:46px;margin:7px 0}
+#union80 .fgMain{background:#a6e9d2;border:1px solid #b6edd7;color:#103733;font-weight:650}
+#union80 .fgSite{background:#112227;padding:13px;font-size:14px;color:#c2d6d7;border-radius:16px}
+#union80 .fgSite .fgBins{margin-top:10px}
+#union80 .fgModule,#union80 .fgOp{width:100%;display:grid;grid-template-columns:23px 1fr auto;gap:6px;text-align:left;padding:12px 10px;align-items:center;font-size:14px;line-height:1.34;min-height:48px;border-radius:14px;background:#182e34;border:1px solid #2c474f;margin:6px 0}
+#union80 .fgOp{grid-template-columns:22px 1fr;color:#e0eeee;padding:15px 12px}
+#union80 .fgModule[aria-expanded=true]{border-color:#6dcdb0}
+#union80 .fgModule i,#union80 .fgOp i{font-style:normal;color:#9ab7bc;font-size:12px}
+#union80 .fgModule b{color:#a4ebd3;font-size:15px}
+#union80 .fgDetail{font-size:14px;padding:10px 12px;margin:6px 0 12px;border-left:2px solid #84d9b8;background:#12272d}
+#union80 .fgReview,#union80 .fgVerdict{padding:14px;background:#14292f;border-radius:17px;margin:12px 0}
+#union80 .fgVerdict{border-top:2px solid #d9a979}
+#union80 .fgVerdict>.fgBadge{display:block;color:#ffcd9c;margin-bottom:6px}
+#union80 .fgGood{border-color:#89e5c1}
+#union80 .fgGood>.fgBadge{color:#89e5c1}
+#union80 .fgVerdict .fgReview{padding:0;margin:9px 0 0}
+#union80 .fgLine{display:grid;grid-template-columns:1fr 20% 20%;padding:8px 0;border-bottom:1px solid #2b454a;font-size:14px}
+#union80 .fgLine b,#union80 .fgLine em{text-align:right;font-style:normal}
+#union80 .fgLine b:last-child{color:#99e2cc}
+#union80 .fgSource{background:#101a23;color:#aedecf;font-size:13px;padding:13px;border-radius:12px;white-space:pre-wrap}
+@media(max-width:349px){#union80 .fgHero{padding:11px}#union80 .fgHero strong{font-size:16px}#union80 .fgLine,#union80 .fgModule{font-size:13px}#union80 .fgBins small{font-size:11px}}
+
+body.egoShowing{overflow:hidden!important}
+#egoSample{display:block;position:fixed;z-index:2147483000;inset:0;background:#0b171f;color:#eef6f5;overflow:auto;overscroll-behavior:contain;text-align:left;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#union80 #uDemo{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;min-height:44px;margin:6px 0 12px;padding:10px 13px;border:1px solid #3c665d;border-radius:14px;color:#a9ead1;background:#122f32;font-size:14px;font-weight:650;text-align:left}
+#union80 #uDemo span{font-size:11px;color:#c0d8d5;font-weight:450;text-align:right}
+
+#union80 .fgSource{overflow-wrap:anywhere;max-height:345px;overflow:auto;max-width:100%;font-size:12px}

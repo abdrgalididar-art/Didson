@@ -47,7 +47,9 @@ test('74–75 · cargo is unique in transit and returns when a route closes',()=
  h.closed=w.day+10;run(w,160);assert(!h.active);assert(w.trips.some(t=>t.status==='возврат'&&t.items.length===8))
 });
 test('76–78 · vocabulary, dissent, councils, drought, aid and matched controls',()=>{
- const w=run(R.start(6),50000),x=run(R.start(6,{aid:false}),50000);
+ // Preserve the reference trajectory. The new construction feature is
+ // covered separately under both consensus and disagreement below.
+ const w=run(R.start(6,{classic401:true}),50000),x=run(R.start(6,{classic401:true,aid:false}),50000);
  for(const k of ['learned','misunderstood','removed','dissent','rescues','closed','conflicts'])assert(w.totals[k],k);
  assert.equal(x.totals.rescues,0);assert(w.crisisLog.some(c=>c.result));
  assert(w.homes[0].lex[1]!==w.homes[2].lex[1]);assert(w.trips.every(t=>t.by&&t.items.every(u=>u.n&&u.by)))

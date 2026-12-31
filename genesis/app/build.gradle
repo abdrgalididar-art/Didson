@@ -7,8 +7,8 @@ android {
         applicationId 'org.didson.genesis'
         minSdk 26
         targetSdk 34
-        versionCode 40100
-        versionName '401.0'
+        versionCode 50000
+        versionName '500.0'
         ndk { abiFilters 'arm64-v8a' }
     }
     buildFeatures { buildConfig true }

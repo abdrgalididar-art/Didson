@@ -7,8 +7,8 @@ let cache;const mature=()=>dup(cache??=to(R.start(6),15630));
 test('401 · real chair experiment from APK 400.0 can finish without a retrospective prediction',()=>{
  const original=JSON.stringify(source.world),m=new Map([['genesis01',original]]),f=native(m);
  const newGame=f('exportWorld()'),w=JSON.parse(newGame).world.united;
- assert.equal(m.get('genesis.before401'),original);assert.equal(w.v,401);
- const before=dup(w);delete before.ego.route;before.v=400;assert.deepEqual(before,source.world.united);
+ assert.equal(m.get('genesis.before401'),original);assert.equal(w.v,500);
+ const before=dup(w);delete before.ego.route;delete before.ego.forge;before.v=400;assert.deepEqual(before,source.world.united);
  to(w,1109);const d=w.ego.diary[0];assert.equal(d.key,'chair.rope.2.0');assert.equal(d.got,9);assert.equal(d.plain,3);
  assert.equal(d.route,undefined);assert.equal(w.ego.route.n,0);
  assert.equal(f('runUnitedSpan(10)'),10);

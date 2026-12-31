@@ -6,7 +6,7 @@ assert(Object.hasOwn(opts,mode));
 const form=process.argv[3]||'regular';
 const groups={pilot:[9101,8,180],regular:[34001,36,250],island:[34101,30,400],long:[34201,4,1000]};
 const [start,n,days]=groups[form];
-const f=opts[mode];if(form==='island')f.isolated=true;
+const f={...opts[mode],classic401:true};if(form==='island')f.isolated=true;
 console.log('mode,form,seed,days,people,depth,meals,miss,hunger,gifts,tried,won,empty,dry,first,firstWin,second,secondWin,extra,food,water,duration,methods,changed,goodChange,booked,learned,sse,sseMean,sseFixed,signals,rerouted,adopted,blocked,founders,after,size');
 for(let seed=start;seed<start+n;seed++){
  const w=R.start(seed,f),e=w.ego,S=e.stats,c=w.commons.stats,r=e.route;

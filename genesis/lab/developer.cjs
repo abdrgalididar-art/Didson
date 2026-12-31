@@ -13,7 +13,7 @@ function observe(file){
  if(file){
   if(fs.statSync(file).size>2097152)throw Error('Large file');
   const envelope=JSON.parse(read(file));assert.equal(envelope.format,'genesis-world-1');w=envelope.world.united;
-  R.upgrade(w);assert.equal(w.v,401);
+  R.upgrade(w);assert.equal(w.v,500);
  }else{
   w=R.start(500+policy.generation);
   for(let i=0;i<10800;i++)R.step(w)

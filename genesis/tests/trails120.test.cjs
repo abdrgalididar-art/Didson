@@ -11,7 +11,7 @@ test('101 · migrate in-progress 100.0 harvest and workshop deliveries exactly o
  assert(old.united.people.some(a=>a.work?.kind==='community'&&a.work.load.length));
  assert(old.united.people.some(a=>a.work?.evaluation));
  const f=game(m),now=JSON.parse(f('exportWorld()')).world;
- assert.equal(now.united.v,401);assert.equal(now.tick,old.tick);
+ assert.equal(now.united.v,500);assert.equal(now.tick,old.tick);
  assert.deepEqual(now.united.people.map(x=>x.work),old.united.people.map(x=>x.work));
  assert.equal(now.united.issued,old.united.issued);assert.equal(now.united.spent,old.united.spent);
  assert.equal(now.united.trails.since,old.tick);

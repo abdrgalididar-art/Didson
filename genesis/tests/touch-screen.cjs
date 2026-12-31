@@ -719,11 +719,15 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     await send('Page.reload',{ignoreCache:true});await sleep(500);
     await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
     assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),400);
-    assert.equal(await evaluate("localStorage.getItem('genesis.before100')"),fixture);
+    const original80=await evaluate("localStorage.getItem('genesis.before100')");
+    assert.equal(original80,fixture);
     await send('Page.removeScriptToEvaluateOnNewDocument',{identifier});
     console.log('GENESIS_80_UPGRADE_OK');
     const prior=JSON.stringify(require('./fixtures/united100.json').world);
-    const init100=await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem("genesis01",'+JSON.stringify(prior)+');'});
+    // Seed the full storage state for this separate file:// launch, as for 200 below.
+    const init100=await send('Page.addScriptToEvaluateOnNewDocument',{source:
+      'localStorage.setItem("genesis.before100",'+JSON.stringify(original80)+');'+
+      'localStorage.setItem("genesis01",'+JSON.stringify(prior)+');'});
     await send('Page.reload',{ignoreCache:true});await sleep(500);
     await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
     assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),400);

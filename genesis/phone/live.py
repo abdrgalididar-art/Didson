@@ -15,12 +15,12 @@ def capture():
  if 'dumped' not in result:raise ET.ParseError(result[:120])
  tree=ET.fromstring(shell('cat','/sdcard/g7.xml'))
  # On the first AVD boot, Launcher can stall while changing resolution.
- # Only acknowledge the Wait button of that system dialog, on this emulator.
+ # Dismiss only the frozen home screen on the disposable CI emulator. Never close the game.
  if any('Pixel Launcher isn' in x.get('text','') for x in tree.iter('node')):
   for x in tree.iter('node'):
-   if x.get('text')=='Wait':
+   if x.get('text')=='Close app' and x.get('package')=='android':
     a,b,c,d=map(int,re.findall(r'\d+',x.get('bounds')))
-    print('Waiting for Pixel Launcher',flush=True)
+    print('AVD home screen unresponsive. Closing the frozen launcher.',flush=True)
     shell('input','tap',str((a+c)//2),str((b+d)//2))
     time.sleep(3)
     raise ET.ParseError('launcher busy')
@@ -98,6 +98,7 @@ def drive():
  print(adb('install','-t',str(path)),flush=True)
  start_app('org.didson.genesis')
  wait_download(1)
+ find('Автосборка EGO',swipe=True)
  screenshot('automatic')
  print('PHONE_AUTONOMOUS_BEFORE_TAP',flush=True)
  first=check(1)
@@ -107,14 +108,29 @@ def drive():
  tap('Проверить сборку')
  find('Оптимизировано файлов',swipe=True)
  screenshot('details')
+ try:
+  values=[x.get('text','') for x in capture().iter('node') if 'Оптимизировано файлов' in x.get('text','')]
+  if values:print('ON_DEVICE_OPTIMIZATION',values[0][:230].replace('\n',' '),flush=True)
+ except ET.ParseError:pass
+ shell('input','swipe','520','640','520','1750','300')
+ time.sleep(1)
  tap('Проверить сборку')
  if signed:
+  shell('input','swipe','520','640','520','1750','320')
+  time.sleep(.8)
   tap('К миру')
   tap('60×')
   print('PHONE_WAIT_NEXT_WITHOUT_BUILD_BUTTON',flush=True)
  else:tap('Собрать следующую версию',swipe=True)
  wait_download(2)
- screenshot('second')
+ if signed:
+  find('APK №2 готов',swipe=True)
+  screenshot('second')
+  tap('Автосборка EGO',swipe=True)
+  find('APK №2 готов')
+  screenshot('receipt2')
+ else:
+  screenshot('second')
  second=check(2)
  assert first!=second
  for i in (1,2):

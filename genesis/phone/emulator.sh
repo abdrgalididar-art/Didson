@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+SDK='system-images;android-35;google_apis;x86_64'
+sdkmanager emulator platform-tools "$SDK" >/dev/null
+echo no | avdmanager create avd --force -n genesis -k "$SDK" --device pixel_6 >/dev/null
+emulator -avd genesis -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics -memory 2304 -cores 2 >"$RUNNER_TEMP/emu.log" 2>&1 &
+trap 'adb emu kill || true' EXIT
+timeout 150 adb wait-for-device || { tail -40 "$RUNNER_TEMP/emu.log"; exit 1; }
+for i in {1..90}; do
+ if adb shell getprop sys.boot_completed | grep -q 1;then break;fi
+ sleep 2
+done
+adb shell input keyevent 82
+adb install -t genesis/probe/build/outputs/apk/debug/probe-debug.apk
+adb logcat -c
+adb shell am start -W -n org.didson.genesis.probe/.MainActivity
+for i in {1..30};do
+  if adb logcat -d -s GenesisCheck:V |grep -Eq 'PHONE_REBUILD_OK|PHONE_FAILED'; then break;fi
+  sleep 1
+done
+adb logcat -d -s GenesisCheck:V AndroidRuntime:E |tail -70
+adb logcat -d -s GenesisCheck:V | grep -F 'PHONE_REBUILD_OK'
+apk="$RUNNER_TEMP/branch.apk"
+adb exec-out run-as org.didson.genesis.probe cat files/branch.apk > "$apk"
+"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
+unzip -p "$apk" assets/ui/ego-dispatch.js
+adb install "$apk"
+adb shell am start -W -n org.didson.genesis.seed/.MainActivity
+for i in {1..12};do
+  sleep 2
+  adb shell uiautomator dump /sdcard/genesis.xml >/dev/null || continue
+  if adb shell cat /sdcard/genesis.xml | grep -q 'GENESIS FORK 11';then echo PHONE_CODE_ACTIVE; exit 0;fi
+done
+adb logcat -d -s AndroidRuntime:E chromium:W | tail -40
+exit 1

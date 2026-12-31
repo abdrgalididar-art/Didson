@@ -1,0 +1,11 @@
+// The lab shell has its own package, no native bridge and no signing credentials.
+dependencies { implementation 'com.android.tools.build:apksig:8.7.3' }
+android.sourceSets.main.java.srcDir(rootProject.file('phone/src'))
+android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('labAssets'))
+tasks.register('bundleLabShell', Sync) {
+    dependsOn ':seed:assembleRelease'
+    from(rootProject.file('seed/build/outputs/apk/release')) { include 'seed-release-unsigned.apk'; rename { 'shell.bin' } }
+    into layout.buildDirectory.dir('labAssets')
+    doLast { if(!new File(destinationDir,'shell.bin').isFile()) throw new GradleException('Missing lab shell') }
+}
+tasks.named('preBuild').configure { dependsOn 'bundleLabShell' }

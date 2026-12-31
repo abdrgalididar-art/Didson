@@ -1,0 +1,15 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'org.didson.genesis.seed'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'org.didson.genesis.seed'
+        minSdk 26
+        targetSdk 34
+        versionCode 70000
+        versionName '700.0'
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+

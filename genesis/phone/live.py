@@ -11,9 +11,22 @@ out.mkdir(exist_ok=True)
 def screenshot(n):
  (out/(n+'.png')).write_bytes(sp.check_output(['adb','exec-out','screencap','-p']))
 def capture():
- shell('uiautomator','dump','/sdcard/g7.xml')
- return ET.fromstring(shell('cat','/sdcard/g7.xml'))
-def find(text,swipe=False,tries=6):
+ result=shell('uiautomator','dump','/sdcard/g7.xml')
+ if 'dumped' not in result:raise ET.ParseError(result[:120])
+ tree=ET.fromstring(shell('cat','/sdcard/g7.xml'))
+ # On the first AVD boot, Launcher can stall while changing resolution.
+ # Only acknowledge the Wait button of that system dialog, on this emulator.
+ if any('Pixel Launcher isn' in x.get('text','') for x in tree.iter('node')):
+  for x in tree.iter('node'):
+   if x.get('text')=='Wait':
+    a,b,c,d=map(int,re.findall(r'\d+',x.get('bounds')))
+    print('Waiting for Pixel Launcher',flush=True)
+    shell('input','tap',str((a+c)//2),str((b+d)//2))
+    time.sleep(3)
+    raise ET.ParseError('launcher busy')
+ return tree
+def find(text,swipe=False,tries=10):
+ missed=0
  for i in range(tries):
   try:
    tree=capture()
@@ -27,8 +40,9 @@ def find(text,swipe=False,tries=6):
     if d<=b or c<=a:continue
     print('FOUND',text,t[:80],flush=True)
     return str((a+c)//2),str((b+d)//2)
-  if swipe and i in [1,3,5]:shell('input','swipe','485','1670','485','760','360')
-  time.sleep(.5)
+  missed+=1
+  if swipe and missed in [2,4,7]:shell('input','swipe','485','1670','485','980','440')
+  time.sleep(1)
  raise RuntimeError('Not visible: '+text)
 def tap(text,**opts):
  x,y=find(text,**opts)
@@ -36,14 +50,17 @@ def tap(text,**opts):
  time.sleep(.85)
 def launch(name,kind):
  print('START',shell('am','start','-W','-n',name+'/.MainActivity')[-190:])
- time.sleep(5)
+ time.sleep(7)
+ find('Верфь EGO',swipe=True)
  screenshot(kind+'-main')
  tap('Верфь EGO',swipe=True)
  time.sleep(.8)
  screenshot(kind+'-dock')
 def drive():
  print('CPU',shell('getprop','ro.product.cpu.abilist'))
+ time.sleep(12)
  shell('wm','size','1080x2160');shell('wm','density','380');shell('input','keyevent','82')
+ time.sleep(8)
  print(adb('install','-t','genesis/app/build/outputs/apk/debug/app-debug.apk'))
  launch('org.didson.genesis','android')
  find('В игре №2')
@@ -71,6 +88,7 @@ def drive():
  print(adb('install',str(apk)))
  launch('org.didson.genesis.seed','branch')
  find('В игре №3')
+ find('ВЕТКА И ОСНОВНАЯ ИГРА')
  print('PHONE_GENESIS_CHILD_RUNNING')
  apk.unlink()
 try:drive()

@@ -110,14 +110,18 @@ def drive():
  screenshot('automatic')
  print('PHONE_AUTONOMOUS_BEFORE_TAP',flush=True)
  first=check(1)
+ # Keep the live journal from updating while UIAutomator reads its accessibility tree.
+ # The first release has already been produced. A speed button resumes real simulation.
+ tap('Пауза',swipe=True)
+ print('PHONE_FREEZE_FOR_INSPECTION',flush=True)
  tap('Изобретения',swipe=True)
  find('Чертёж')
  screenshot('devices')
  tap('Чертёж')
- find('Когда срабатывает',swipe=True)
+ find('Когда срабатывает')
  screenshot('scheme')
  tap('Код')
- find('devices900.js',swipe=True)
+ find('devices900.js')
  screenshot('functions')
  shell('input','swipe','485','725','485','1800','310')
  time.sleep(.6)
@@ -146,6 +150,7 @@ def drive():
  else:tap('Собрать следующую версию',swipe=True)
  wait_download(2)
  if signed:
+  tap('Пауза',swipe=True)
   find('APK №2 готов',swipe=True)
   screenshot('second')
   tap('Автосборка EGO',swipe=True)

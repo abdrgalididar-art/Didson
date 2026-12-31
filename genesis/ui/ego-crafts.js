@@ -263,18 +263,33 @@ function invent(w,parent=[],counter=0,prior=null,learning=true){
  const choices=pool.map(q=>previous.concat([q.r]));
  return {net:n,choices,report:{count:candidates.length,finalists:pool.length,training:n.steps-before,feedback,seen:w.tick,needs:ctx.need,estimates:pool.map(q=>[q.predicted,q.test])}}
 }
+// Reorder the actual failed design once, keeping its material and at most
+// two secondary operations. Every repair is subject to the same four gates.
+function revise(set,trial,parent){
+ const old=set.at(-1),a=trial.before,b=trial.after;
+ if(trial.ok||!valid(old)||trial.cause===6)return null;
+ const loss=(k,s)=>b[k]-a[k]+25*(a[s]/Math.max(1,a.people)-b[s]/Math.max(1,b.people));
+ const k=trial.cause===7?1:trial.cause===8?0:+(loss('dry','water')>=loss('lean','food'));
+ const ops=[k,1-k,...old.slice(4).filter(x=>x>1)].slice(0,4);
+ for(const wait of [1,2,3]){
+  const patch=[2,old[1],1,wait,...ops],next=set.slice(0,-1).concat([patch]);
+  if(key(patch)!==key(old)&&!parent.some(r=>key(patch)===key(r))&&validSet(next))return next
+ }
+ return null
+}
 // Feed the actual paired world trial back into the next round, even after a rejection.
 // The target concerns the whole trial. It cannot attribute all gains to one module.
 function feedback(n,w,r,trial){
  if(!validNet(n)||!valid(r))throw Error('Нет обучаемой программы');
  const a=trial.before,b=trial.after;
- const gain=trial.ok?Math.tanh(.2+.28*(b.people-a.people)+.25*(a.miss-b.miss)+.1*Math.log1p(trial.fired)+.04*(b.taught-a.taught)+.018*(b.goods-a.goods)):-.8;
+ const safety=trial.cause===undefined?0:Math.tanh((a.dry-b.dry+a.lean-b.lean)/200);
+ const gain=trial.ok?Math.tanh(.2+.35*safety+.28*(b.people-a.people)+.25*(a.miss-b.miss)+.1*Math.log1p(trial.fired)+.04*(b.taught-a.taught)+.018*(b.goods-a.goods)):-.8+.16*Math.min(0,safety);
  const x=features(r,context(w));
  const start=value(n,x);
  for(let i=0;i<6;i++)value(n,x,gain);
  return {gain,start,end:value(n,x),used:trial.fired,passed:trial.ok}
 }
-const api={feedback,names,actions,results,materials,triggers,title,key,valid,validSet,program,source,interpret,engine,context,validNet,invent,net};
+const api={revise,feedback,names,actions,results,materials,triggers,title,key,valid,validSet,program,source,interpret,engine,context,validNet,invent,net};
 g.Crafts900=api;
 if(typeof module!=='undefined')module.exports=api
 })(globalThis);

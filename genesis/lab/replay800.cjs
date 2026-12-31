@@ -4,7 +4,8 @@
 const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const scripts='commons trails horizons artels ego-forecast ego-policy ego-kernel ego-sensor ego-route ego-synth ego-born ego-forge ego-city ego ego-dispatch ego-shipyard ego-crafts ego-school ego-genome ego-ferry united'.split(' ');
 function load(root,child=false){
- const g=vm.createContext({document:{documentElement:{style:{setProperty(){}}}}},{codeGeneration:{strings:false,wasm:false}});
+ const g=vm.createContext(vm.constants?.DONT_CONTEXTIFY||{},{codeGeneration:{strings:false,wasm:false}});
+ g.document={documentElement:{style:{setProperty(){}}}};
  const read=name=>fs.readFileSync(path.join(root,name),'utf8');
  for(const n of fs.readdirSync(path.join(root,'ui')))if(n.endsWith('.js'))new vm.Script(read('ui/'+n),{filename:n});
  new vm.Script(read('index.html').split('<script>')[1].split('</script>')[0],{filename:'index.html'});

@@ -647,7 +647,7 @@
       if(native?.exportJourney){native.exportJourney();return}
       const f=new Blob([window.exportJourney()],{type:'application/json'});
       if(f.size>backupLimit)throw Error();
-      const a=el('a');a.href=URL.createObjectURL(f);a.download='Genesis-1000-EGO-'+s.tick+'.json';a.click();
+      const a=el('a');a.href=URL.createObjectURL(f);a.download='Genesis-1100-EGO-'+s.tick+'.json';a.click();
       setTimeout(()=>URL.revokeObjectURL(a.href),10000)
     }catch(_){notify('Не удалось сохранить мир с EGO. Проверь размер данных.')}
   };

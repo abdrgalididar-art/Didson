@@ -66,12 +66,14 @@ async function main(){
   await send('Page.navigate',{url:dest});
   await until('document.readyState==="complete" && document.querySelector("#uDevice900") && !document.querySelector("#desk900").hidden');
   await sleep(1000);
-  for(let i=0;i<135;i++){
+  for(let i=0;i<380;i++){
     if(await evaluate("Crafts900.program().length>0"))break;
     await sleep(450)
   }
   console.log('status',await evaluate('[Foundry800.status(),Crafts900.program(),document.querySelector("#uNotice").textContent, !!s.united]'));
-  assert(await evaluate('Crafts900.program().length>0'));await screenshot('map');
+  assert(await evaluate('Crafts900.program().length>0'));
+  if(!await evaluate('paused'))await tap(center('#uPause'));
+  await screenshot('map');
   await evaluate('document.getElementById("uDevice900").scrollIntoView({block:"center"})');await sleep(180);await tap(center('#uDevice900'));
   await until('!!document.querySelector("#jBack")');
   for(const [w,h] of [[384,840],[320,640],[1024,884]]){
@@ -108,7 +110,22 @@ async function main(){
   await tapq('#aSave');await until('!!document.querySelector("[data-cmd=saveEgo]")');
   await screenshot('saves');
   await tapq('[data-pane="map"]');
+  await tapq('#uFutures');await until('!!document.querySelector("#fBack")');
+  for(const [w,h] of [[320,680],[384,840],[1024,884]]){
+   await metrics(w,h);await sleep(180);
+   const dims=await evaluate('(()=>{const x=document.getElementById("futures1100");return [x.scrollWidth,x.clientWidth,x.querySelector("h1").innerText,x.querySelectorAll(".fRow").length]})()');
+   console.log('FUTURES_VIEW',dims);
+   assert(dims[0]<=dims[1]+1&&dims[2]==='Цена решения'&&dims[3]===10);
+   await screenshot('decision'+w)
+  }
+  await metrics(384,840);await sleep(200);
+  for(let n=0;n<4;n++){
+   await tapq('[data-time="'+n+'"]');
+   await until('document.querySelector("#futures1100 .fResult b").innerText.includes("+'+(n+1)*30+' дн.")')
+  }
+  assert(await evaluate('Foundry800.validArchive(JSON.parse(exportJourney()).developer)'));
+  await tapq('#fBack');await until('!document.querySelector("#futures1100")');
   await tapq('#uBuild800');await sleep(350);await screenshot('browser-build');
-  assert.deepEqual(errors,[]);console.log('GENESIS_1000_BROWSER_OK')
+  assert.deepEqual(errors,[]);console.log('GENESIS_1100_BROWSER_OK')
 }
 main().catch(async e=>{console.error(e,errors,diagnostics);await screenshot('failed').catch(()=>{});process.exitCode=1}).finally(()=>{chrome.kill('SIGTERM');chrome.once('close',()=>fs.rmSync(profile,{recursive:true,force:true,maxRetries:4}))});

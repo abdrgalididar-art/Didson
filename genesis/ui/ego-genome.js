@@ -128,6 +128,26 @@ function generate(...args){const a=trial(...args);for(let i=0;i<11;i++)a.batch()
 function summary(w){
  return {lessons:w.school1000?.lessons||0,proofs:w.school1000?.proofs||0,relays:w.school1000?.relays||0,extra:w.school1000?.extra.reduce((a,b)=>a+b,0)||0,used:w.crafts900?.total||0,parts:w.crafts900?.spent||0,people:w.people.length,miss:w.commons.stats.shortMeals,dead:w.totals.hunger,made:w.totals.made,taught:w.totals.taught,goods:w.ferry?.carried||0,tick:w.tick}
 }
+// Count the shortfall of one supper in each settlement just after sunset.
+// Stored water and prepared meals count. Surplus elsewhere cannot cover a
+// resident here. This is a buffer reading, separate from missed meals.
+function reserve(w,ledger){
+ const heads=w.homes.map(()=>0);
+ for(const p of w.people)heads[p.home]++;
+ let food=0,water=0;
+ for(const h of w.homes){
+  const n=heads[h.i];if(!n)continue;
+  const z=w.commons.towns[h.i],f=h.bin[0].length+z.meals.length,q=h.bin[1].length+z.water.length+z.meals.length;
+  food+=f;water+=q;
+  ledger.foodGap+=Math.max(0,n-f);ledger.waterGap+=Math.max(0,n-q);ledger.lives+=n
+ }
+ ledger.food=food;ledger.water=water
+}
+const ledger=()=>({foodGap:0,waterGap:0,lives:0,food:0,water:0});
+function buffered(sim,v){
+ const bp=k=>Math.round(10000*v[k]/Math.max(1,v.lives));
+ return {...summary(sim),food:v.food,water:v.water,dry:bp('waterGap'),lean:bp('foodGap')}
+}
 // Reuse the parent trajectory only for retries from the same frozen origin.
 // A live comparison includes the inhabitants' own local experiments. The
 // outer foundry is not part of R.step and cannot recursively start a build.
@@ -138,23 +158,30 @@ function rehearsal(R,w,from,to,days=6,reference=null){
   reference.origin=w;reference.parent=from;reference.states??=new Map()
  }
  const a=live?(reference.world??=clone(w)):clone(w),b=clone(w);
+ const guard=live&&!!reference.guard;
+ const prior=guard?(reference.ledger??=ledger()):null,candidate=ledger();
  let n=0;
  function step(){
-  const advance=(sim,p)=>withPlan(p.edition?p:null,()=>{for(let j=0;j<60;j++)R.step(sim,!live)});
+  const advance=(sim,p,v)=>withPlan(p.edition?p:null,()=>{
+   for(let j=0;j<60;j++){
+    R.step(sim,!live);
+    if(guard&&sim.tick%120===0)reserve(sim,v)
+   }
+  });
   if(!live||!reference.states.has(n+1)){
-   advance(a,from);
+   advance(a,from,prior);
    if(live){
     if((n+1)%60===0)R.validateImport(a);
-    reference.states.set(n+1,summary(a))
+    reference.states.set(n+1,guard?buffered(a,prior):summary(a))
    }
   }
-  advance(b,to);
+  advance(b,to,candidate);
   return ++n
  }
  function review(at){
   if(n!==at*2||at>days||at<1)throw Error('Прерывание проверки');
   R.validateImport(a);R.validateImport(b);
-  const before=live?reference.states.get(n):summary(a),after=summary(b);
+  const before=live?reference.states.get(n):summary(a),after=guard?buffered(b,candidate):summary(b);
   const proposed=to.crafts?.at(-1);
   const id=proposed&&C.key(proposed);
   const module=b.crafts900?.modules.find(m=>m.id===id);
@@ -165,11 +192,15 @@ function rehearsal(R,w,from,to,days=6,reference=null){
   const lessons=after.lessons-(w.school1000?.lessons||0);
   const changed=to.school&&JSON.stringify(to.school)!==JSON.stringify(from.school);
   const demonstrated=!changed||!w.teach||(lessons>0&&practical>0);
-  return {before,after,fired,practical,lessons,demonstrated,output:module?.output,ok:demonstrated&&(!fresh||fired>0)&&after.people>0&&after.dead<=before.dead&&after.miss<=before.miss&&after.people>=before.people}
+  const cause=!after.people?1:after.dead>before.dead?2:after.miss>before.miss?3:after.people<before.people?4:
+   fresh&&!fired?5:!demonstrated?6:guard&&after.dry-before.dry>100?7:guard&&after.lean-before.lean>100?8:0;
+  const result={before,after,fired,practical,lessons,demonstrated,output:module?.output,ok:!cause};
+  if(guard)result.cause=cause;
+  return result
  }
  return {step,review,finish(){return review(days)}}
 }
-const api={school:S,get testing(){return shadow},get active(){return !!plan},get current(){return plan},rank,features,install,withPlan,ferry,labels,files,observed,counts,seedPlan,valid,trial,generate,rehearsal,summary};
+const api={reserve,ledger,school:S,get testing(){return shadow},get active(){return !!plan},get current(){return plan},rank,features,install,withPlan,ferry,labels,files,observed,counts,seedPlan,valid,trial,generate,rehearsal,summary};
 g.GenesisGenome=api;
 if(typeof module!=='undefined')module.exports=api
 })(globalThis);

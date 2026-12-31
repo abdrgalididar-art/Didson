@@ -99,7 +99,14 @@ test('1000 · imported data cannot replace the local signing history or fetch ex
  const a=launch(new Map(),true);assert(restore(a,JSON.stringify(d)));
  assert.equal(a('GenesisGenome.current.edition'),85);assert(!a('Foundry800.status().includes("APK №85")'));
  a('Foundry800.tick(s.united);advance1000(61000);Foundry800.tick(s.united);advance1000(500);for(let i=0;i<2&&!built1000;i++)advance1000(16000)');
+ // A restored design may legitimately lose the longer paired trial. Never
+ // force promotion. Verify the imported program survives until a real pass.
+ for(let round=0;round<4&&!a('built1000');round++){
+  assert(a('Foundry800.records[0].applied===false&&GenesisGenome.current.edition===85'));
+  a('for(let j=0;j<3600;j++)GenesisUnited.step(s.united);s.tick=s.united.tick;advance1000(61000);Foundry800.tick(s.united);advance1000(500)')
+ }
  assert.equal(a('built1000?.edition'),1);
+ assert.equal(a('Foundry800.state.working'),true);
  assert(!restore(a,archive()));
  a('Foundry800.compiled("")');assert.equal(a('GenesisGenome.current.edition'),85)
 });

@@ -22,7 +22,7 @@ function run(seed,cycles=4){
   for(const [key,v] of [...alarms])if(v.deadline<=clock){alarms.delete(key);v.f()}
   let j=0;while(queue.length){queue.shift()();assert(++j<190)}
  }
- const output=[];
+ const output=[];let attempts=0;
  for(let round=0;round<cycles;round++){
   const former=G.current?.edition||0;
   const start=JSON.stringify(b);
@@ -32,20 +32,24 @@ function run(seed,cycles=4){
   const current=G.current?.edition||0;
   assert(current===former||current===former+1);
   const record=JSON.parse(memory.get('genesis.900.preview'));
-  const result=record.history[0];
+  const result=record.history[0],batches=record.counter-attempts;
+  assert(batches>=1&&batches<=3);
+  const outcomes=record.history.slice(0,batches).flatMap(x=>x.report.design.trials);
+  assert.equal(outcomes.filter(t=>t.passed).length,+(current>former));
+  attempts=record.counter;
   if(current>former)assert(result.applied&&result.replay.ok&&result.replay.fired>0);
   const before=b.crafts900?.total||0;
   G.withPlan(null,()=>{for(let j=0;j<3600;j++)R.step(a,false)});
   for(let j=0;j<3600;j++)R.step(b,false);
   R.validateImport(a);R.validateImport(b);
   const info=w=>[w.people.length,w.commons.stats.shortMeals,w.totals.hunger,w.totals.made,w.totals.taught,w.ferry.carried];
-  output.push([seed,b.day,current,+(current>former),C.program().map(C.key).join('|')||'-',record.deviceNet.steps,result.report.design.trials.length,
+  output.push([seed,b.day,current,+(current>former),C.program().map(C.key).join('|')||'-',record.deviceNet.steps,batches,outcomes.length,outcomes.filter(t=>!t.passed).length,
    (b.crafts900?.total||0)-before,b.crafts900?.linked||0,...info(a),...info(b)])
  }
  G.install(null);return output
 }
 const labels='people,missed,starved,tools,lessons,cargo'.split(',');
-console.log(['seed','day','version','accepted','modules','trainingSteps','trials','usesThisCycle','linkedTotal',...labels.map(x=>'base_'+x),...labels].join(','));
+console.log(['seed','day','version','accepted','modules','trainingSteps','batches','trials','rejected','usesThisCycle','linkedTotal',...labels.map(x=>'base_'+x),...labels].join(','));
 for(let i=0;i<Number(process.argv[2]||12);i++){
  for(const line of run(81+701*i,Number(process.argv[3]||4)))console.log(line.join(','))
 }

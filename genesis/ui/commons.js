@@ -1,7 +1,7 @@
 // Genesis 81–100. All inputs are physical units or observations made before the decision.
 (function(root){
 'use strict';
-function create({unit,note,act,finish,remember,push,person,physical,range,clamp,label,goods,members,names}){
+function create({useGift,unit,note,act,finish,remember,push,person,physical,range,clamp,label,goods,members,names}){
 const titles=['Водосбор','Огород','Кухня'],seasons=['Весна','Лето','Осень','Зима'],costs=[4,3,3];
 const actions=['raise','fill','sow','pick','cook','mend'];
 const keys='built mended stored drawn reserveDays planted crops collected wilted meals served ballots postponed reviews avoided revised adopted protected service lives shortMeals spentRaw routes reciprocated'.split(' ');
@@ -66,7 +66,7 @@ function supper(w,h,a){
  const z=w.commons.towns[h.i],portion=z.meals.shift();
  if(!portion)return false;
  w.spent++;w.totals.consumed++;w.totals.fed++;w.commons.stats.served++;z.serve++;
- a.health=Math.min(7,a.health+2);a.energy=Math.min(100,a.energy+13);
+ a.health=Math.min(7,a.health+2);a.energy=Math.min(100,a.energy+(portion.warm?21:13));
  const maker=person(w,portion.cook);
  if(maker&&maker!==a&&a.health<7)maker.trust+=.3;
  return true
@@ -128,7 +128,7 @@ function service(w,h,a,n,peers,urgent){
 }
 function complete(w,h,a,j){
  const c=w.commons,z=c.towns[h.i],S=c.stats,i=j.i,x=j.load,b=z.sites[i],lot=z.lot;
- let msg='';
+ let msg='';j.completed=true;
  function wear(){b.hp--;b.uses++;S.service++}
  function spend(m){w.spent+=m;w.totals.consumed+=m}
  if(j.task==='raise'&&lot&&lot.i===i&&!b){
@@ -153,16 +153,17 @@ function complete(w,h,a,j){
  }else if(j.task==='pick'&&z.crop&&z.crop.ripe<=w.day){
   const m=Math.min(z.crop.size,Math.max(0,h.limit-h.bin[0].length));
   for(let n=0;n<m;n++)h.bin[0].push(unit(w,0,h.i,a.id,0,'seed-'+z.crop.source));
-  S.collected+=m;z.pick+=m;w.totals.harvest+=m;h.harvest+=m;z.crop.size-=m;
+  if(!m)j.completed=false;S.collected+=m;z.pick+=m;w.totals.harvest+=m;h.harvest+=m;z.crop.size-=m;
   msg='Посев '+z.crop.by+' · собрал '+m;
   if(!z.crop.size){S.crops++;z.crop=null}if(m){remember(a,0);if(S.crops<=4||z.pick%10===0)log(w,h,a.id,label(a)+' · '+msg,'farm')}
  }else if(j.task==='cook'&&b?.hp){
   spend(2);S.spentRaw++;wear();
   for(const t of x.slice(0,2)){t.cook=a.id;t.kitchen=w.day;z.meals.push(t)}
+  if(w.horizon&&useGift(w,h.i,1))for(const portion of x.slice(0,2))portion.warm=true;
   S.meals+=2;a.cooked=(a.cooked||0)+2;msg='Похлёбка · две порции готовы';
   if(a.cooked===2)log(w,h,a.id,label(a)+' приготовил первые две порции','cook')
  }else{
-  for(const t of x)h.bin[t.k].push(t);msg='Условия изменились. Вернул материалы.'
+  j.completed=false;for(const t of x)h.bin[t.k].push(t);msg='Условия изменились. Вернул материалы.'
  }
  finish(w,a,msg)
 }
@@ -237,13 +238,13 @@ function record(w){
 function validate(w,check,units){
  const c=w.commons,nat=x=>Number.isSafeInteger(x)&&x>=0,arr=(x,n)=>Array.isArray(x)&&x.length<=n;
  const three=x=>arr(x,3)&&x.length===3,nums=(x,n)=>arr(x,n)&&x.length===n&&x.every(nat);
- check((w.v===100||w.v===120)&&c&&nat(c.since)&&c.since<=w.tick&&['works','adapt','prepare'].every(k=>typeof c[k]==='boolean')&&
-      keys.every(k=>nat(c.stats[k]))&&arr(c.towns,4)&&c.towns.length===4,'commons');
+ check((w.v===100||w.v===120||w.v===200)&&c&&nat(c.since)&&c.since<=w.tick&&['works','adapt','prepare'].every(k=>typeof c[k]==='boolean')&&
+      keys.every(k=>nat(c.stats[k]))&&arr(c.towns,w.homes.length)&&c.towns.length===w.homes.length,'commons');
  check(arr(c.events,64)&&arr(c.kin,240)&&arr(c.tests,36)&&arr(c.timeline,168),'archive');
- function review(t){return t&&nat(t.n)&&nat(t.i)&&t.i<4&&nums(t.plan,3)&&t.plan.every(k=>k<names.length)&&nat(t.actual)&&nat(t.full)&&nat(t.bare)}
- check(c.tests.every(review)&&c.timeline.every(t=>t&&nat(t.day)&&nat(t.n)&&nat(t.def))&&c.events.every(t=>t&&nat(t.home)&&t.home<4&&typeof t.text==='string'),'chronicle');
+ function review(t){return t&&nat(t.n)&&nat(t.i)&&t.i<w.homes.length&&nums(t.plan,3)&&t.plan.every(k=>k<names.length)&&nat(t.actual)&&nat(t.full)&&nat(t.bare)}
+ check(c.tests.every(review)&&c.timeline.every(t=>t&&nat(t.day)&&nat(t.n)&&nat(t.def))&&c.events.every(t=>t&&nat(t.home)&&t.home<w.homes.length&&typeof t.text==='string'),'chronicle');
  const seen=new Set();
- for(const a of c.kin){check(a&&typeof a.id==='string'&&!seen.has(a.id)&&nat(a.at)&&a.at<4&&nat(a.gen)&&(!a.parent||typeof a.parent==='string'),'family');seen.add(a.id)}
+ for(const a of c.kin){check(a&&typeof a.id==='string'&&!seen.has(a.id)&&nat(a.at)&&a.at<w.homes.length&&nat(a.gen)&&(!a.parent||typeof a.parent==='string'),'family');seen.add(a.id)}
  for(const a of w.people){
   check(seen.has(a.id),'missing family');
   const j=a.work;if(!j)continue;
@@ -256,7 +257,7 @@ function validate(w,check,units){
  }
  let water=0,food=0;
  for(const z of c.towns){
-  check(z&&three(z.sites)&&nums(z.risk,2)&&nums(z.bad,2)&&nums(z.prior,2)&&nums(z.outlook,2)&&nums(z.relations,4)&&
+  check(z&&three(z.sites)&&nums(z.risk,2)&&nums(z.bad,2)&&nums(z.prior,2)&&nums(z.outlook,2)&&nums(z.relations,w.homes.length)&&
    arr(z.weather,4)&&z.weather.length===4&&z.weather.every(m=>nums(m,3))&&arr(z.history,32)&&z.history.every(t=>t&&nat(t.n))&&
    arr(z.lessons,15)&&z.lessons.every(review)&&nat(z.miss)&&nat(z.draw)&&nat(z.pick)&&nat(z.serve),'village');
   if(z.vote)check(nat(z.vote.i)&&z.vote.i<3&&typeof z.vote.why==='string','vote');
@@ -272,7 +273,7 @@ function validate(w,check,units){
  }
  check(c.stats.stored===water+c.stats.drawn&&c.stats.meals===food+c.stats.served,'reserve ledger')
 }
-return {upgrade,birth,death,observe,supper,decide,service,complete,delay,delivery,material,exchange,record,validate,site,titles,costs,seasons,kin}
+return {town,upgrade,birth,death,observe,supper,decide,service,complete,delay,delivery,material,exchange,record,validate,site,titles,costs,seasons,kin}
 }
 root.GenesisCommons=create;
 if(typeof module!=='undefined')module.exports=create;

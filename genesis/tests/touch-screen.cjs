@@ -645,7 +645,7 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     console.log('GENESIS_VALLEY_OK');
   }
   {
-    const R=require('../ui/united.js'),w=R.start(6);
+    const R=require('../ui/united.js'),w=R.start(6,{previous:true});
     while(w.tick<20149)R.step(w);
     const data=JSON.stringify({format:'genesis-world-1',world:{tick:w.tick,united:w}});
     assert.ok(await evaluate("paused=true;window.importWorld("+JSON.stringify(data)+")"));
@@ -678,14 +678,14 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     await until("!document.querySelector('#uAtlas').hidden&&!document.querySelector('#uPaths').hidden");
     await tap(center('[data-scope=lab]'));await until("document.querySelector('[data-experiment=routes]')!=null");
     await tap(center('[data-experiment=routes]'));
-    await until("document.querySelectorAll('.cxRow').length===19");
+    await until("document.querySelectorAll('.cxRow').length===26");
     assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.cxRow')[3].children,x=>x.textContent)"),['Пропущено пайков','0','28']);
     await screenshot('trails-compare');assert.equal(await evaluate('window.exportWorld()'),data);
     console.log('GENESIS_TRAILS_OK discovery, relay, personal map, paired worlds');
     await tap(center('[data-pane=map]'));
     await tap(center('[data-scope=food]'));await until("document.querySelector('[data-scope=food]').getAttribute('aria-pressed')==='true'");
     await tap(center('[data-scope=lab]'));await until("document.querySelector('[data-experiment=works]')!=null");
-    await tap(center('[data-experiment=works]'));await until("document.querySelectorAll('.cxRow').length===19");
+    await tap(center('[data-experiment=works]'));await until("document.querySelectorAll('.cxRow').length===26");
     await screenshot('communities-compare');
     assert.equal(await evaluate('window.exportWorld()'),data);
     await tap(center('[data-pane=homes]'));await until("document.querySelectorAll('.cxTown').length===4");
@@ -718,7 +718,7 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     const {identifier}=await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem("genesis01",'+JSON.stringify(fixture)+');window.GenesisAI={ready:()=>false,hasModel:()=>false,isModelEnabled:()=>false}'});
     await send('Page.reload',{ignoreCache:true});await sleep(500);
     await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
-    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),120);
+    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),200);
     assert.equal(await evaluate("localStorage.getItem('genesis.before100')"),fixture);
     await send('Page.removeScriptToEvaluateOnNewDocument',{identifier});
     console.log('GENESIS_80_UPGRADE_OK');
@@ -726,12 +726,67 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     const init100=await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem("genesis01",'+JSON.stringify(prior)+');'});
     await send('Page.reload',{ignoreCache:true});await sleep(500);
     await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
-    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),120);
+    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),200);
     assert.equal(await evaluate("localStorage.getItem('genesis.before120')"),prior);
     assert.equal(await evaluate("localStorage.getItem('genesis.before100')"),fixture);
     await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:init100.identifier});
     await tap(center('#openData'));await until("!!document.querySelector('[data-cmd=restore100]')");
     console.log('GENESIS_100_UPGRADE_OK');
+    // No hook into the live simulation. Load a real 120.0 save on a clean start.
+    const raw120=JSON.stringify(require('./fixtures/united120.json').world);
+    const init120=await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem("genesis01",'+JSON.stringify(raw120)+');'});
+    await send('Page.reload',{ignoreCache:true});await sleep(550);
+    await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
+    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),200);
+    assert.equal(await evaluate("localStorage.getItem('genesis.before200')"),raw120);
+    await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:init120.identifier});
+    await tap(center('#openData'));await until("!!document.querySelector('[data-cmd=restore120]')");
+    console.log('GENESIS_120_UPGRADE_OK');
+    const gen=R.start(6);while(gen.tick<26057)R.step(gen);
+    const packed=JSON.stringify({format:'genesis-world-1',world:{tick:gen.tick,united:gen}});
+    assert.ok(await evaluate("paused=true;window.importWorld("+JSON.stringify(packed)+")"));
+    await until("!document.querySelector('#uAtlas').hidden");
+    await trTap('#uBanks [data-bank="1"]');
+    await until("document.querySelector('#uBanks [data-bank=\"1\"]').getAttribute('aria-pressed')==='true'");
+    assert.ok(await evaluate("document.querySelector('#uFocus').textContent.includes('Утёс')||/Перевал|Заря|Маяк/.test(document.querySelector('#uFocus').textContent)"));
+    const widthFits=async()=>assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1&& !document.querySelector('#union80').innerText.includes('undefined')"));
+    for(const [width,height] of [[320,640],[360,740],[384,840]]){
+      await metrics(width,height);await sleep(110);await widthFits();
+      if(width===384)await screenshot('east-map');
+    }
+    await trTap('[data-scope=trails]');await until("!!document.querySelector('#uPaths .trSelected')");
+    const pin=gen.trails.spots.find(p=>p.at>=4&&p.founder);
+    await tap(pinSpot({...pin,x:pin.x-360}));
+    assert.ok((await evaluate("document.querySelector('#uPaths .trSelected').innerText")).includes(pin.name));
+    await trTap('#uBanks [data-era=ford]');
+    await until("document.querySelectorAll('.hzPlanks .done').length===10");
+    await screenshot('east-bridge');
+    for(const tab of ['jobs','shop','ally']){
+      await trTap('#uInfo [data-era='+tab+']');
+      await until("document.querySelector('#uInfo [data-era="+tab+"]').getAttribute('aria-pressed')==='true'");
+      for(const [width,height] of [[320,640],[360,740],[384,840]]){
+        await metrics(width,height);await sleep(100);await widthFits();
+        if(width===384)await screenshot('east-'+tab);
+      }
+      if(tab==='jobs'){
+        assert.equal(await evaluate("document.querySelectorAll('#uInfo .hzHome').length"),56);
+        await trTap('#uInfo [data-skill="0"]');
+        assert.equal(await evaluate("document.querySelectorAll('#uInfo .hzHome').length"),gen.people.filter(a=>a.trade.role===0).length)
+      }
+      if(tab==='shop'){
+        assert.ok((await evaluate("document.querySelector('#uInfo .hzHero').innerText")).includes('№49'));
+        await trTap('#uInfo [data-workshop="3"]');
+        assert.equal(await evaluate("document.querySelectorAll('#uInfo h2').length"),2)
+      }
+    }
+    await trTap('[data-pane=map]');await trTap('[data-scope=lab]');await trTap('[data-experiment=devices]');
+    await until("document.querySelectorAll('.cxRow').length===26");
+    assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.cxRow')[3].children,x=>x.textContent)"),['Пропущено пайков','6','83']);
+    assert.equal(await evaluate('window.exportWorld()'),packed);
+    await trTap('[data-pane=map]');await trTap('#uGift');await trTap('[data-item="12"]');
+    await evaluate("window.scrollTo(0,0)");await sleep(100);await tap(center('#uMap'));
+    await until("JSON.parse(exportWorld()).world.united.loose.some(x=>x.item.special==='book'&&x.x>360)");
+    console.log('GENESIS_200_OK two banks, physical gifts, professionals, bridge, designs, pacts, 40-day comparison');
     console.log('GENESIS_UNITED_OK');
   }
   assert.deepEqual(errors,[]);

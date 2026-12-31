@@ -10,11 +10,11 @@ const workers=(w,k)=>w.people.filter(a=>a.work?.task===k);
 test('81 · update a real 80.0 snapshot with a courier, backup and no second issuance',()=>{
  const w=copy(legacy.world.united);
  const bag=copy(w.people.find(a=>a.work?.load?.length).work.load);
- R.upgrade(w);assert.equal(w.v,120);assert.equal(w.tick,13200);assert.equal(w.issued,legacy.world.united.issued);
+ R.upgrade(w);assert.equal(w.v,200);assert.equal(w.tick,13200);assert.equal(w.issued,legacy.world.united.issued);
  assert.deepEqual(w.people.find(a=>a.work?.load?.length).work.load,bag);
  const next=copy(w);R.upgrade(w);assert.deepEqual(w,next);
  const m=new Map([['genesis01',JSON.stringify(legacy.world)]]);
- let f=game(m);assert.equal(f('s.united.v'),120);assert.equal(m.get('genesis.before100'),JSON.stringify(legacy.world));
+ let f=game(m);assert.equal(f('s.united.v'),200);assert.equal(m.get('genesis.before100'),JSON.stringify(legacy.world));
  assert.equal(f('runUnitedSpan(10)'),10);assert(f('restore80()'));assert.equal(f('s.tick'),13200);
  f=game(m);assert.equal(f('s.tick'),13200);assert(f('openPrevious()'));assert.equal(f('s.tick'),14400)
 });
@@ -57,7 +57,7 @@ test('90 · death on the walk leaves the material at the scene',()=>{
 });
 test('91–94 · two water carriers deliver seven units. The heavy attempt fails and the revision passes',()=>{
  // Replay the published 100.0 trial without the new food and water sources.
- const w=advance(world(6,{routes:false}),20891),c=w.commons;
+ const w=advance(world(6,{routes:false,previous:true}),20891),c=w.commons;
  const old=c.tests.find(t=>t.n===19),better=c.tests.find(t=>t.n===20);
  assert.equal(old.actual,7);assert.equal(better.actual,7);assert(!old.ok);assert(better.ok);
  assert(old.full>better.full);assert.equal(old.bare,better.bare);
@@ -78,7 +78,7 @@ test('96–97 · descendants, reciprocity, bounded time series and no loss of au
 });
 test('98 · five paired controls start from identical copies, repeat and never modify the live world',()=>{
  // Replay the published 100.0 trial without the new food and water sources.
- const w=advance(world(6,{routes:false}),20891),before=JSON.stringify(w);
+ const w=advance(world(6,{routes:false,previous:true}),20891),before=JSON.stringify(w);
  for(const k of ['works','teach','adapt','prepare','aid']){
   const trial=R.compare(w,k,40);assert.deepEqual(trial,R.compare(w,k,40));assert.equal(JSON.stringify(w),before);
   if(k==='works')assert(trial.branches[0].water>trial.branches[1].water)

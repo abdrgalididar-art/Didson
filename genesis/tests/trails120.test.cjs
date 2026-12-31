@@ -11,7 +11,7 @@ test('101 · migrate in-progress 100.0 harvest and workshop deliveries exactly o
  assert(old.united.people.some(a=>a.work?.kind==='community'&&a.work.load.length));
  assert(old.united.people.some(a=>a.work?.evaluation));
  const f=game(m),now=JSON.parse(f('exportWorld()')).world;
- assert.equal(now.united.v,120);assert.equal(now.tick,old.tick);
+ assert.equal(now.united.v,200);assert.equal(now.tick,old.tick);
  assert.deepEqual(now.united.people.map(x=>x.work),old.united.people.map(x=>x.work));
  assert.equal(now.united.issued,old.united.issued);assert.equal(now.united.spent,old.united.spent);
  assert.equal(now.united.trails.since,old.tick);
@@ -68,7 +68,7 @@ test('112 · routes, telling, signs, and legacy teaching can be independently di
  assert.equal(d.trails.stats.loads+d.trails.stats.found,0)
 });
 test('113–115 · a resident can use a two-link route after the mentor is gone. Verify cargo and date',()=>{
- const w=sim(world(),20149),f=w.trails,e=f.stories[0];
+ const w=sim(world({previous:true}),20149),f=w.trails,e=f.stories[0];
  assert.equal(e.who,'U42');assert.equal(e.by,'U19');assert.deepEqual(e.chain,['U19','U3']);
  assert(e.after&&e.first&&e.how==='guide');assert.equal(w.totals.gifts,0);assert.equal(w.totals.firstGone,2);
  assert.equal(e.learned,127);assert.equal(w.commons.kin.find(x=>x.id===e.by).died,129);assert.equal(e.day,167);
@@ -76,7 +76,7 @@ test('113–115 · a resident can use a two-link route after the mentor is gone.
  assert.equal(e.duration,48);assert.equal(e.n,2);assert.equal(e.firstUnit,7580);assert.equal(f.stats.found,8)
 });
 test('116 · same-state experiments repeat across all conditions, no PRNG or live world edits',()=>{
- const w=sim(world(),20149),raw=JSON.stringify(w);
+ const w=sim(world({previous:true}),20149),raw=JSON.stringify(w);
  for(const k of ['routes','reports','mentors','marks','teach','works','aid','adapt','prepare']){
   const r=R.compare(w,k,40);assert.deepEqual(r,R.compare(w,k,40));assert.equal(raw,JSON.stringify(w));
   if(k==='routes'){
@@ -104,7 +104,7 @@ test('118 · span results, reload and exact undo restore signs, markers, carrier
  f=game(m);assert(f('spanUndo()'));assert.equal(f('exportWorld()'),original);
 });
 test('119 · malformed path, references or fabricated goods leave both save slots intact',()=>{
- const w=sim(world(),20149),m=new Map(),f=game(m);
+ const w=sim(world({previous:true}),20149),m=new Map(),f=game(m);
  const raw=JSON.stringify({format:'genesis-world-1',world:{tick:w.tick,united:w}});
  assert(f('importWorld('+JSON.stringify(raw)+')'));
  const prev=m.get('genesis.previous.v1');

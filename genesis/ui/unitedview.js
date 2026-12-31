@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const R=window.GenesisUnited,root=$('union80'),colors=['#ffc55e','#91ded3','#ffa287','#c7b7ff'];
+const R=window.GenesisUnited,root=$('union80'),colors=['#ffc55e','#91ded3','#ffa287','#c7b7ff','#eea7c4','#a9da78','#eac479','#9ec8fc'];
 const tabs=[
  ['map','Карта','M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15'],
  ['people','Жители','M16 20v-2a5 5 0 0 0-5-5H8a5 5 0 0 0-5 5v2M13 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M17 4q5 3 0 6M18 14q4 1 3 6'],
@@ -20,10 +20,10 @@ const sub=(name,v)=>'<h2>'+name+'</h2>'+v;
 let trailMode=false,trail=-1,stockMode=false,comparison=null,village=-1;
 let tab='map',chosen='',gift=-1,hits=[],cached=-1,notice='',last=0,raf=0;
 root.innerHTML='<div class="uTop"><h1 id="uTitle"></h1><span id="uSeason"></span></div><div role="status" id="uMessage"></div>'+
- '<div id="uAtlas"><div class="cxModes"><button data-scope="map">Карта</button><button data-scope="food">Запасы</button><button data-scope="trails">Тропы</button><button data-scope="lab">Что, если?</button></div><canvas id="uMap" width="1080" height="840" aria-label="Поселения и жители. Коснитесь жителя, чтобы узнать его цель"></canvas>'+
+ '<div id="uAtlas"><div class="cxModes"><button data-scope="map">Карта</button><button data-scope="food">Запасы</button><button data-scope="trails">Тропы</button><button data-scope="lab">Что, если?</button></div><div id="uBanks" class="hzBanks"></div><canvas id="uMap" width="1080" height="840" aria-label="Поселения и жители. Коснитесь жителя, чтобы узнать его цель"></canvas>'+
  '<div class="uStrip" id="uStats"></div><div class="uBar"><button id="uPause" aria-label="Пауза">Ⅱ</button>'+buttons('rate',[1,8,30,60].map(i=>[i,i+'×']))+'<button id="uGift">Дать</button></div>'+
- '<div id="uNotice"></div><div id="uGiftList" hidden>'+buttons('item',['Яблоко','Вода',...R.names,'Семена','Сковорода','Кувшин','Мотыга','Отмена'].map((v,i)=>[i,v]))+'</div>'+
- '<div id="uPaths" hidden></div><button class="uPanel" id="uFocus"></button><button id="uEstate"></button><div id="uRecent"></div></div>'+
+ '<div id="uNotice"></div><div id="uGiftList" hidden>'+buttons('item',['Яблоко','Вода',...R.names,'Семена','Сковорода','Кувшин','Мотыга',...R.horizon.giftNames,'Отмена'].map((v,i)=>[i,v]))+'</div>'+
+ '<div id="uPaths" hidden></div><button class="uPanel" id="uFocus"></button><div class="hzLinks"><button data-era="jobs">Профессии</button><button data-era="shop">Мастерские</button><button data-era="ally">Договоры</button></div><button id="uEstate"></button><div id="uRecent"></div></div>'+
  '<div id="uList" hidden><div id="uPeople" class="uRow"></div><div id="uProfile"></div><form id="uQuestion"><input maxlength="165" autocomplete="off" id="uAsk" placeholder="Что ты делаешь?" aria-label="Вопрос жителю"><button>Спросить</button></form><div id="uAnswer"></div><div id="uStory"></div></div>'+
  '<div id="uInfo" hidden></div><div class="uTabs">'+tabs.map(([id,name,d])=>'<button data-pane="'+id+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/></svg>'+name+'</button>').join('')+'</div>';
 const canvas=$('uMap'),ctx=canvas.getContext('2d'),paper=document.createElement('canvas');
@@ -115,9 +115,10 @@ function facilities(w,h,now){
 }
 function overlays(w){
  for(const h of w.homes){
+  if(!local(h.i))continue;
   if(!h.active)continue;
   const z=w.commons.towns[h.i],n=w.people.filter(a=>a.home===h.i).length;
-  const x=Math.max(62,Math.min(298,h.x)),y=h.y-6;
+  const x=Math.max(62+bank*360,Math.min(298+bank*360,h.x)),y=h.y-6;
   plate(x-58,y-29,116,58,'#102b32f5',9);
   for(const [k,q] of [h.bin[0].length,h.bin[1].length,z.water.length].entries()){
    const row=y-16+k*16,max=k===2?z.sites[0]?.cap||1:Math.max(n*3,q,1);
@@ -146,8 +147,9 @@ function trailIcon(p,x,y,r,on){
 }
 function trailLayer(w,now){
  const f=w.trails;
- pen.fillStyle='#071f27a8';pen.fillRect(0,0,360,280);
+ pen.fillStyle='#071f27a8';pen.fillRect(360*bank,0,360,280);
  for(const p of f.spots){
+  if(!local(p.at))continue;
   const a=w.homes[p.at];
   if(!p.founder)continue;
   const d='M'+a.x+' '+a.y+' L'+p.x+' '+p.y;
@@ -157,23 +159,26 @@ function trailLayer(w,now){
   pen.lineDashOffset=paused?0:-(now/160)%9;path(d,'',color,p.i===trail?3.4:2,known?[6,3]:[2,5]);pen.lineDashOffset=0;
  }
  for(const h of w.homes){
+  if(!local(h.i))continue;
   const x=h.x,y=h.y;
   if(!h.active)continue;
   cottage(x,y-6,colors[h.i]);
   plate(x-27,y+9,54,15,'#0c292bf2',6);txt(x,y+17,h.name,'#fff4d7',10)
  }
  for(const p of f.spots){
+  if(!local(p.at))continue;
   if(!p.founder)continue;
   const {x,y,i}=p,on=i===trail;
   if(on)oval(x,y,17,17,'#fff9af33','#ffe6a5',1);
   trailIcon(p,x,y,on?12:10,on);
   // The island grove sits below the nameplate for Ключ. Keep its badge on the right.
-  const tx=i===6?x+36:Math.max(18,Math.min(342,x)),ty=i===6?y:y<55?y+22:y-23;
+  const tx=i%8===6?x+36:Math.max(18+bank*360,Math.min(342+bank*360,x)),ty=i%8===6?y:y<55?y+22:y-23;
   plate(tx-16,ty-7,32,14,on?'#ffe59b':'#0b282ef5',6);
   txt(tx,ty+.6,p.stock+'/'+p.cap,on?'#142f31':'#e6faf8',9)
  }
  hits=[];
  for(const a of w.people){
+  if(a.x<bank*360||a.x>=bank*360+360)continue;
   const j=a.work;if(j?.kind!=='field')continue;
   if(j.explore&&!f.spots[j.i].founder){
    const h=w.homes[a.home];path('M'+h.x+' '+h.y+'L'+a.x+' '+a.y,'','#ffe8af',1.6,[2,3])
@@ -183,16 +188,18 @@ function trailLayer(w,now){
   for(const u of [-1.8,1.8])oval(a.x+u,a.y-.8,.75,1.15,'#1a3431');
   if(j.load?.length)oval(a.x+4,a.y+4,3,3,'#b16434','#ffdd8a',.9)
  }
- if(!f.stats.found){
+ if(!f.spots.some(p=>p.founder&&local(p.at))){
+  pen.save();pen.translate(bank*360,0);
   plate(54,119,252,44,'#092831ec',10);txt(180,133,'Здесь появятся первые тропы','#fff1c6',12);
-  txt(180,150,'Разведка начнётся при нехватке запасов','#d4eee4',10)
+  txt(180,150,'Разведка начнётся при нехватке запасов','#d4eee4',10);pen.restore()
  }
 }
 function routeButton(w,p){
  return '<button data-trail="'+p.i+'" class="trChoice" aria-pressed="'+(p.i===trail)+'">'+esc(p.name)+'</button>'
 }
 function current(w){
- if(!w.trails.spots[trail]?.founder)trail=w.trails.stories[0]?.i??w.trails.spots.find(t=>t.founder)?.i??-1;
+ const f=w.trails;
+ if(!f.spots[trail]?.founder||!local(f.spots[trail].at))trail=f.stories.find(x=>local(f.spots[x.i].at))?.i??f.spots.find(t=>t.founder&&local(t.at))?.i??-1;
  return w.trails.spots[trail]
 }
 function proofTrail(w,e){
@@ -223,7 +230,7 @@ function trailPanel(w){
  out+=sub('Кто передал путь',ep.length?ep.slice(0,2).map(e=>proofTrail(w,e)).join(''):'<p>Пока нет записей о самостоятельной доставке ученика.</p>');
  out+='<p>Показаны последние звенья. Серым отмечены ушедшие жители.</p>';
  out+=sub('Все открытые тропы','<div class="uRow">'+f.spots.filter(b=>b.founder).map(b=>routeButton(w,b)).join('')+'</div>');
- out+=box('По всем тропам · '+s.found+' из 8','Еда '+s.food+' · вода '+s.water+' · пустых источников при прибытии '+s.dry,
+ out+=box('По всем тропам · '+s.found+' из '+f.spots.length,'Еда '+s.food+' · вода '+s.water+' · пустых источников при прибытии '+s.dry,
    'Личных встреч '+s.meetings+' · прочитано знаков '+s.read+' · первых доставок учеников '+s.solo);
  return out+sub('События на тропе',lines(f.events.filter(x=>x.i===p.i).slice(0,6)))
 }
@@ -237,18 +244,25 @@ function pathMemory(w,a){
  return out?sub('Память о тропах',out+'<p>Показал путь другим · '+a.teaches+'</p>'):''
 }
 
-const variants={routes:'Тропы',reports:'Сводки',mentors:'Проводники',marks:'Знаки',works:'Общие работы',aid:'Взаимопомощь',adapt:'Уроки испытаний',teach:'Обучение',prepare:'Прогноз запасов'};
+const variants={routes:'Тропы',reports:'Сводки',mentors:'Проводники',marks:'Знаки',works:'Общие работы',aid:'Взаимопомощь',adapt:'Уроки испытаний',teach:'Обучение',prepare:'Прогноз запасов',expansion:'Переправа',careers:'Опыт работы',apprentices:'Ученичество',devices:'Мастерские',iterate:'Доработка схем',pacts:'Договоры'};
 function experiment(w){
  const x=comparison;
  let out='<p>Две копии мира проживут 40 дней. Выбери, что отключить во второй копии. Расчёт не меняет основной мир.</p>';
  out+='<div class="uRow">'+buttons('experiment',Object.entries(variants))+'</div>';
  if(!x)return out+box('Выбери условие сравнения','Например, как изменится питание, если жители перестанут строить, готовить и работать на огороде?','Игра продолжит идти с выбранной скоростью. Для точного повторения поставь её на паузу.');
  const [a,b]=x.branches;
- const info={reports:'Только при включённых сводках жители сообщают, сколько осталось после сбора. Местные источники и сезонные условия одинаковы.',routes:'Без троп нельзя искать и посещать дополнительные источники. Обычная добыча доступна обеим копиям.',mentors:'Отключены только новые личные уроки о тропах. Сохраняются прежние знания, разведка и указатели.',marks:'Без знаков жители не оставляют и не читают новые подсказки. Ранее изученные тропы остаются.',teach:'Включает уроки ремесла, чтение записей, обучение маршрутам и путевые знаки.'};
+ const info={
+  expansion:'Закрывается путь для новых переходов и строительства переправы. Существующие поселения остаются на месте.',
+  careers:'Вторая копия отключает накопление профессионального опыта, ускорение от него и новые профессиональные уроки.',
+  apprentices:'Без новых уроков профессии по-прежнему можно освоить своим трудом.',
+  devices:'Останавливаются новые работы мастерских, выдача их резервов и использование тележек. Прежние грузы остаются у жителей.',
+  iterate:'Мастера перестают заимствовать и дорабатывать схемы, сохраняя возможность пробовать собственные сочетания.',
+  pacts:'Без новых обязательств остаются обычный обмен и экстренная помощь.',
+  reports:'Только при включённых сводках жители сообщают, сколько осталось после сбора. Местные источники и сезонные условия одинаковы.',routes:'Без троп нельзя искать и посещать дополнительные источники. Обычная добыча доступна обеим копиям.',mentors:'Отключены только новые личные уроки о тропах. Сохраняются прежние знания, разведка и указатели.',marks:'Без знаков жители не оставляют и не читают новые подсказки. Ранее изученные тропы остаются.',teach:'Включает уроки ремесла, чтение записей, обучение маршрутам и путевые знаки.'};
  if(info[x.field])out+='<p>'+info[x.field]+'</p>';
  out+='<div class="uBox"><b>'+esc(variants[x.field])+' · '+x.days+' дней</b><small>От такта '+x.start+' · оба мира начали вместе</small>'+
  '<div class="cxRow"><small>Итог</small><span>Вкл.</span><em>Выкл.</em></div>';
- for(const [k,name] of Object.entries({people:'Живы',deaths:'Умерли',loss:'Пропущено пайков',shortages:'Дней нехватки¹',served:'Порций из кухни',water:'Из водосборов',food:'Урожай',tools:'Инструменты',taught:'Уроки ремесла',help:'Помощь, ед.',rations:'Всего нужно пайков',carried:'С троп, ед.',solo:'Первые походы²',inherited:'По подсказке, ед.',returns:'После ухода³',empty:'Пустых выходов',searches:'Разведок',warned:'Отложено по сводке'})){
+ for(const [k,name] of Object.entries({people:'Живы',deaths:'Умерли',loss:'Пропущено пайков',shortages:'Дней нехватки¹',served:'Порций из кухни',water:'Из водосборов',food:'Урожай',tools:'Инструменты',taught:'Уроки ремесла',help:'Помощь, ед.',rations:'Всего нужно пайков',carried:'С троп, ед.',solo:'Первые походы²',inherited:'По подсказке, ед.',returns:'После ухода³',empty:'Пустых выходов',searches:'Разведок',warned:'Отложено по сводке',settled:'Жилых поселений',formed:'Первые профессии',used:'Практик после урока',devices:'Новых устройств',reserve:'Из мастерских, ед.',cart:'Выигрыш в пути, такты',pact:'По договорам, ед.'})){
   out+='<div class="cxRow"><div>'+name+'</div><span>'+a[k]+'</span><em>'+b[k]+'</em></div>'
  }
  const percent=t=>t.rations?(100*t.loss/t.rations).toFixed(2).replace('.',',')+'%':'—';
@@ -260,7 +274,8 @@ function experiment(w){
 function graph(w){
  const items=w.commons.timeline.slice(0,36).reverse();
  if(items.length<2)return '<p>График появится после двух замеров. Интервал — пять дней.</p>';
- const pts=items.map((t,i)=>[6+i*288/(items.length-1),76-2*t.n]);
+ const scale=Math.min(2,60/Math.max(1,...items.map(t=>t.n)));
+ const pts=items.map((t,i)=>[6+i*288/(items.length-1),76-scale*t.n]);
  const line='M'+pts.map(p=>p.join(',')).join(' L'),first=items[0],end=items.at(-1);
  return '<div class="uBox"><b>Жители · '+first.n+' → '+end.n+'</b><svg viewBox="0 0 300 86" role="img" aria-label="Изменение населения с дня '+first.day+' по день '+end.day+'">'+
  '<path d="M6 20H294M6 48H294M6 76H294" stroke="#36515b" fill="none"/><path d="'+line+' L294 76H6Z" fill="#5acaae22"/><path d="'+line+'" fill="none" stroke="#9ce7cd" stroke-width="2.8" stroke-linejoin="round"/>'+
@@ -302,16 +317,182 @@ function evidence(w){
   'Испытал '+t.by+' · '+t.plan.map(i=>R.names[i]).join(' + '))).join('')
 }
 
+const Hz=R.horizon;
+let bank=0,section='ford',skill=-1,which=-1,pulseAt=0;
+const bankOf=i=>i<4?0:1,local=i=>bank===bankOf(i);
+const regionNames=['Долина','Нагорье'];
+function highland(t){
+ cached=t+4;pen=paper.getContext('2d');pen.setTransform(3,0,0,3,0,0);
+ const grass=['#81ad99','#99b870','#cc9b5c','#b9d1dc'][t],shade=['#397b73','#598054','#945a49','#729999'][t];
+ let seed=808;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const g=pen.createLinearGradient(100,0,141,280);g.addColorStop(0,grass);g.addColorStop(1,shade);
+ pen.fillStyle=g;pen.fillRect(0,0,360,280);
+ for(let i=0;i<85;i++)oval(360*rnd(),40+rnd()*250,8+rnd()*40,6+rnd()*14,i%3?'#fff1c514':'#123c4421');
+ for(const [x,y,k] of [[12,39,.8],[36,28,1],[74,14,.7],[122,14,.7],[250,12,.9],[313,22,1.2],[354,27,.8],[52,217,.72],[16,240,.9],[330,137,.55]]){
+  pen.save();pen.translate(x,y);pen.scale(k,k);
+  path('M-39 10 L-18 -17 -10 -12 7 -44 27 -14 44 9Q-6 17-39 10',t===3?'#97afbc':'#526a76');
+  path('M-39 10L-18-17L-9-9L7-44L3-14L-11 6Z',t===3?'#cedee7':'#98a6a5');
+  path('M7-44L27-14L15-22L12-13L5-24L-8-16Z','#fff4df');
+  path('M-27 5L-17-7L-12 4L0-3L-6 6Z','#dce3d580');pen.restore()
+ }
+ const stream='M194 -9C239 37 156 33 175 78S291 125 250 163Q225 181 220 224T189 298';
+ path(stream,'','#375957',25);path(stream,'','#d8c692',21);path(stream,'','#297b99',17);path(stream,'','#55babb',12);
+ path(stream,'','#a0eff0',1.3,[5,8,2,4]);
+ oval(211,247,31,19,'#316f82','#d7c395',3);oval(211,245,25,14,'#54acb4');
+ for(let i=0;i<12;i++){let x=194+rnd()*34,y=236+rnd()*19;path('M'+x+' '+y+'l6 -1','','#daf5e399',1)}
+ for(let i=0;i<480;i++){
+  const x=rnd()*360,y=rnd()*280;if(Math.abs(x-200)<12)continue;
+  oval(x,y,.4+rnd(),.6,i%5?'#fff1be79':'#efbc54')
+ }
+ for(const [cx,cy,n] of [[24,64,15],[132,46,10],[213,42,7],[159,129,9],[67,166,12],[346,213,9],[79,274,12],[305,274,9],[147,279,9]]){
+  const group=Array.from({length:n},()=>[cx+40*rnd()-20,cy+35*rnd()-17,.4+rnd()*.62]).sort((a,b)=>a[1]-b[1]);
+  for(const [x,y,s] of group){
+   pen.save();pen.translate(x,y);pen.scale(s,s);oval(0,2,7,2.2,'#0c263855');
+   plate(-1,-12,2,18,'#77523c');path('M0-23L-8-6L-5-7L-10 0Q-1 4 10 0L5-7L8-6Z','#255659');
+   path('M0-23L-8-6L-3-8L-8 0L-3-2L1-12Z',t===3?'#e1f3e4':'#67af7b');pen.restore()
+  }
+ }
+ pen=ctx
+}
+function crossing(w){
+ const b=w.horizon.bridge;
+ if(b.started===null)return;
+ pen.save();pen.translate(360,148);
+ path('M-3 -150Q-22 -81 -7 -18T-3 138','','#e5d398',23);
+ path('M-3 -150Q-22 -81 -7 -18T-3 138','','#347889',18);
+ path('M-3 -150Q-22 -81 -7 -18T-3 138','','#60b6c3',12);
+ path('M-3 -150Q-22 -81 -7 -18T-3 138','','#fff6e586',1.7,[4,9]);
+ path('M-44 1L42 1','','#4c433b',16);
+ for(let i=0;i<b.parts.length;i++){
+  const x=i*8-40;plate(x,-7,7,15,i%2?'#e9b46d':'#c49561',1)
+ }
+ for(const y of [-8,8]){
+  path('M-40 '+y+'h80','','#553c2c',1.3);
+  for(let i=-3;i<=3;i++)oval(i*12,y,2.2,2.2,'#a96538','#ffe8aa',.8)
+ }
+ pen.restore()
+}
+function atelier(w,h){
+ const z=w.horizon.camps[h.i];
+ if(!z.works.some(Boolean))return;
+ pen.save();pen.translate(h.x+10,h.y-25);
+ plate(-7,-5,15,11,'#e3c190',1);
+ path('M-10-4L-4-11H7L10-4Z','#a95338','#563f32',1);
+ plate(-4,-2,4,7,'#704d38',.3);plate(2,-2,3,4,'#ffe89d',.5);
+ const spin=paused?0:w.tick*.04;
+ if(z.works[2]?.hp){
+  pen.save();pen.translate(9,-2);pen.rotate(spin);
+  for(let i=0;i<4;i++){pen.rotate(Math.PI/2);path('M0 0L-2-9H2L2-3Z','#fff1c8','#735339',.6)}
+  oval(0,0,1.7,1.7,'#985833');pen.restore()
+ }
+ if(z.works[1]){oval(-8,4,4,2,'#a47d4d');oval(-8,1,4,2,'#7bd1df','#fff0ae',1)}
+ pen.restore()
+}
+function menu(w){
+ const b=w.horizon.bridge;
+ const counts=[0,0];for(const a of w.people)counts[bankOf(a.home)]++;
+ return regionNames.map((name,i)=>'<button data-bank="'+i+'" aria-pressed="'+(bank===i)+'">'+name+
+   (i&&b.opened===null?' <small>◇</small>':' <em>'+counts[i]+'</em>')+'</button>').join('')+
+   '<button class="hzGate" data-era="ford" aria-label="Переправа и мастерские"><svg viewBox="0 0 26 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.6"><path d="M1 10h24M4 4v9m18-9v9M2 7q11-9 22 0M8 4v6m5-7v7m5-6v6M1 16q3-2 6 0t6 0t6 0t6 0"/></svg>'+(b.opened===null?b.parts.length+'/10':'Обзор')+'</button>'
+}
+const cards={ford:'Переправа',jobs:'Профессии',shop:'Мастерские',ally:'Договоры'};
+const little=(k,txt)=>'<button class="hzLink" data-era="'+k+'">'+esc(txt)+'</button>';
+function smallStat(n,label){return '<div><b>'+esc(n)+'</b><small>'+esc(label)+'</small></div>'}
+function who(w,id){
+ return w.people.some(a=>a.id===id)?'<button class="hzPerson" data-track="'+esc(id)+'">'+esc(id)+'</button>':'<span class="hzAbsent">'+esc(id)+' †</span>'
+}
+function regionCard(w){
+ const f=w.horizon,b=f.bridge,S=f.stats;
+ const bars=Array.from({length:10},(_,i)=>'<i class="'+(b.parts[i]?'done':'')+'"></i>').join('');
+ let out='<div class="hzHero"><small>ДОЛИНА　 /　 НАГОРЬЕ</small><strong>'+(b.opened!==null?'Открыта с '+b.opened+'-го дня':b.started!==null?'На стройке · '+b.parts.length+' из 10':'Путь на восток')+'</strong>'+
+  '<div class="hzPlanks">'+bars+'</div>'+
+  '<p>'+(b.started===null?'Для решения нужны четыре заселённых дома, 17 жителей и большинство на совете.':
+   'Советы за переправу · '+b.yes+' из '+b.total+'. Доставки из '+new Set(b.from).size+' поселений.')+'</p></div>';
+ out+='<div class="hzStats">'+smallStat(S.crossings,'переходов')+smallStat(S.settlers,'переселений')+smallStat(S.cargo,'ед. груза')+'</div>';
+ for(let i=0;i<2;i++){
+  const homes=w.homes.filter(h=>bankOf(h.i)===i&&h.active);
+  if(i&&!w.homes[4])continue;
+  const group=w.people.filter(a=>bankOf(a.home)===i);
+  out+='<button class="uAction hzHome" data-bank="'+i+'">'+regionNames[i]+' · '+group.length+' жит.　›<small>'+esc(homes.map(x=>x.name).join(' · ')||'Первый дом ещё не основан')+'</small></button>'
+ }
+ const walking=w.people.filter(a=>a.work?.kind==='ford'||a.work?.dest!==undefined&&bankOf(a.work.dest)!==bankOf(a.home));
+ if(walking.length)out+=sub('Сейчас в пути',walking.slice(0,8).map(x=>'<div class="uLine">'+who(w,x.id)+'　'+esc(x.job)+(x.work?.load?.length?' · груз '+x.work.load.length:'')+'</div>').join(''));
+ if(b.parts.length)out+=sub('Вклад в стройку',w.homes.slice(0,4).map(h=>{
+   const details=b.from.map((n,i)=>n===h.i?b.hands[i]+' → №'+b.parts[i].n:null).filter(Boolean);
+   return details.length?box(h.name+' · '+details.length+' дет.',details.join(' · ')):''
+ }).join(''));
+ return out+sub('Вехи',lines(f.ledger.filter(e=>e.kind!=='treaty').slice(0,8)))
+}
+function careerCard(w,a){
+ const t=a.trade,r=t.training;
+ const list=t.xp.map((v,k)=>[k,v]).filter(x=>x[1]).sort((x,y)=>y[1]-x[1]).slice(0,4);
+ return '<div class="uBox"><b>'+esc(Hz.current(a))+(t.level?' · уровень '+t.level:'')+'</b>'+
+  (list.length?list.map(([k,v])=>'<div class="hzBar"><small>'+Hz.professions[k]+'</small><i><u style="width:'+Math.min(100,Math.round(100*v/42))+'%"></u></i>'+v+'</div>').join(''):'<small>Первое дело проявится после трёх единиц опыта.</small>')+
+  (r?'<p>Учитель '+esc(r.by)+' · '+Hz.professions[r.k]+'. Нужно применить приём до дня '+r.end+'.</p>':'')+
+  '<small>Успешных практик '+t.practice+' · обучил '+t.students+' · смен дела '+t.changes+'</small>'+
+  little('jobs','Профессии мира　›')+'</div>'
+}
+function occupations(w){
+ const f=w.horizon,S=f.stats;
+ let out='<div class="hzStats">'+smallStat(S.awards,'первых дел')+smallStat(S.practice,'практик')+smallStat(S.legacy,'после ухода')+'</div>';
+ out+='<p>Опыт дают выполненные задачи. Пороги уровней — 3, 9, 20 и 42. После урока нужно самостоятельно выполнить работу.</p><div class="uRow">'+
+  buttons('skill',[[-1,'Все'],...Hz.professions.map((x,i)=>[i,x+' · '+w.people.filter(a=>a.trade.role===i).length])])+'</div>';
+ const roster=w.people.filter(a=>skill===-1||skill===a.trade.role).sort((a,b)=>b.trade.level-a.trade.level||b.trade.practice-a.trade.practice);
+ out+=sub('Жители · '+roster.length,roster.map(a=>'<button class="uAction hzHome" data-track="'+esc(a.id)+'">'+esc(R.label(a))+'　·　'+esc(Hz.current(a))+'　'+(a.trade.level||'')+'<small>'+
+  esc(w.homes[a.home].name)+' · '+esc(a.job)+'</small></button>').join('')||'<p>Пока никто не выбрал это дело основным.</p>');
+ return out+sub('Ученик применил приём',f.families.slice(0,8).map(e=>'<div class="uLine">'+who(w,e.by)+' → '+who(w,e.who)+' · '+Hz.professions[e.k]+'<small>Урок · '+e.met+' д.　Практика · '+e.day+' д.'+(e.gone?' · после ухода наставника':'')+'</small></div>').join('')||'<p>Первые уроки ещё впереди.</p>')
+}
+function workshop(w){
+ const f=w.horizon,S=f.stats;
+ let out='<div class="hzStats">'+smallStat(S.variants,'схем')+smallStat(S.released,'ед. в дело')+smallStat(S.copies,'по обмену')+'</div>'+
+ '<p>Детали и соединение влияют на вместимость, срок службы и экономию времени. Проверка требует трёх единиц выданного запаса или трёх сэкономленных тактов пути.</p>';
+ out+='<div class="uRow">'+buttons('workshop',[[-1,'Все'],...w.homes.filter(h=>h.active).map(h=>[h.i,h.name])])+'</div>';
+ const sample=f.proof.filter(e=>which===-1||which===e.at);
+ const e=sample.find(x=>x.ok&&x.source>=0)||sample.find(x=>x.ok)||sample[0];
+ if(e)out+='<div class="hzHero"><small>'+(e.ok?'ПРОВЕРЕНО':e.untested?'НЕ БЫЛО СПРОСА':'МАЛО ПОЛЬЗЫ')+'　 /　 '+esc(w.homes[e.at].name)+'</small>'+
+  '<strong>'+Hz.tools[e.k]+' №'+e.serial+'</strong>'+
+  '<p>'+esc(e.plan.map(k=>R.names[k]).join(' + '))+' · '+Hz.forms[e.mode]+'</p>'+
+  '<p>'+(e.source>=0?esc(w.homes[e.source].name)+' · '+esc(e.prior)+' → ':'')+esc(e.by)+' · '+e.value+(e.k===2?' такт. сэкономлено':' ед. выдано')+'</p></div>';
+ for(const h of w.homes.filter(h=>h.active&&(which===-1||h.i===which))){
+  const z=f.camps[h.i];
+  out+='<h2>'+esc(h.name)+'</h2>';
+  out+='<p>Резерв мастерской · еды '+z.stores[0].length+' · воды '+z.stores[1].length+'</p>';
+  for(const o of z.works)if(o){
+   out+=box(Hz.tools[o.k]+' №'+o.serial+' · '+(o.checked&&o.value>=3?'проверено':!o.hp?'износ':'идёт проверка'),
+    Hz.forms[o.mode]+' · '+o.bits.map(t=>R.names[t.mat]+' №'+t.n).join(' + '),
+    'Собрал '+o.by+(o.source>=0?' по схеме из поселения '+w.homes[o.source].name:'')+' · прочность '+o.hp+'/'+o.life+' · '+(o.k===2?'выигрыш '+o.value+' такт.':'вместимость '+o.cap+' · выдано '+o.value))
+  }
+  for(const [i,g] of z.stock.entries())if(g)out+=box(Hz.giftNames[i]+' №'+g.unit.n,i===3?'Ждёт строительства переправы':'Использует дом · осталось применений '+g.left);
+ }
+ return out+sub('Последние испытания',sample.slice(0,12).map(o=>'<div class="uLine"><em>№'+o.serial+' · '+Hz.tools[o.k]+'</em> · '+(o.ok?'принято':o.untested?'без проверки':'мало пользы')+'<small>'+esc(w.homes[o.at].name)+' · '+esc(o.by)+' · дни '+o.start+'–'+o.day+'</small></div>').join('')||'<p>Результаты появятся после испытаний.</p>')
+}
+function partnerships(w){
+ const f=w.horizon,S=f.stats;
+ let out='<div class="hzStats">'+smallStat(S.accepted,'договоров')+smallStat(S.fulfilled,'доставок')+smallStat(S.supplies,'ед. помощи')+'</div>';
+ out+='<p>После взаимных поставок два дома могут договориться о помощи на 32 дня. Донор оставляет себе запас на две раздачи.</p>';
+ let active='';
+ for(const h of w.homes)for(const d of w.homes.slice(h.i+1)){
+  const edge=f.camps[h.i].links[d.i];
+  if(edge.until>w.day)active+=box(h.name+' ↔ '+d.name,'До дня '+edge.until+' · доверие '+edge.trust+'/20','Всего между домами · передано '+edge.sent+' · получено '+edge.received)
+ }
+ return out+sub('Действуют сейчас',active||'<p>Пока нет договоров.</p>')+sub('Отправки по договорам',f.promises.slice(0,12).map(x=>box(w.homes[x.src].name+' → '+w.homes[x.dst].name,x.ok?'Дошло · '+R.goods[x.k]+' +'+x.n:'Доставка сорвалась','День '+x.day+' · '+x.by+' · от №'+x.unit)).join('')||'<p>Поставок ещё нет.</p>')
+}
+function panorama(w){
+ return '<div class="hzSwitch">'+buttons('era',Object.entries(cards))+'</div>'+({ford:regionCard,jobs:occupations,shop:workshop,ally:partnerships})[section](w)
+}
+
 function paint(w,now){
- const t=season(w);if(t!==cached)terrain(t);
- pen=ctx;ctx.setTransform(3,0,0,3,0,0);ctx.drawImage(paper,0,0,360,280);
+ const t=season(w);if(t+4*bank!==cached){if(bank)highland(t);else terrain(t)}
+ pen=ctx;ctx.setTransform(3,0,0,3,0,0);ctx.drawImage(paper,0,0,360,280);ctx.translate(-bank*360,0);
  if(trailMode){trailLayer(w,now);return}
  for(const [i,j] of [[0,1],[0,2],[2,1],[2,3],[1,3]]){
-  const a=w.homes[i],b=w.homes[j],open=a.active&&b.active;
+  const a=w.homes[i+4*bank],b=w.homes[j+4*bank],open=a.active&&b.active;
   const d='M'+a.x+' '+a.y+' Q'+((a.x+b.x)/2-17)+' '+((a.y+b.y)/2+14)+' '+b.x+' '+b.y;
   path(d,'',open?'#78533865':'#35504444',open?5:2);path(d,'',a.closed>w.day||b.closed>w.day?'#b55336':open?'#f5cc90':'#f2e3b477',open?2.9:1.5,[4,4])
  }
+ crossing(w);
  for(const h of w.homes){
+  if(!local(h.i))continue;
   const {x,y,active,i}=h;
   if(active){
    oval(x,y,30,18,'#e3c48cc2','#ac966a',1.3);
@@ -323,7 +504,7 @@ function paint(w,now){
    }
    cottage(x,y-6,colors[i]);
    if(h.tools.length)cottage(x+16,y+3,'#c0784c');
-   facilities(w,h,now);
+   facilities(w,h,now);atelier(w,h);
   }else{oval(x,y,12,8,'#415f5066','#d5dfae',1);txt(x,y,h.ruin?'×':'+','#fff6d8',14)}
   const count=w.people.filter(a=>a.home===i).length;
   const name=h.name+(count?' · '+count:'');
@@ -331,10 +512,11 @@ function paint(w,now){
   plate(x-width/2,y-60,width,16,h.closed>w.day?'#873e2f':active?'#133838f5':'#26443db3',6);
   txt(x,y-51,name,active?'#fff4d7':'#c6dfce',10);
  }
- for(const p of w.trails.spots)if(p.founder)trailIcon(p,p.x,p.y,6,false);
+ for(const p of w.trails.spots)if(local(p.at)&&p.founder)trailIcon(p,p.x,p.y,6,false);
  for(const g of w.loose){oval(g.x,g.y,4,4,['#f36b49','#3ebee4','#946434'][g.item.k],'#ffedb2',1.4)}
- hits=[];const occupancy=[0,0,0,0],poses=[];
+ hits=[];const occupancy=Array(8).fill(0),poses=[];
  for(const a of w.people){
+  if(a.x<bank*360||a.x>=bank*360+360)continue;
   const h=w.homes[a.home];let x=a.x,y=a.y;
   if(Math.hypot(x-h.x,y-h.y)<10){
    const n=occupancy[h.i]++,r=n>=7?33:23,angle=.25+(n%7)*.91;
@@ -345,7 +527,7 @@ function paint(w,now){
    const xx=x,yy=y;
    for(let j=0;j<16;j++){
     const r=j<6?12:23,u=j*2.4;
-    x=Math.max(9,Math.min(351,xx+Math.cos(u)*r));y=Math.max(12,Math.min(269,yy+Math.sin(u)*r));
+    x=Math.max(9+bank*360,Math.min(351+bank*360,xx+Math.cos(u)*r));y=Math.max(12,Math.min(269,yy+Math.sin(u)*r));
     if(!poses.some(p=>Math.hypot(p.x-x,p.y-y)<10))break
    }
   }
@@ -368,7 +550,7 @@ function paint(w,now){
   else if(w.homes[a.home].chief===a.id)path('M'+(x-3)+' '+(y-9)+'l-1-4 3 2 2-3 1 3 3-2-1 4Z','#ffe17f','#724e27',.6);
   if(focus){
    const tag=R.label(a)+(a.work?.load?.length?' +'+a.work.load.length:''),width=tag.length*5.6+11;
-   const xx=Math.max(width/2+1,Math.min(359-width/2,x)),yy=Math.min(271,y+18);
+   const xx=Math.max(width/2+1+360*bank,Math.min(359-width/2+360*bank,x)),yy=Math.min(271,y+18);
    plate(xx-width/2,yy-7,width,14,'#102d32');txt(xx,yy+.5,tag,'#fff0af',9)
   }
  }
@@ -376,7 +558,7 @@ function paint(w,now){
 }
 function focus(w){
  let a=w.people.find(p=>p.id===chosen);
- if(!a){a=w.people.find(p=>chosen&&p.parent===chosen)||w.people.find(p=>p.id===w.focus)||w.people.find(p=>p.work)||w.people[0];chosen=a?.id||'';put('uAnswer','')}
+ if(!a){a=w.people.find(p=>chosen&&p.parent===chosen)||w.people.find(p=>local(p.home)&&p.id===w.focus)||w.people.find(p=>local(p.home))||w.people.find(p=>p.work)||w.people[0];chosen=a?.id||'';put('uAnswer','')}
  return a
 }
 function details(w,a){
@@ -385,7 +567,7 @@ function details(w,a){
 }
 function craft(w){
  const t=w.totals;
- let out=box(w.recipes.length+' способов проверено','Собрано '+t.made+' · ремонтов '+t.repaired+' · разборок '+t.recycled,'Проверки тремя жителями · '+t.joint+'. Применено после ухода учителя · '+w.survived.length+' разных способов.');
+ let out=little("shop","Открыть мастерские　›")+box(w.recipes.length+' способов проверено','Собрано '+t.made+' · ремонтов '+t.repaired+' · разборок '+t.recycled,'Проверки тремя жителями · '+t.joint+'. Применено после ухода учителя · '+w.survived.length+' разных способов.');
  for(const h of w.homes.filter(x=>x.active)){
   const p=h.projects[0];out+='<h2>'+esc(h.name)+'</h2>';
   if(p)out+=box(p.paused?'Работа отложена':'Сборка · '+p.parts.length+' из 3',p.reason,'Предложил '+p.by+' · '+(p.assigned?'работает '+p.assigned:'ищут мастера'));
@@ -401,7 +583,7 @@ function craft(w){
   x.plan.map(i=>R.names[i]).join(' + ')+' · деталей '+x.cost+' · по этапам '+x.steps.join(' → '))).join('')||'<p>Здесь появится сравнение с обычным походом.</p>')
 }
 function homes(w){
- let out='<div class="uRow">'+buttons('village',[[-1,'Все'],...w.homes.map(h=>[h.i,h.name])])+'</div>';
+ let out=little('ally','Договоры о помощи　›')+'<div class="uRow">'+buttons('village',[[-1,'Все'],...w.homes.map(h=>[h.i,h.name])])+'</div>';
  for(const h of w.homes.filter(b=>village===-1||b.i===village)){
   const group=w.people.filter(a=>a.home===h.i),n=group.length;
   out+=box(h.name+' · '+(n?n+' жит.':h.building?'в пути '+h.building:h.ruin?'оставлен':'свободно')+(h.closed>w.day?' · дорога закрыта до дня '+h.closed:''),
@@ -417,17 +599,18 @@ function homes(w){
 }
 function history(w){
  const t=w.totals;
- return graph(w)+(w.trails.stories.length?sub('Путь через поколения',proofTrail(w,w.trails.stories[0])):'')+box('День '+(w.day+1)+' · '+w.people.length+' жит.','Родилось '+t.births+' · умерло '+t.deaths+' · поколений '+w.depth,'Пришли на старте · '+(w.initial+t.arrivals)+' · подарков '+t.gifts+' · дней дефицита по всем домам '+t.shortages)+
+ return little('ford','Переправа и переселение　›')+graph(w)+sub('События двух берегов',lines(w.horizon.events.slice(0,6)))+(w.trails.stories.length?sub('Путь через поколения',proofTrail(w,w.trails.stories[0])):'')+box('День '+(w.day+1)+' · '+w.people.length+' жит.','Родилось '+t.births+' · умерло '+t.deaths+' · поколений '+w.depth,'Пришли на старте · '+(w.initial+t.arrivals)+' · подарков '+t.gifts+' · дней дефицита по всем домам '+t.shortages)+
  (w.migrated?box('Переход из прежнего мира','Такт '+w.originTick+' · жителей '+w.initial+' · единиц имущества '+t.imported,'В общей истории отсчёт дней начался заново.'):'')+
  sub('Жизнь поселений',lines(w.commons.events.slice(0,8)))+sub('Семьи и события',lines(w.events.slice(0,25)))+
  sub('Кризисы',w.crisisLog.map(e=>box('День '+e.day+' · '+w.homes[e.home].name,e.result||'Идёт наблюдение',e.victim?'Потерян мастер '+e.victim:'')).join('')||'<p>Кризисов ещё не было.</p>')+
  sub('Вехи мира',lines(w.landmarks))+sub('Память об ушедших',lines(w.graves.map(a=>({day:a.day,text:a.id+' · '+a.cause+' · поколение '+a.gen+(a.parent?' · родитель '+a.parent:'')}))))
 }
 function save(w){
+ let prev120=false;try{prev120=!!localStorage.getItem('genesis.before200')}catch(_){}
  let prior=false;try{prior=!!localStorage.getItem('genesis.before120')}catch(_){}
  let original=false;
  try{original=!!localStorage.getItem('genesis.before100')}catch(_){}
- return box('Единый мир · 120.0','День '+(w.day+1)+' · такт '+w.tick+' · '+(paused?'на паузе':'идёт расчёт'),'Решения и ответы жителей рассчитываются на устройстве. GGUF доступна на классической поляне.')+
+ return box('Единый мир · 200.0','День '+(w.day+1)+' · такт '+w.tick+' · '+(paused?'на паузе':'идёт расчёт'),'Решения и ответы жителей рассчитываются на устройстве. GGUF доступна на классической поляне.')+
  sub('Пока меня нет','<p>При возвращении считаем один день за 10 минут отсутствия, до '+spanMax+' дней. Пауза останавливает расчёт.</p>'+
  control('away',spanEnabled?'Отключить расчёт в отсутствие':'Включить расчёт в отсутствие')+
  control('advance','Прожить 10 дней без вмешательства')+
@@ -435,18 +618,21 @@ function save(w){
  (w.away?.miss!=null?box('Итоги пропуска','С огорода '+w.away.food+' · воды из резерва '+w.away.drawn+' · порций кухни '+w.away.meals,'Пропущено пайков · '+w.away.miss):'')+
  (spanUndoKey?control('undo','Вернуть мир к началу расчёта'):''))+
  (w.away?.routes!=null?box('Новые тропы · '+w.away.paths,'Доставок по тропам '+w.away.routes+' · впервые по подсказке '+w.away.solo):'')+
+ (w.away?.hubs!=null?box('Поселений · '+w.away.hubs,'Профессий получено '+w.away.awards+' · собрано устройств '+w.away.built+' · доставлено по договорам '+w.away.grants+' ед.'): '')+
  sub('Сохранения',control('export','Экспортировать мир в JSON')+control('import','Открыть мир из файла')+
- (hasPrevious?control('restore','Вернуть предыдущий мир · такт '+previousTick):'')+control('copy','Обновить резервную копию')+ (prior?control('restore100','Восстановить мир при обновлении со 100.0'):'')+(original?control('restore80','Восстановить мир при обновлении с 80.0'):''))+
+ (hasPrevious?control('restore','Вернуть предыдущий мир · такт '+previousTick):'')+control('copy','Обновить резервную копию')+ (prev120?control('restore120','Восстановить мир при обновлении со 120.0'):'')+(prior?control('restore100','Восстановить мир при обновлении со 100.0'):'')+(original?control('restore80','Восстановить мир при обновлении с 80.0'):''))+
  sub('Начать сначала',control('fresh','Новый единый мир')+control('origin','Классическая поляна')+control('map','Вернуться на карту'))
 }
 function frame(){
  const w=s.united;if(!w||root.hidden)return;
+ if(bank===1&&!w.homes[4])bank=0;
  const a=focus(w),t=w.totals;
- put('uTitle',tab==='lab'?'Что, если?':tab==='save'?'Мир и сохранения':tab==='map'?(trailMode?'Тропы':stockMode?'Запасы':'Единый мир'):tabs.find(t=>t[0]===tab)[1]);
+ put('uTitle',tab==='era'?'Общество':tab==='lab'?'Что, если?':tab==='save'?'Мир и сохранения':tab==='map'?(trailMode?'Тропы':stockMode?'Запасы':'Единый мир'):tabs.find(t=>t[0]===tab)[1]);
  put('uSeason',stages[season(w)]+' · день '+(w.day+1));
  put('uMessage',saveProblem||notice||(w.ended?'Мир опустел. История сохранилась.':w.away?.away&&w.tick-w.away.end<120?'Пока вас не было · '+w.away.days+' д.'+(w.away.capped?' (предел)':'')+' · отмена в меню «Мир»':''));
  if(tab==='map'){
   const n=w.homes.filter(h=>h.active).length;
+  markup('uBanks',menu(w));
   markup('uStats','<span>Жители <strong>'+w.people.length+'</strong></span><span>Дома <strong>'+n+'</strong></span><span>Поколение <strong>'+w.depth+'</strong></span>');
   put('uPause',paused?'▶':'Ⅱ');$('uPause').setAttribute('aria-label',paused?'Продолжить':'Пауза');
   for(const e of root.querySelectorAll('[data-rate]'))e.setAttribute('aria-pressed',String(+e.dataset.rate===clockSpeed&&!paused));
@@ -468,12 +654,16 @@ function frame(){
   markup('uPeople',buttons('who',w.people.map(a=>[a.id,R.label(a)])));
   for(const e of $('uPeople').children)e.setAttribute('aria-pressed',String(e.dataset.who===chosen));
   $('uQuestion').hidden=!a;
-  markup('uProfile',a?'<div class="uPanel">'+details(w,a)+'</div>'+box(R.roles[a.role]+' · '+a.age+' д. · поколение '+a.gen,
+  markup('uProfile',a?'<div class="uPanel">'+details(w,a)+'</div>'+box(Hz.current(a)+' · '+R.roles[a.role]+' · '+a.age+' д. · поколение '+a.gen,
    'Здоровье '+a.health+'/7 · силы '+Math.round(a.energy)+' · доверие '+Math.round(a.trust)+(a.parent?' · родитель '+a.parent:''),
    a.method?(a.lesson||'опыт')+' · '+a.method.map(k=>R.names[k]).join(' + ')+(a.source?' от '+a.source:'')+(a.master?' · освоено':' · нужна проверка'):'Ищет свой способ'):'<p>Жителей не осталось.</p>');
-  markup('uStory',a?pathMemory(w,a)+lineage(w,a)+sub('Последние поступки',a.memory.map(j=>box('День '+j.day+' · '+j.verb,j.why,j.result)).join('')):'')
+  markup('uStory',a?careerCard(w,a)+pathMemory(w,a)+lineage(w,a)+sub('Последние поступки',a.memory.map(j=>box('День '+j.day+' · '+j.verb,j.why,j.result)).join('')):'')
  }else{
-  markup('uInfo',({homes,history,craft,save,lab:experiment})[tab](w));
+  markup('uInfo',({homes,history,craft,save,lab:experiment,era:panorama})[tab](w));
+  if(tab==='era')for(const b of $('uInfo').querySelectorAll('[data-era],[data-workshop],[data-skill]')){
+   const d=b.dataset;
+   b.setAttribute('aria-pressed',String(d.era?section===d.era:d.skill!==undefined?+d.skill===skill:+d.workshop===which))
+  }
   if(tab==='lab')for(const b of root.querySelectorAll('[data-experiment]'))b.setAttribute('aria-pressed',String(b.dataset.experiment===comparison?.field));
   if(tab==='homes')for(const b of root.querySelectorAll('[data-village]'))b.setAttribute('aria-pressed',String(+b.dataset.village===village));
  }
@@ -491,7 +681,7 @@ function tick(time){
 }
 function changed(){
  const active=!!s.united;document.body.classList.toggle('united80',active);root.hidden=!active;
- cancelAnimationFrame(raf);stockMode=false;trailMode=false;trail=-1;comparison=null;village=-1;chosen='';put('uAnswer','');$('uAsk').value='';
+ cancelAnimationFrame(raf);bank=0;which=skill=-1;section="ford";stockMode=false;trailMode=false;trail=-1;comparison=null;village=-1;chosen='';put('uAnswer','');$('uAsk').value='';
  put('modelFlag',active?'Мир':window.GenesisAI?.isModelEnabled?.()?'GGUF':'Локально');
  if(active){show('map');raf=requestAnimationFrame(tick)}
 }
@@ -504,9 +694,9 @@ $('enter80').onclick=()=>{
  if(!enterUnited(true))alert('Не удалось перейти. Текущий мир сохранён. Проверьте место для копии и сохранение.')
 };
 canvas.onclick=e=>{
- const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)*360/b.width,y=(e.clientY-b.top)*280/b.height;
+ const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)*360/b.width+360*bank,y=(e.clientY-b.top)*280/b.height;
  if(gift>=0){
-  const ok=R.gift(s.united,Math.min(2,gift),x,y,Math.max(0,gift-2),['seeds','pan','jar','hoe'][gift-8]);gift=-1;
+  const ok=R.gift(s.united,Math.min(2,gift),x,y,Math.max(0,gift-2),['seeds','pan','jar','hoe',...Hz.gifts][gift-8]);gift=-1;
   if(ok)persistWorld();notice=ok?'Предмет оставлен. Кто его возьмёт, решают жители.':'Свободного места нет.';frame();return
  }
  const pin=!stockMode&&s.united.trails.spots.find(p=>p.founder&&Math.hypot(x-p.x,y-p.y)<(trailMode?19:11));
@@ -525,9 +715,16 @@ $('uGift').onclick=()=>{gift=-1;notice='';$('uGiftList').hidden=!$('uGiftList').
 root.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||!s.united)return;
  const d=b.dataset;
+ if(d.bank!==undefined){
+  if(+d.bank===1&&!s.united.homes[4]){section='ford';return show('era')}
+  bank=+d.bank;trail=-1;chosen='';put('uAnswer','');return show('map')
+ }
+ if(d.era){section=d.era;return show('era')}
+ if(d.skill!==undefined){skill=+d.skill;return frame()}
+ if(d.workshop!==undefined){which=+d.workshop;return frame()}
  if(d.pane){village=-1;trailMode=false;stockMode=false;return show(d.pane)}
  if(d.track){chosen=d.track;put('uAnswer','');return show('people')}
- if(d.trail!==undefined){trailMode=true;stockMode=false;trail=+d.trail;return show('map')}
+ if(d.trail!==undefined){trailMode=true;stockMode=false;trail=+d.trail;bank=bankOf(s.united.trails.spots[trail].at);return show('map')}
  if(d.scope){if(d.scope==='lab')return show('lab');trailMode=d.scope==='trails';stockMode=d.scope==='food';return show('map')}
  if(d.experiment){
   try{comparison=R.compare(s.united,d.experiment,40);notice=''}catch(_){notice='Сравнение недоступно. Исходный мир сохранён.'}
@@ -536,7 +733,7 @@ root.addEventListener('click',e=>{
  if(d.village){village=+d.village;frame();return}
  if(d.who){chosen=d.who;put('uAnswer','');frame();return}
  if(d.rate){clockSpeed=+d.rate;paused=false;persistWorld();frame();return}
- if(d.item){stockMode=false;trailMode=false;gift=+d.item===12?-1:+d.item;$('uGiftList').hidden=true;frame();return}
+ if(d.item){stockMode=false;trailMode=false;gift=+d.item===16?-1:+d.item;$('uGiftList').hidden=true;frame();return}
  if(!d.cmd)return;
  const k=d.cmd;notice='';
  if(k==='map')return show('map');
@@ -544,6 +741,7 @@ root.addEventListener('click',e=>{
  if(k==='away')spanSet(!spanEnabled);
  if(k==='advance'&&confirm('Рассчитать 10 дней? Это заменит точку отката предыдущего расчёта.')){if(!runUnitedSpan(10))notice='Расчёт недоступен.'}
  if(k==='copy'&&confirm('Перезаписать предыдущую резервную копию?'))notice=checkpoint()?'Копия сохранена.':'Не удалось сохранить копию.';
+ if(k==='restore120'&&confirm('Восстановить мир из 120.0? Текущий мир заменит резервную копию.')){if(!restore120())notice='Копия не открылась.'}
  if(k==='restore100'&&confirm('Вернуть сохранение из 100.0? Текущий мир займёт место предыдущей резервной копии.')){if(!restore100())notice='Копия не открылась.'}
  if(k==='restore80'&&confirm('Вернуть состояние до обновления? Текущий мир заменит предыдущую резервную копию.')){if(!restore80())notice='Копия не открылась.'}
  if(k==='restore'&&confirm('Сменить мир? Нынешний останется в резервной копии.')){if(!openPrevious())notice='Копия не открылась.'}
@@ -551,5 +749,8 @@ root.addEventListener('click',e=>{
  if(['origin','fresh'].includes(k)&&confirm('Начать новый мир? Нынешний заменит предыдущую копию.')){if(!makeNewWorld(k==='fresh'?'united':'origin'))notice='Не удалось начать мир.'}
  frame()
 });
-window.UnitedView={frame,show,changed,back};
+window.UnitedView={frame,show,changed,back,pulse(){
+ const now=performance.now();
+ if(now-pulseAt>=100||s.united?.ended||paused){pulseAt=now;frame()}
+}};
 })();

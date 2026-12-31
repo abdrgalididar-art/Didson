@@ -10,6 +10,14 @@ const stats=()=>Object.fromEntries(keys.map(k=>[k,0]));
 const knowledge=(a,i)=>a.paths.find(p=>p.i===i);
 const guide=p=>p&&p.runs>=2;
 function birth(a){a.paths=[];a.teaches=0}
+const east=['Терновник','Каменка','Морошка','Белая вода','Брусничник','Зеркало','Сосновый бор','Горный ключ'];
+function extend(w){
+ for(let k=0;k<8;k++){
+  const i=k+8,c=coords[k>>1],d=(w.phase*7+i*5)%11-5;
+  w.trails.spots.push({i,at:i>>1,k:i%2,name:east[k],x:360+c[2*(k%2)]+d,y:c[2*(k%2)+1]-d,cap:7,stock:3,added:0,taken:0,arrived:0,lost:0,
+    report:null,founder:'',since:0,last:0,sign:null,next:0,empty:0,visits:0,served:0,passed:0})
+ }
+}
 function upgrade(w,opts={}){
  if(w.v===120)return w;
  if(w.v!==100||w.trails!==undefined)throw Error('Версия троп');
@@ -158,7 +166,7 @@ function arrive(w,h,a,j){
   if(j.kind==='routeLesson'){
    const b=person(w,j.teacher),r=b&&knowledge(b,p.i);
    if(b?.home===a.home&&b.work?.kind==='routeShow'&&b.work.pupil===a.id&&b.work.i===p.i&&guide(r)&&range(a,b)<12){
-    learn(w,p,a,{...r,id:b.id},'guide');b.teaches++;remember(b,4);b.trust+=.5;
+    learn(w,p,a,{...r,id:b.id},'guide');b.teaches++;remember(b,4);if(w.horizon)root.GenesisUnited.horizon.earn(w,b,8);b.trust+=.5;
     finish(w,a,'Запомнил ориентиры. Проверю сам.');return
    }
   }else if(p.sign&&j.sign===p.sign.n){
@@ -180,12 +188,12 @@ function death(w,a){
 function validate(w,check){
  const f=w.trails,nat=x=>Number.isSafeInteger(x)&&x>=0;
  const id=x=>typeof x==='string'&&/^(A|B|[UCI]\d{1,7}|P[012])$/.test(x);
- const index=i=>nat(i)&&i<8,time=t=>nat(t)&&t<=w.day,chain=x=>nat(x.depth)&&Array.isArray(x.chain)&&x.chain.length===Math.min(5,x.depth)&&x.chain.every(id);
+ const size=w.homes.length*2,index=i=>nat(i)&&i<size,time=t=>nat(t)&&t<=w.day,chain=x=>nat(x.depth)&&Array.isArray(x.chain)&&x.chain.length===Math.min(5,x.depth)&&x.chain.every(id);
  check(f&&nat(f.since)&&f.since<=w.tick&&['enabled','mentors','marks','reports'].every(k=>typeof f[k]==='boolean')&&keys.every(k=>nat(f.stats[k])),'trails');
- check(Array.isArray(f.spots)&&f.spots.length===8&&Array.isArray(f.stories)&&f.stories.length<=48&&Array.isArray(f.events)&&f.events.length<=54,'field archive');
- const carried=Array(8).fill(0);
+ check(Array.isArray(f.spots)&&f.spots.length===size&&Array.isArray(f.stories)&&f.stories.length<=48&&Array.isArray(f.events)&&f.events.length<=54,'field archive');
+ const carried=Array(size).fill(0);
  for(const a of w.people){
-  check(Array.isArray(a.paths)&&a.paths.length<=8&&new Set(a.paths.map(r=>r.i)).size===a.paths.length&&nat(a.teaches),'path memory');
+  check(Array.isArray(a.paths)&&a.paths.length<=size&&new Set(a.paths.map(r=>r.i)).size===a.paths.length&&nat(a.teaches),'path memory');
   for(const r of a.paths)check(index(r.i)&&time(r.learned)&&time(r.last)&&nat(r.runs)&&nat(r.total)&&r.runs<=r.total&&chain(r)&&typeof r.after==='boolean'&&
    (r.how==='self'?!r.depth&&r.source===''&&r.runs>0:['guide','sign'].includes(r.how)&&id(r.source)&&r.chain[0]===r.source),'path lesson');
   const j=a.work;if(!j||!types.includes(j.kind))continue;
@@ -203,8 +211,8 @@ function validate(w,check){
  }
  const sum=k=>f.spots.reduce((s,p)=>s+p[k],0),S=f.stats;
  for(const [i,p] of f.spots.entries()){
-  const s=p.sign,c=coords[i>>1],d=(w.phase*7+i*5)%11-5;
-  check(p.i===i&&p.name===names[i]&&p.at===(i>>1)&&p.k===i%2&&p.x===c[2*p.k]+d&&p.y===c[2*p.k+1]-d&&
+  const s=p.sign,c=coords[(i>>1)%4],d=(w.phase*7+i*5)%11-5;
+  check(p.i===i&&p.name===(i>=8?east[i-8]:names[i])&&p.at===(i>>1)&&p.k===i%2&&p.x===(i>=8?360:0)+c[2*p.k]+d&&p.y===c[2*p.k+1]-d&&
    ['stock','added','taken','arrived','lost','since','next','empty','visits','served','passed'].every(k=>nat(p[k]))&&
    (p.founder===''||id(p.founder))&&p.cap===7&&p.stock<=p.cap&&time(p.last)&&time(p.since)&&
    3+p.added===p.stock+p.taken&&p.taken===p.arrived+carried[i]+p.lost,'field balance');
@@ -219,7 +227,7 @@ function validate(w,check){
   ['guide','sign'].includes(e.how)&&nat(e.duration)&&nat(e.n)&&e.n>0&&e.n<=3&&nat(e.firstUnit)&&e.firstUnit<=w.issued),'trail evidence')
 }
 const types=['routeMark','routeLesson','routeRead','routeShow','field'];
-return {upgrade,birth,death,observe,lesson,leave,arrive,validate,types,guide}
+return {extend,upgrade,birth,death,observe,lesson,leave,arrive,validate,types,guide}
 }
 root.GenesisTrails=create;
 if(typeof module!=='undefined')module.exports=create

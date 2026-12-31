@@ -71,3 +71,34 @@ body.united80>main,body.united80>nav{display:none!important}
 @media(max-width:355px){#union80 .cxModes button{padding:5px 1px;font-size:12px}#union80 .cxModes{gap:2px}}
 #union80 .cxRate{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px;padding:9px 0}
 #union80 .cxRate b{font-size:14px;margin:0}
+/* Two banks and a shared social history. */
+#union80 .hzBanks,#union80 .hzLinks,#union80 .hzSwitch,#union80 .hzStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:9px 0}
+#union80 .hzBanks{grid-template-columns:1fr 1.09fr .79fr;margin-top:-2px}
+#union80 .hzSwitch{grid-template-columns:1fr 1fr}
+#union80 .hzBanks button,#union80 .hzSwitch button,#union80 .hzLinks button{padding:6px 3px;min-height:39px;font-size:13px;font-weight:600;gap:5px}
+#union80 .hzBanks button{min-height:36px}
+#union80 .hzBanks em{font-style:normal;opacity:.8;font-variant-numeric:tabular-nums}
+#union80 .hzGate{background:#40362b;color:#f7d99f}
+#union80 .hzGate svg{width:22px;height:17px}
+#union80 .hzLink,#union80 .hzLinks button{background:#1c373b;color:#b5efd7;border:1px solid #2a4949;border-radius:11px}
+#union80 .hzLink{width:100%;margin:8px 0 4px;font-size:14px}
+#union80 .hzHero{margin:12px 0;padding:15px 16px;border:1px solid #487161;background:linear-gradient(125deg,#28534d,#143436);border-radius:17px}
+#union80 .hzHero small{font-size:11px;letter-spacing:1.3px;color:#b8eacf;margin:0}
+#union80 .hzHero strong{font-size:22px;display:block;color:#fff0c9;line-height:1.28;margin:6px 0;letter-spacing:-.45px}
+#union80 .hzHero p{color:#d9ede5}
+#union80 .hzStats{margin:13px 0 15px}
+#union80 .hzStats div{border-radius:12px;padding:10px 3px;text-align:center;background:#172f37}
+#union80 .hzStats b{font-size:19px;color:#a9e8d1;display:block;font-variant-numeric:tabular-nums}
+#union80 .hzStats small{font-size:12px;margin:2px 0}
+#union80 .hzHome{padding:11px 13px;font-size:15px;color:#f5dfb7}
+#union80 .hzHome small{margin:2px 0 0}
+#union80 .hzPlanks{display:flex;gap:3px;margin:13px 0;border-block:1px solid #cbac7c;padding:2px 0}
+#union80 .hzPlanks i{height:13px;flex:1;background:#0e302f;border-radius:2px}
+#union80 .hzPlanks i.done{background:#eec77f}
+#union80 .hzPlanks i.done:nth-child(even){background:#cb9a61}
+#union80 .hzBar{display:grid;align-items:center;grid-template-columns:38% 1fr 12%;font-size:13px;gap:8px;color:#ffd58f;font-variant-numeric:tabular-nums}
+#union80 .hzBar i{height:6px;border-radius:8px;background:#2c494f}
+#union80 .hzBar u{display:block;background:linear-gradient(90deg,#67bfaa,#e5d690);height:100%;border-radius:8px}
+#union80 .hzPerson{display:inline-block;vertical-align:middle;min-height:36px;color:#b8eacf;font-size:13px;padding:6px 9px}
+#union80 .hzAbsent{color:#c2c6c5}
+@media(max-width:355px){#union80 .hzBanks button,#union80 .hzLinks button{font-size:12px;gap:3px}#union80 .hzGate svg{width:17px}#union80 .hzStats small{font-size:11px}}

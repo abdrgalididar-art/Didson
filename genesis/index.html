@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 120.0</title>
+<title>EGO Genesis 200.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <link rel="stylesheet" href="ui/united.css">
 <script src="ui/craft.js"></script>
@@ -48,6 +48,7 @@
 <script src="ui/continuity.js"></script>
 <script src="ui/commons.js"></script>
 <script src="ui/trails.js"></script>
+<script src="ui/horizons.js"></script>
 <script src="ui/united.js"></script>
 <script src="ui/realms.js"></script>
 <script src="ui/population.js"></script>
@@ -77,7 +78,7 @@
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">120.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">200.0</small></div>
   <button id="musicSwitch" aria-label="Музыка" aria-pressed="true">
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="mute" d="M16.5 9.5l5 5m0-5-5 5"/></svg>
   </button>
@@ -110,7 +111,7 @@
         <button class="primary" id="addObject"><i data-icon="plus"></i>Дать предмет</button>
       </div>
 
-      <button id="enter80" class="full vlEntry"><span class="vlIcon">✧</span><span><b>Единый мир · 120.0</b><small>Перенести жителей с резервной копией</small></span><i data-icon="chevron"></i></button>
+      <button id="enter80" class="full vlEntry"><span class="vlIcon">✧</span><span><b>Единый мир · 200.0</b><small>Перенести жителей с резервной копией</small></span><i data-icon="chevron"></i></button>
       <button id="valleyLive" hidden class="full vlEntry"><span class="vlIcon">⚑</span><span><b>Две долины</b><small id="valleyStatus"></small></span><i data-icon="chevron"></i></button>
       <button id="experimentLive" hidden class="full roadEntry">
         <span><b id="experimentAction"></b><small id="experimentReason"></small></span><i data-icon="chevron"></i>
@@ -523,7 +524,7 @@
     </svg>
     <span><b>Жизнь мира</b><small id="yearPreview"></small></span><i data-icon="chevron"></i>
   </button>
-  <button id="valleyEntry" class="full vlEntry"><span class="vlIcon">⚑</span><span><b>Поселения · 120.0</b><small>Исток, поколения, обычаи и Остров</small></span><i data-icon="chevron"></i></button>
+  <button id="valleyEntry" class="full vlEntry"><span class="vlIcon">⚑</span><span><b>Поселения · 200.0</b><small>Исток, поколения, обычаи и Остров</small></span><i data-icon="chevron"></i></button>
   <button id="characterEntry" class="full roadEntry">
     <svg viewBox="0 0 50 50" width="49" height="49" aria-hidden="true">
       <circle cx="25" cy="25" r="24" fill="#225656"/>
@@ -599,7 +600,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 120.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 200.0 · данные на этом устройстве</p>
 </section>
 </main>
 <section id="union80" hidden></section>
@@ -644,7 +645,7 @@
     </form>
     <div id="resetSheet" hidden>
       <p>Начать заново? Нынешний мир займёт место предыдущей локальной копии. Для отдельного файла сначала нажмите «Экспорт мира».</p>
-      <button class="full vlAction" data-new="united">Единый мир · 120.0</button>
+      <button class="full vlAction" data-new="united">Единый мир · 200.0</button>
       <button class="full vlAction" data-new="realms">Две долины · один житель</button>
       <button class="primary full" data-new="origin">Начало жизни · один житель</button><p class="muted">Первый NPC появляется после личного опыта; старый мир сохраняется в предыдущей копии. Это локальная симуляция.</p><div class="row"><button data-new="empty">Пустая карта</button><button data-new="garden">С предметами · два жителя</button></div>
     </div>
@@ -3345,7 +3346,7 @@ function planSnapshot(a){
   const p=a.planning.active,d=planDefinition(p?.id);return d?{goal:d.label,step:d.steps[p.stage]||'',phase:p.phase,motivation:p.motivation.slice(0,80),...(p.valueBias&&Math.abs(p.valueBias.score)>=.05?{valueBias:p.valueBias}:{}),...(p.metaBias?{metaBias:p.metaBias}:{}),hypothesis:p.hypothesis?{prediction:p.hypothesis.prediction,confidence:p.hypothesis.confidence,measured:[p.hypothesis.a!==null,p.hypothesis.b!==null]}:null,verification:p.verification?{claim:activeClaim(a,p)?claimText(activeClaim(a,p)):null,measured:[p.verification.a!==null,p.verification.b!==null]}:null,origin:p.source==='neural'?'model_choice':'algorithm'}:null;
 }
 function initEmotion(a){initRelationship(a);initTemperament(a);initLearning(a);initLongMemory(a);const old=a.emotions||{};a.emotions=Object.fromEntries(emotionKeys.map(k=>[k,Number.isFinite(old[k])?clampEmotion(old[k]):0]));a.emotionalMemory=a.emotionalMemory&&typeof a.emotionalMemory==='object'&&!Array.isArray(a.emotionalMemory)?a.emotionalMemory:{};for(const k of Object.keys(a.emotionalMemory)){if(!/^\d+$/.test(k)||Number(k)>=types.length||!Number.isFinite(a.emotionalMemory[k]))delete a.emotionalMemory[k];else a.emotionalMemory[k]=Math.max(-30,Math.min(30,a.emotionalMemory[k]))}}function affect(a,k,d){a.emotions[k]=clampEmotion(a.emotions[k]+d*(d>0&&(k==='fear'||k==='frustration')?a.temperament.sensitivity:d<0&&(k==='fear'||k==='frustration')?a.temperament.resilience:1))}function socialDrive(a,b){if(Math.max(a.hunger,a.thirst,a.fatigue)>=65)return 0;const distance=Math.hypot(a.x-b.x,a.y-b.y);if(a.trust< -12&&distance<85)return -1;if(distance>30&&a.trust>=-12&&(a.emotions.loneliness+a.emotions.attachment*.5)*a.temperament.sociability+a.trust*.3>45)return 1;return 0}function socialMove(a,b){const drive=socialDrive(a,b);if(!drive)return false;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d<.01)return false;a.x=Math.max(15,Math.min(345,a.x+drive*dx/d*4));a.y=Math.max(15,Math.min(265,a.y+drive*dy/d*4));return true}function emotionalTick(a){affect(a,'fear',-.12);affect(a,'pleasure',-.25);affect(a,'frustration',Math.max(a.hunger,a.thirst,a.fatigue)>75?.45:-.3)}function emotionalExperience(a,i,k){const reward=k==='explore'?(objectReward(i)):12;a.emotionalMemory[i]=.8*(a.emotionalMemory[i]||0)+.2*reward;affect(a,reward<0?'fear':'pleasure',Math.abs(reward));affect(a,'frustration',reward<0?5:-8);adapt(a,'risk',reward<0?-.008:.003);adapt(a,'resilience',reward>0?.002:0)}function society(){s.signals=s.signals||[];s.audit=s.audit||[];s.heard=s.heard||{};s.peer=s.peer||second();s.peer.heard=s.peer.heard||{};s.episodes=s.episodes||[];s.peer.episodes=s.peer.episodes||[];s.trust=s.trust||0;s.socialAt=s.socialAt||0;initEmotion(s);initEmotion(s.peer);initScience(s,s.tick);initScience(s.peer,s.tick);initWorldview(s,s.tick);initWorldview(s.peer,s.tick);initAspirations(s,s.tick);initAspirations(s.peer,s.tick);initMetacognition(s,s.tick);initMetacognition(s.peer,s.tick);initPlanning(s,s.tick);initPlanning(s.peer,s.tick);initReputation(s,s.tick,'B');initReputation(s.peer,s.tick,'A');initProjects(s,s.tick);initNormMind(s,s.tick);initNormMind(s.peer,s.tick);initNorms(s,s.tick);initSpeech(s,s.tick);initHabitat(s)}let paused=false,target=null,peerTarget=null,aiPending=null,aiSequence=0,aiTurn='A';const ctx=$('world').getContext('2d');function note(t){s.log.unshift('День '+(1+Math.floor(s.tick/120))+': '+t);s.log=s.log.slice(0,40)}function add(i){if(s.objects.length>=40||!validThing(i))return;s.objects.push({i,x:25+worldRandom()*310,y:25+worldRandom()*230});note('В мире появился предмет: '+types[i][0]+' ('+properties[i].material+', '+properties[i].rarity+')');draw()}$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Продолжить':'Пауза'};$('reset').onclick=()=>{if(confirm('Начать новый мир? Текущий мир останется в предыдущей копии.'))makeNewWorld('garden')};function draw(fromClock=false,stage=false){if(branchRun||(fromClock&&batching))return;
-  if(s.united){if(!stage){if(saveTick<0||s.tick-saveTick>=30)persistWorld();window.onWorldFrame?.()}return}
+  if(s.united){if(!stage){if(saveTick<0||s.tick-saveTick>=30)persistWorld();if(window.UnitedView?.pulse)window.UnitedView.pulse();else window.onWorldFrame?.()}return}
   if(window.paintWorld)window.paintWorld(s);else{ctx.clearRect(0,0,360,280);ctx.font='24px sans-serif';for(const o of s.objects)ctx.fillText(types[o.i][1],o.x-12,o.y+8);ctx.fillStyle='#94e4c5';ctx.beginPath();ctx.arc(s.x,s.y,12,0,7);ctx.fill();ctx.fillStyle='#152d25';ctx.fillRect(s.x-5,s.y-3,3,3);ctx.fillRect(s.x+3,s.y-3,3,3);ctx.fillStyle='#e7b879';ctx.beginPath();ctx.arc(s.peer.x,s.peer.y,12,0,7);ctx.fill();ctx.fillStyle='#152d25';ctx.fillText('B',s.peer.x-7,s.peer.y+7)}$('second').textContent=['hunger','thirst','fatigue','curiosity'].map((k,i)=>['Голод','Жажда','Усталость','Любопытство'][i]+': '+Math.round(s.peer[k])).join(' · ')+' | Цель: '+planLabel(s.peer.planning.active)+' | Навыки: '+Object.keys(s.peer.skills).join(', ');$('relation').textContent='Доверие A → B: '+Math.round(s.trust)+' | B → A: '+Math.round(s.peer.trust)+' | Мотивация: '+[s,s.peer].map((a,i)=>{const d=socialDrive(a,i?s:s.peer);return (i?'B':'A')+' '+(d>0?'ищет контакт':d<0?'избегает контакта':'нейтрально')}).join(' / ');$('emotions').textContent=[['A',s],['B',s.peer]].map(([id,a])=>id+': '+emotionKeys.map((k,i)=>['Страх','Удовольствие','Фрустрация','Привязанность','Одиночество'][i]+' '+Math.round(a.emotions[k])).join(' · ')).join(' | ');$('relationshipHistory').textContent=[['A',s],['B',s.peer]].map(([id,a])=>id+': помощь '+a.relationship.helped+' · получено '+a.relationship.received+' · конфликты '+a.relationship.conflicts).join(' | ');$('signals').textContent=s.signals.slice(0,5).map(m=>m.from+' → '+m.to+': '+m.text).join(' | ')||'Сигналов пока нет';$('ai').textContent='Стратегии ИИ: A '+(s.ai?.choice||'—')+' / B '+(s.peer.ai?.choice||'—');$('reflection').textContent=[['A',s],['B',s.peer]].map(([id,a])=>id+': '+(a.ai?.reason||'Нет обоснования')+(a.ai?.proposed&&a.ai.proposed!==a.ai.choice?' (решение скорректировано)':'')).join(' | ');$('episodes').textContent=[['A',s],['B',s.peer]].map(([id,a])=>id+': '+a.episodes.slice(0,5).map(e=>e.text).join(' · ')).join(' | ');$('audit').textContent=s.audit.slice(0,8).map(x=>x).join(' | ');$('stats').innerHTML=[['Голод','hunger'],['Жажда','thirst'],['Усталость','fatigue'],['Любопытство','curiosity']].map(([n,k])=>n+' '+Math.round(s[k])+'<progress max="100" value="'+s[k]+'"></progress>').join('');$('profile').textContent='Любознательность: '+Math.round(s.traits.curiosity*100)+' · Осторожность: '+Math.round(s.traits.caution*100)+' · Открытия: '+Object.values(s.discoveries).join(', ');$('temperament').textContent=[['A',s],['B',s.peer]].map(([id,a])=>id+': '+temperamentKeys.map((k,i)=>['Чувствительность','Общительность','Риск','Устойчивость'][i]+' '+Math.round(a.temperament[k]*100)).join(' · ')).join(' | ');$('learning').textContent=[['A',s],['B',s.peer]].map(([id,a])=>id+': '+(Object.entries(a.learning).sort((x,y)=>y[1].count-x[1].count).slice(0,5).map(([i,v])=>types[i][0]+' '+Math.round(v.value)+' ('+v.count+')').join(' · ')||'Нет опыта')).join(' | ');renderLongMemory();renderWorldviews();renderAspirations();renderMetacognition();renderPlans();renderProjects(s);renderReputation(s);renderNorms(s);$('skills').textContent=Object.keys(s.skills).length?Object.keys(s.skills).join(' · '):'Пока нет открытых навыков';$('log').textContent='';s.log.forEach(t=>{let d=document.createElement('div');d.textContent=t;$('log').append(d)});if(!stage){if(!fromClock||!window.onWorldFrame||s.tick-saveTick>=10||saveTick<0)persistWorld();window.onWorldFrame?.()}}
 function experiment(world=s){
   const p=s.planning.active,d=planDefinition(p?.id);
@@ -5533,6 +5534,8 @@ function runUnitedSpan(days,capped=false,away=false){
     const r=u.away={start,end:copy.tick,days,capped,away,
       births:u.totals.births-s.united.totals.births,deaths:u.totals.deaths-s.united.totals.deaths,
       cargo:u.totals.delivered-s.united.totals.delivered,
+      hubs:u.homes.filter(h=>h.active).length,awards:u.horizon.stats.awards-s.united.horizon.stats.awards,
+      grants:u.horizon.stats.supplies-s.united.horizon.stats.supplies,built:u.horizon.stats.invented-s.united.horizon.stats.invented,
       routes:u.trails.stats.loads-s.united.trails.stats.loads,solo:u.trails.stats.solo-s.united.trails.stats.solo,
       paths:u.trails.stats.found-s.united.trails.stats.found,
       food:u.commons.stats.collected-s.united.commons.stats.collected,drawn:u.commons.stats.drawn-s.united.commons.stats.drawn,
@@ -5611,6 +5614,10 @@ function installWorld(next){
 function openPrevious(){
   try{return installWorld(normalizeWorld(JSON.parse(localStorage.getItem(previousSlot))))}catch(_){return false}
 }
+function restore120(){
+ try{const old=JSON.parse(localStorage.getItem('genesis.before200'));return old?.united?.v===120&&installWorld(normalizeWorld(old))}
+ catch(_){return false}
+}
 function restore100(){
  try{const old=JSON.parse(localStorage.getItem('genesis.before120'));return old?.united?.v===100&&installWorld(normalizeWorld(old))}
  catch(_){return false}
@@ -5637,8 +5644,9 @@ function bootWorld(){
         ['x','y','hunger','thirst','fatigue','curiosity'].every(k=>Number.isFinite(old[k]))){
         s=old;migrate();society();
       }
-      const upgrading=old?.united?.v===80,prior100=old?.united?.v===100;
+      const upgrading=old?.united?.v===80,prior100=old?.united?.v===100,prior120=old?.united?.v===120;
       s=normalizeWorld(old);
+      if(prior120&&!localStorage.getItem('genesis.before200'))localStorage.setItem('genesis.before200',saved);
       if(prior100&&!localStorage.getItem('genesis.before120'))localStorage.setItem('genesis.before120',saved);
       if(upgrading&&!localStorage.getItem('genesis.before100'))localStorage.setItem('genesis.before100',saved);
       if(s.united&&!clockInfo)spanEnabled=observerBuild;

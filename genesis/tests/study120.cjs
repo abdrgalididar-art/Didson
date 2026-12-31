@@ -12,7 +12,7 @@ console.log(['mode','seed','ticks','alive','day','gen','homes','firstGone','late
 const begin=Number(process.argv[4]||1);
 assert(Number.isSafeInteger(begin)&&begin>0&&Number.isSafeInteger(limit)&&limit>0&&Number.isSafeInteger(begin+limit));
 for(let seed=begin;seed<begin+limit;seed++){
- let w=R.start(seed,{isolated,...sets[mode]}),post=null,first,last,copy=null,proof=0,signs=0,tutor=0;
+ let w=R.start(seed,{previous:true,isolated,...sets[mode]}),post=null,first,last,copy=null,proof=0,signs=0,tutor=0;
  const part=()=>[w.commons.stats.shortMeals,w.commons.stats.lives],since=()=>[w.totals.births,w.trails.stats.solo,w.trails.stats.passed];
  for(let t=1;t<=ticks;t++){
   R.step(w);

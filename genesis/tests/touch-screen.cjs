@@ -628,6 +628,11 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
         assert.ok(await evaluate("document.querySelector('[data-valley=\\\""+n+"\\\"]').getAttribute('aria-pressed')==='true'"));
         assert.ok(await evaluate("['#valleySheet','.vlHero','.vlLine','.vlTabs','.vlAction'].every(q=>[...document.querySelectorAll(q)].every(e=>e.scrollWidth<=e.clientWidth+1))"),'valley overflow '+w+' tab '+n);
         if(w===384||!n)await screenshot('valley-'+w+'-'+n);
+        if(n===5&&w===384){
+          assert.ok(await evaluate("document.querySelector('#valleySheet').textContent.includes('Как меняют инструменты')"));
+          await evaluate("[...document.querySelectorAll('#valleySheet article')].find(e=>e.textContent.includes('Как меняют инструменты')).scrollIntoView({block:'start'})");
+          await sleep(300);await screenshot('genesis-workshop');
+        }
       }
     }
     assert.deepEqual(await evaluate('JSON.parse(window.exportWorld()).world.life.realms'),before);

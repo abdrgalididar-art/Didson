@@ -319,7 +319,7 @@ function restore(w,old){
 }
 // Istok is an isolated demographic experiment. One turn per 120 ticks.
 // No supplies arrive from the parent settlements.
-const counts=['born','dead','hunger','lessons','applied','continued','trials','better','rejected','short','adapted','saved','weather','grain','water','work','asked','failed','exports'];
+const counts=['prototypes','upgrades','unsuitable','abandoned','gained','passed','pupilUse','second','fromLesson','born','dead','hunger','lessons','applied','continued','trials','better','rejected','short','adapted','saved','weather','grain','water','work','asked','failed','exports'];
 const bounded=(a,max)=>Math.min(max,cap(a));
 const triple=a=>[0,1,2].map(i=>bounded(a?.[i],1000));
 function readSettlement(x,tick){
@@ -328,13 +328,18 @@ function readSettlement(x,tick){
   if(!a||!cap(a.n)||seen.has(a.n))continue;
   seen.add(a.n);
   rows.push({n:a.n,parent:cap(a.parent,a.n-1),gen:cap(a.gen),age:bounded(a.age,100),health:bounded(a.health,6),
-   rule:cap(a.rule,2),xp:bounded(a.xp,999),design:cap(a.design,48),teacher:cap(a.teacher),used:!!a.used,
+   rule:cap(a.rule,2),xp:bounded(a.xp,999),design:validPlan(a.design),pending:checkTrial(a,x),tested:cap(a.tested,15),teacher:cap(a.teacher),used:!!a.used,
    continued:!!a.continued,tries:cap(a.tries),last:cap(a.last),job:cap(a.job,6),dry:safeList(a.dry,48).filter(k=>cap(k,48)),cold:safeList(a.cold,48).filter(k=>cap(k,48)),bad:bounded(a.bad,5)});
  }
  const d={start:cap(x?.start,tick),day:cap(x?.day),seed:cap(x?.seed,4294967295),serial:Math.max(cap(x?.serial),...seen),
   parents:safeList(x?.parents,2).filter(id),people:rows,stock:triple(x?.stock),wild:triple(x?.wild),
-  last:cap(x?.last),peak:bounded(x?.peak,12),deep:cap(x?.deep),next:cap(x?.next),sent:cap(x?.sent,48),best:cap(x?.best,48),
+  last:cap(x?.last),peak:bounded(x?.peak,12),deep:cap(x?.deep),next:cap(x?.next),sent:validPlan(x?.sent),best:validPlan(x?.best),
   methods:[...new Set(safeList(x?.methods,48).filter(i=>cap(i,48)))],
+  advances:[...new Set(safeList(x?.advances,480).filter(n=>n>48&&validPlan(n)))],
+  proofs:safeList(x?.proofs,12).filter(e=>e&&validPlan(e.plan)&&e.plan>48&&cap(e.by,cap(x.serial))&&cap(e.day,cap(x.day))&&
+   nextPlan(e.base,e.part)===e.plan&&[0,1].includes(e.need)&&cap(e.old,12)&&cap(e.amount,12)>e.old&&
+   e.amount<=4+design(e.plan)[e.need?'water':'food']&&e.old===4+design(e.base)[e.need?'water':'food'])
+   .map(e=>({day:e.day,by:e.by,teacher:cap(e.teacher,cap(x.serial)),base:e.base,part:e.part,plan:e.plan,need:e.need,old:e.old,amount:e.amount})),
   stats:Object.fromEntries(counts.map(k=>[k,cap(x?.stats?.[k],1e9)])),
   log:safeList(x?.log,18).filter(e=>typeof e?.msg==='string').map(e=>({day:cap(e.day),msg:e.msg.slice(0,145)})),
   history:safeList(x?.history,32).map(e=>({day:cap(e?.day),pop:cap(e?.pop,12),gen:cap(e?.gen),methods:cap(e?.methods,48),short:cap(e?.short)}))};
@@ -344,13 +349,35 @@ function journal(d,msg){d.log.unshift({day:d.day,msg});if(d.log.length>18)d.log.
 function random(d,n){d.seed=(Math.imul(d.seed,1664525)+1013904223)>>>0;return Math.floor(n*d.seed/4294967296)}
 function newborn(d,parent,rule){
  const n=++d.serial,gen=parent?parent.gen+1:1;
- d.people.push({n,parent:parent?.n||0,gen,age:parent?0:12,health:6,rule,xp:0,design:0,teacher:0,used:false,continued:false,tries:0,last:0,job:0,bad:0,dry:[],cold:[]});
+ d.people.push({n,parent:parent?.n||0,gen,age:parent?0:12,health:6,rule,xp:0,design:0,pending:null,tested:0,teacher:0,used:false,continued:false,tries:0,last:0,job:0,bad:0,dry:[],cold:[]});
  d.deep=Math.max(d.deep,gen);d.peak=Math.max(d.peak,d.people.length);
  if(parent){d.stats.born++;parent.last=d.day;journal(d,'И'+parent.n+' → И'+n+' · родился потомок, поколение '+gen)}
 }
 const parts=['лоза','кора','тростник','дерево'];
 const joins=['узел','плетение','рама'];
+// A method encodes one existing recipe and a mask of up to two different attachments.
+const additions=['обвязка','вкладыш','сетка','крышка'];
+const masks=[0,1,2,4,8,3,5,9,6,10,12];
+const mask=n=>Math.floor((n-1)/48);
+const validPlan=n=>cap(n,624)&&masks.includes(mask(n))?n:0;
+function nextPlan(n,part){
+ if(!validPlan(n)||!Number.isInteger(part)||part<0||part>3||mask(n)&(1<<part))return 0;
+ return validPlan(n+48*(1<<part));
+}
+function checkTrial(a,x){
+ const q=a.pending;
+ if(!q||!a.used||!cap(q.day,cap(x.day))||x.day-q.day>16||!nextPlan(a.design,q.part))return null;
+ return {part:q.part,day:q.day};
+}
 function design(n){
+ const original=basic((n-1)%48+1);
+ if(n<=48)return original;
+ const m=mask(n),frame=(n-1)%4,lining=Math.floor((n-1)/4)%4;
+ const food=original.food+((m&1)&&frame!==3?1:0)+((m&4)&&lining!==1?1:0);
+ const water=original.water+((m&2)&&lining!==1?1:0)+((m&8)&&frame!==2?1:0);
+ return {name:original.name+' · '+additions.filter((_,i)=>m&(1<<i)).join(' + '),food,water};
+}
+function basic(n){
  if(!n)return {name:'вручную',food:0,water:0};
  const a=(n-1)%4,b=Math.floor((n-1)/4)%4,c=Math.floor((n-1)/16);
  // Load bearing and water retention compete with mass. Assembly costs a turn and a resource.
@@ -359,10 +386,37 @@ function design(n){
  food:Math.max(0,stiffness+[0,1,2][c]-Math.floor(mass/2)),
  water:Math.max(0,seal+[0,2,1][c]-Math.floor(mass/3))};
 }
+function prototype(d,a,need){
+ if(!a.design||!a.used||a.pending||d.stock[2]<1)return false;
+ const parts=[need,need+2,1-need,3-need].filter(i=>nextPlan(a.design,i)&&!(a.tested&(1<<i)));
+ if(!parts.length)return false;
+ const part=parts[0];
+ a.pending={day:d.day,part};a.job=3;a.tries++;d.stock[2]--;d.stats.prototypes++;
+ return true;
+}
+// Compare the two yields against exactly the same remaining source and storage.
+// Until the trial succeeds the resident keeps the original method.
+function fieldTest(d,a,i,limit){
+ const q=a.pending,k=i?'water':'food',old=Math.min(limit,4+design(a.design)[k]);
+ if(!q||i!==q.part%2||old<=0||limit<=old)return old;
+ const n=nextPlan(a.design,q.part),amount=Math.min(limit,4+design(n)[k]);
+ a.pending=null;a.tested|=1<<q.part;
+ if(amount<=old){d.stats.unsuitable++;return old}
+ const e={day:d.day,by:a.n,teacher:a.teacher,base:a.design,part:q.part,plan:n,need:i,old,amount};
+ d.proofs.unshift(e);if(d.proofs.length>12)d.proofs.pop();
+ if(!d.advances.includes(n))d.advances.push(n);
+ d.stats.upgrades++;d.stats.gained+=amount-old;
+ if(e.base>48)d.stats.second++;
+ if(a.teacher)d.stats.fromLesson++;
+ a.design=n;a.teacher=0;a.continued=false;a.tested=0;a.dry=[];a.cold=[];
+ journal(d,'И'+a.n+' · '+additions[q.part]+' · '+(i?'вода':'еда')+' '+old+' → '+amount);
+ return amount;
+}
 function project(d,a,need){
+ if(a.used&&d.stock[2]>=2&&a.tries%3===0&&prototype(d,a,need))return;
  const s=d.stats,k=need?'water':'food',old=design(a.design);
  let n=1+random(d,48);
- if(a.design&&random(d,3)){
+ if(a.design&&a.design<=48&&random(d,3)){
   const unit=[1,4,16][random(d,3)],base=unit===16?3:4;
   n=a.design-(Math.floor((a.design-1)/unit)%base)*unit+random(d,base)*unit;
  }
@@ -376,7 +430,7 @@ function project(d,a,need){
  // Use the same local source and the same baseline for both prototypes.
  const gain=Math.min(d.wild[need],4+candidate[k])-Math.min(d.wild[need],4+old[k]);
  if(gain<=0){s.rejected++;if(d.wild[need]>4+old[k])failures.push(n);return}
- a.dry=[];a.cold=[];a.design=n;a.teacher=0;a.used=false;a.continued=false;s.better++;
+ a.dry=[];a.cold=[];a.design=n;a.tested=0;a.teacher=0;a.used=false;a.continued=false;s.better++;
  if(!d.methods.includes(n)){d.methods.push(n);journal(d,'И'+a.n+' · '+candidate.name+' · '+(need?'вода':'еда')+' +'+gain+' за выход')}
 }
 function istokDay(d){
@@ -387,12 +441,12 @@ function istokDay(d){
  if(d.day%80===21||d.day%80===61){s.weather++;journal(d,dry?'Засуха · родник мелеет':'Зима · запасы пищи скудеют')}
  for(let i=0;i<3;i++)land[i]=Math.min(36,land[i]+[winter?2:14,dry?2:14,2][i]);
  const people=d.people;
- for(const a of people){a.age++;a.job=0}
+ for(const a of people){a.age++;a.job=0;if(a.pending&&d.day-a.pending.day>16){a.pending=null;s.abandoned++}}
  d.people=people.filter(a=>a.age<66+a.n%13);
  if(d.people.length){
   const turn=random(d,d.people.length),order=d.people.slice(turn).concat(d.people.slice(0,turn));
   // Families remember the most recent shortages and keep a larger buffer.
-  const target=Math.min(48,d.people.length*(s.short?4:3)+4);
+  const target=Math.min(48,d.people.length*(s.short?5:4)+6);
   for(const a of order){
    if(a.age<4||a.job)continue;
    const urge=store[0]<d.people.length||store[1]<d.people.length;
@@ -401,24 +455,24 @@ function istokDay(d){
    if(safe&&!a.design&&a.age>=5&&a.xp>=3&&Math.min(store[0],store[1])>=target){
     s.asked++;const mentor=d.people.filter(b=>b!==a&&b.used&&b.design&&b.xp>=3&&!b.job&&design(b.design)[need?"water":"food"]>0).sort((u,v)=>v.xp-u.xp)[0];
     if(mentor){
-     s.lessons++;a.design=mentor.design;a.teacher=mentor.n;mentor.job=5;a.job=4;
+     s.lessons++;if(mentor.design>48)s.passed++;a.design=mentor.design;a.tested=0;a.teacher=mentor.n;mentor.job=5;a.job=4;
      journal(d,'И'+a.n+' нашёл мастера И'+mentor.n+' · '+design(a.design).name);continue
     }
     s.failed++;
    }
-   if(safe&&store[0]>=target&&store[1]>=target){
+   if(!a.pending&&safe&&store[0]>=target&&store[1]>=target){
     if(store[2]<2&&land[2]){a.job=6;land[2]--;store[2]++;continue}
     if(store[2]&&a.age>=6&&a.xp>=2&&random(d,3)===0){project(d,a,need);continue}
     if(Math.min(store[0],store[1])>=target+8)continue;
    }
-   const i=land[need]?need:1-need;
-   const bonus=design(a.design)[i?'water':'food'];
-   const amount=Math.min(land[i],4+bonus,60-store[i]);
+   const desired=a.pending&&!urge&&store[a.pending.part%2]<55?a.pending.part%2:need;
+   const i=land[desired]?desired:1-desired;
+   const amount=fieldTest(d,a,i,Math.min(land[i],60-store[i]));
    if(amount<=0)continue;
    a.job=i+1;land[i]-=amount;store[i]+=amount;s.work++;s[i?'water':'grain']+=amount;a.xp=Math.min(999,a.xp+1);
    if(amount>4){
     s.saved+=amount-4;
-    if(a.teacher&&!a.used)s.applied++;
+    if(a.teacher&&!a.used){s.applied++;if(a.design>48)s.pupilUse++}
     a.used=true;
     if(a.teacher&&!a.continued&&!d.people.some(x=>x.n===a.teacher)){
      a.continued=true;s.continued++;journal(d,'И'+a.n+' применил способ после смерти И'+a.teacher)
@@ -428,7 +482,7 @@ function istokDay(d){
    }
   }
   if(Math.min(store[0],store[1])<order.length)s.short++;
-  for(const a of order){
+  for(const a of order.sort((a,b)=>a.health-b.health)){
    if(store[0]&&store[1]){store[0]--;store[1]--;a.health=Math.min(6,a.health+1);a.bad=0}
    else{
     a.health--;a.bad++;
@@ -438,7 +492,7 @@ function istokDay(d){
   d.people=d.people.filter(a=>a.health>0);
  }
  for(const a of people)if(!d.people.includes(a)){
-  s.dead++;if(!a.health)s.hunger++;
+  if(a.pending)s.abandoned++;s.dead++;if(!a.health)s.hunger++;
   journal(d,'Умер И'+a.n+' · '+(a.health?'старость':'нехватка запасов')+' · поколение '+a.gen)
  }
  if(!d.people.length){journal(d,'Поселение угасло. Возрождения из пустого мира нет.');return}
@@ -473,5 +527,5 @@ function settlement(w){
   }
  }
 }
-root.GenesisRealms={design,istokDay,settlement,enable,restore,after,act,feed,home,members,stock,names,titles,elect,learn,route,cancel,receipt,portTurn};
+root.GenesisRealms={prototype,fieldTest,nextPlan,additions,design,istokDay,settlement,enable,restore,after,act,feed,home,members,stock,names,titles,elect,learn,route,cancel,receipt,portTurn};
 })(globalThis);

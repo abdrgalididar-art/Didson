@@ -1067,3 +1067,6 @@ html[data-mode="observe"] :is(#openChat,#townSwitch,#townSupply,#buildTown,#canc
 .istokPerson{border-top:1px solid #314955}
 .istokPerson summary{cursor:pointer;padding:12px 0;color:#edf5f4;font-size:14px}
 .vlCard .vlLine b{min-width:0;overflow-wrap:anywhere}
+
+.istokGain{margin:12px 0 4px;padding:14px;background:#132b31;border-radius:12px;border-left:3px solid #f8c376;overflow-wrap:anywhere}
+.istokGain small{color:#9edbcf}.istokGain h3{margin:7px 0 2px;text-transform:capitalize}.istokGain p{margin:5px 0}

@@ -75,7 +75,7 @@ function attach(open,notify){
  function draw(){
   const r=s.life.realms;panel.replaceChildren();$('sheet').scrollTop=0;
   const heading=tag('header','vlHero');panel.append(heading);
-  const hint=tag('small','vlKicker','GENESIS  /  60.0     •     ДЕНЬ '+day(s.tick));heading.append(hint);
+  const hint=tag('small','vlKicker','GENESIS  /  61.0     •     ДЕНЬ '+day(s.tick));heading.append(hint);
   if(!r){
    heading.append(tag('h2','','Две долины'),tag('p','','Жители будут выбирать лидеров, переселяться и торговать. Население сможет вырасти до 12. Две семьи смогут основать Исток, где смертны даже первые жители.'));
    panel.append(tag('p','vlCopy','Можно продолжить текущий мир. Перед включением игра сохранит его в предыдущую копию. Для отдельного файла используй экспорт.'));
@@ -154,8 +154,27 @@ function attach(open,notify){
     }
     if(d.history.length>1)box.append(chart,tag('small','','Жители каждые 10 дней · шкала до 12'));
     note('Отдельное поселение двух семей '+d.parents.join(' и ')+'. Здесь стареют все. Еду и воду жители добывают сами. Один день Истока проходит за день долин.');
+    const lab=card('Как меняют инструменты','vlBlue');
+    const active=d.people.filter(a=>a.pending);
+    lab.append(line('Разных доработок',d.advances.length),
+     line('Опытов начато',stat.prototypes),line('Проверено с пользой',stat.upgrades),
+     line('Без выигрыша',stat.unsuitable),line('Прервано',stat.abandoned),
+     line('Улучшили после урока',stat.fromLesson),line('Второй этап',stat.second),
+     line('Передали ученикам',stat.passed),line('Ученики применили',stat.pupilUse));
+    for(const a of active)lab.append(line('И'+a.n+' · в работе',api.additions[a.pending.part]));
+    if(d.proofs.length){
+     const e=d.proofs[0],gain=tag('div','istokGain');
+     gain.append(tag('small','','День '+e.day+' · И'+e.by+(e.teacher?' · ученик И'+e.teacher:'')),
+       tag('h3','',api.additions[e.part]+' · '+(e.need?'вода':'еда')+' '+e.old+' → '+e.amount),
+       tag('p','',api.design(e.base).name+' → '+api.design(e.plan).name));
+     lab.append(gain);
+     const list=tag('details','istokPerson');list.append(tag('summary','','Последние успешные испытания'));
+     for(const q of d.proofs)list.append(line('День '+q.day+' · И'+q.by,api.additions[q.part]+' · '+(q.need?'вода':'еда')+' '+q.old+' → '+q.amount));
+     lab.append(list);
+    }
+    lab.append(tag('p','','Житель тратит сырьё и испытывает деталь на следующем подходящем выходе. Слева расчёт для старого способа, справа фактическая добыча при тех же запасах и свободном месте.'));
     const methods=card('Мастерская');
-    methods.append(line('Пробы · улучшения',stat.trials+' · '+stat.better),line('Разных конструкций',d.methods.length+' из 48'),
+    methods.append(line('Пробы · улучшения',stat.trials+' · '+stat.better),line('Базовых конструкций',d.methods.length+' из 48'),
       line('Дополнительная добыча','+'+stat.saved),line('Запросы · уроки',stat.asked+' · '+stat.lessons),
       line('Применили после урока',stat.applied),line('После смерти мастера',stat.continued));
     if(d.sent){

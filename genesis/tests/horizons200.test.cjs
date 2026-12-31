@@ -5,14 +5,14 @@ const play=(storage=new Map())=>load(storage,...Array(26).fill(true),{start:'ori
 const seek=(w,fn,limit=30000)=>{while(!fn(w)&&w.tick<limit)R.step(w);assert.ok(fn(w),'expected event at '+w.tick);R.validateImport(w);return w};
 const advance=(w,tick)=>seek(w,w=>w.tick>=tick,tick);
 const where=(w,kind)=>w.people.find(a=>a.work?.kind===kind&&!a.work.returning);
-const fresh=()=>R.start(6);
+const fresh=()=>R.start(6,{classic200:true});
 let example;
 function demo(){if(!example)example=advance(fresh(),26057);return copy(example)}
 test('121–125 · 120.0 at a real return from a trail, exact backup and 24 day undo',()=>{
  const old=legacy.world,raw=JSON.stringify(old),m=new Map([['genesis01',raw]]);
  assert.ok(old.united.people.some(a=>a.work?.kind==='field'&&a.work.load?.length));
  const f=play(m),w=JSON.parse(f('exportWorld()')).world;
- assert.equal(w.united.v,200);assert.equal(w.united.horizon.since,old.tick);
+ assert.equal(w.united.v,300);assert.equal(w.united.horizon.since,old.tick);
  assert.deepEqual(w.united.people.map(x=>x.work),old.united.people.map(x=>x.work));
  for(const k of ['homes','trails','commons','issued','spent','totals'])assert.deepEqual(w.united[k],old.united[k]);
  assert.equal(m.get('genesis.before200'),raw);assert.equal(f('runUnitedSpan(24)'),24);
@@ -140,7 +140,7 @@ test('192–196 · ledger, devices, roles, bridge and pacts reject corrupt data.
  assert(f('runUnitedSpan(10)'));assert(f('spanUndo()'));assert.equal(f('exportWorld()'),before)
 });
 test('197–200 · survival is conditional, no rescues from nowhere during 11 days of drought',()=>{
- const w=advance(R.start(32,{isolated:true}),55*120);assert(w.ended);
+ const w=advance(R.start(32,{isolated:true,classic200:true}),55*120);assert(w.ended);
  assert.equal(w.homes.length,4);assert.equal(w.people.length,0);assert.equal(w.totals.gifts,0);
  assert.equal(w.homes[0].bin[1].length,0);assert(w.homes[0].bin[0].length>0);
  assert.equal(w.totals.hunger,7);assert.equal(w.horizon.stats.crossings,0);

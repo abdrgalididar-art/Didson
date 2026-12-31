@@ -1,7 +1,7 @@
 // Genesis 121–200. All settlement decisions run on the existing world clock.
 (function(root){
 'use strict';
-function create({unit,act,back,finish,push,person,remember,range,note,label,goods,members,names,home,commons,trails,physical}){
+function create({artels,unit,act,back,finish,push,person,remember,range,note,label,goods,members,names,home,commons,trails,physical}){
 const professions=['собиратель','водонос','огородник','повар','изобретатель','строитель','проводник','перевозчик','наставник'];
 const gifts=['book','spoon','chair','rope'],giftNames=['Книга','Ложка','Стул','Верёвка'];
 const tools=['Сушилка','Сборник росы','Тележка'],forms=['Связка','Каркас','Обшивка'];
@@ -34,6 +34,7 @@ function event(w,h,a,kind,msg,important=false){
 function current(a){return a.trade.role<0?'Ищет дело':professions[a.trade.role]}
 function earn(w,a,k,n=1){
  const f=w.horizon,t=a.trade;if(!f||!f.flags.careers||!t||k<0||!n)return;
+ n=artels().credit(w,k,n);
  const S=f.stats,h=w.homes[a.home],course=t.training;
  if(course&&course.k===k){
   t.training=null;t.practice++;t.from=course.by;
@@ -49,12 +50,16 @@ function earn(w,a,k,n=1){
  if(index(t.xp[k])&&(old<0||old===k||t.xp[k]>t.xp[old]+3)){
   t.role=k;t.level=index(t.xp[k]);
   if(old!==k){
+   artels().promoted(w,a,k,old);
    const first=old<0;if(first)S.awards++;else{S.changes++;t.changes++}
    event(w,h,a,'career',label(a)+' · '+(first?'освоил дело':professions[old]+' →')+' '+professions[k]+' · опыт '+t.xp[k])
   }
  }
 }
 function occupation(j){
+ if(j.kind==='joinTank'||j.kind==='mendTank')return 5;
+ if(j.kind==='refitTank')return 4;
+ if(j.kind==='storeWater')return 1;
  if(j.kind==='gather')return j.k===2?0:j.k;
  if(j.kind==='community')return ({sow:2,pick:2,cook:3,raise:5,mend:5,fill:1})[j.task];
  if(['device','build','restoreDevice','repair'].includes(j.kind))return 4;
@@ -87,7 +92,8 @@ function lesson(w,h,a,n,peers){
  if(!w.teach||!f.flags.apprentices||!f.flags.careers||t.training||w.day-t.last<7||a.age<4||a.age>48||a.energy<33||
   Math.min(h.bin[0].length,h.bin[1].length)<n+2||peers.some(b=>b.work?.kind==='learnJob'))return false;
  const teacher=peers.filter(b=>b!==a&&!b.work&&b.energy>=28&&b.trade.role>=0&&b.trade.role<8&&b.trade.level>=2&&
-  range(a,b)<74&&t.xp[b.trade.role]<5&&!t.learned.includes(b.trade.role)).sort((x,y)=>y.trade.level-x.trade.level||x.trade.students-y.trade.students)[0];
+  range(a,b)<74&&t.xp[b.trade.role]<5&&!t.learned.includes(b.trade.role)).sort((x,y)=>y.trade.level-x.trade.level+
+    (artels().trust(w,a.id,y.id)-artels().trust(w,a.id,x.id))*.35||x.trade.students-y.trade.students)[0];
  if(!teacher)return false;
  const k=teacher.trade.role;
  act(w,a,'learnJob',teacher,'Учится делу · '+professions[k],label(teacher)+' покажет приём. Нужна своя практика.',{teacher:teacher.id,k});
@@ -143,7 +149,7 @@ function expand(w,h,a){
   const d=home(i);w.homes.push(d);w.commons.towns.push(commons.town());f.camps.push(camp())
  }
  for(const z of w.commons.towns)while(z.relations.length<8)z.relations.push(0);
- trails.extend(w);
+ trails.extend(w);artels().extend(w);
  event(w,h,a,'cross','Переправа готова. Открыта разведка Нагорья. Там пока никто не живёт.',true)
 }
 function arrival(w,h,d,a,j){
@@ -246,7 +252,7 @@ function plan(w,h,a,k,list){
    const old=f.flags.iterate&&past.find(x=>x.key===key&&!x.untested);
    const foreign=!old&&w.teach&&f.flags.iterate&&z.tales.find(x=>x.key===key);
    const explored=f.flags.iterate&&past.length&&!old;
-   const weight=score+(foreign?4.5:0)+(old?(old.ok?Math.min(6,old.value*.45):-7):explored?1.5:0)+((a.resolve+7*m+l+r+w.phase)%5)*.62;
+   const weight=score+artels().evidence(w,h,k,key,old,foreign)+(foreign?4.5:0)+(old?(old.ok?Math.min(6,old.value*.45):-7):explored?1.5:0)+((a.resolve+7*m+l+r+w.phase)%5)*.62;
    if(!choice||weight>choice.weight)choice={bits,key,mode:m,weight,prior:old?.by||foreign?.by||'',source:foreign?foreign.at:-1,changed:!!(f.flags.iterate&&past[0]&&!past[0].ok&&!past[0].untested&&past[0].key!==key)}
   }
  }
@@ -255,6 +261,7 @@ function plan(w,h,a,k,list){
 function createDevice(w,h,a,n,peers){
  const f=w.horizon,z=f.camps[h.i],c=w.commons.towns[h.i];
  if(!f.flags.devices||!w.tech||a.age<6||a.energy<26||n<3||h.bin[2].length<3||peers.some(x=>['device','restoreDevice'].includes(x.work?.kind)))return false;
+ if(!artels().prefer(w,a,4,peers))return false;
  const worn=z.works.find(o=>o&&!o.hp&&!o.held);
  if(worn){
   const idx=h.bin[2].findIndex(x=>!x.special);
@@ -272,7 +279,7 @@ function createDevice(w,h,a,n,peers){
  for(const u of p.bits)h.bin[2].splice(h.bin[2].indexOf(u),1);
  act(w,a,'device',h.spots[2],'Собирает · '+tools[k],p.changed?'Меняю неудачную схему':p.prior?'Проверю способ '+p.prior:['Есть излишки еды','Нужна вода на сухие дни','Много дальних доставок'][k],
   {i:k,mode:p.mode,prior:p.prior,source:p.source,changed:p.changed,load:p.bits});
- a.work.end+=31;return true
+ artels().picked(w,h,a,p,k);a.work.end+=31;return true
 }
 function settleProof(w,h,o){
  if(o.checked)return;
@@ -281,7 +288,7 @@ function settleProof(w,h,o){
  const untested=!ok&&!o.value&&!o.opportunities;
  const e={untested,source:o.source,serial:o.serial,at:h.i,k:o.k,key:o.key,day:w.day,by:o.by,prior:o.prior,mode:o.mode,plan:o.bits.map(u=>u.mat),
    ok,value:o.value,uses:o.uses,start:o.day,changed:o.changed};
- push(z.patterns,e,18);push(f.proof,e,48);
+ artels().proof(w,h,o,e);push(z.patterns,e,18);push(f.proof,e,48);
  if(untested)f.stats.inconclusive++;else if(!ok)f.stats.rejected++;
  if(ok&&o.source>=0)f.stats.copies++;
  if(o.prior&&o.prior!==o.by&&!person(w,o.prior)&&ok)f.stats.inherited++;
@@ -353,7 +360,7 @@ function complete(w,h,a,j){
   const other=person(w,j.teacher);
   if(other?.work?.kind==='showJob'&&other.work.pupil===a.id&&other.home===a.home&&range(a,other)<12){
    const extra=useGift(w,h.i,0)?12:0;
-   a.trade.training={k:j.k,day:w.day,by:other.id,end:w.day+15+extra};other.trade.students++;S.tuition++;earn(w,other,8);
+   a.trade.training={k:j.k,day:w.day,by:other.id,end:w.day+15+extra};other.trade.students++;S.tuition++;earn(w,other,8);artels().together(w,h,a,other,'обучение профессии');
    finish(w,a,'Запомнил приём · теперь надо попробовать');return
   }
   finish(w,a,'Урок прервался');return
@@ -385,6 +392,7 @@ function complete(w,h,a,j){
   const k=j.i,p=shape(j.load,j.mode),key=blueprint(j.load,j.mode,k);
   const obj={k,key,serial:++f.serial,bits:j.load,mode:j.mode,by:a.id,prior:j.prior,source:j.source,opportunities:0,day:w.day,life:p.life,hp:p.life,repairs:0,
    cap:p.cap[k],uses:0,value:0,checked:false,held:'',changed:j.changed};
+  if(j.baseline)obj.baseline=j.baseline;
   z.works[k]=obj;S.invented++;if(j.changed)S.revised++;if(j.source>=0)S.borrowed++;
   if(!f.designs.includes(key)){f.designs.push(key);S.variants++}
   earn(w,a,4);

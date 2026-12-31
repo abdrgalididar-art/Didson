@@ -1,7 +1,7 @@
 // Genesis 81–100. All inputs are physical units or observations made before the decision.
 (function(root){
 'use strict';
-function create({useGift,unit,note,act,finish,remember,push,person,physical,range,clamp,label,goods,members,names}){
+function create({artels,useGift,unit,note,act,finish,remember,push,person,physical,range,clamp,label,goods,members,names}){
 const titles=['Водосбор','Огород','Кухня'],seasons=['Весна','Лето','Осень','Зима'],costs=[4,3,3];
 const actions=['raise','fill','sow','pick','cook','mend'];
 const keys='built mended stored drawn reserveDays planted crops collected wilted meals served ballots postponed reviews avoided revised adopted protected service lives shortMeals spentRaw routes reciprocated'.split(' ');
@@ -44,6 +44,7 @@ function observe(w,h,n){
    if(z.draw===pull||w.day%5===0)log(w,h,cargo[0].storedBy,'Открыли водосбор · '+pull+' ед. воды. Воду запасли '+[...new Set(cargo.map(t=>t.storedBy))].join(', '),'reserve')
   }
  }
+ artels().release(w,h,n);
  const ready=z.meals.length;
  for(let k=0;k<2;k++){
   const available=h.bin[k].length+ready,short=available<n;
@@ -65,6 +66,7 @@ function observe(w,h,n){
 function supper(w,h,a){
  const z=w.commons.towns[h.i],portion=z.meals.shift();
  if(!portion)return false;
+ artels().ate(w,h,a,portion.n,portion.drink);
  w.spent++;w.totals.consumed++;w.totals.fed++;w.commons.stats.served++;z.serve++;
  a.health=Math.min(7,a.health+2);a.energy=Math.min(100,a.energy+(portion.warm?21:13));
  const maker=person(w,portion.cook);
@@ -153,11 +155,12 @@ function complete(w,h,a,j){
  }else if(j.task==='pick'&&z.crop&&z.crop.ripe<=w.day){
   const m=Math.min(z.crop.size,Math.max(0,h.limit-h.bin[0].length));
   for(let n=0;n<m;n++)h.bin[0].push(unit(w,0,h.i,a.id,0,'seed-'+z.crop.source));
-  if(!m)j.completed=false;S.collected+=m;z.pick+=m;w.totals.harvest+=m;h.harvest+=m;z.crop.size-=m;
+  if(!m)j.completed=false;S.collected+=m;z.pick+=m;w.totals.harvest+=m;h.harvest+=m;z.crop.size-=m;artels().harvested(w,h,a,z.crop,m);
   msg='Посев '+z.crop.by+' · собрал '+m;
   if(!z.crop.size){S.crops++;z.crop=null}if(m){remember(a,0);if(S.crops<=4||z.pick%10===0)log(w,h,a.id,label(a)+' · '+msg,'farm')}
  }else if(j.task==='cook'&&b?.hp){
   spend(2);S.spentRaw++;wear();
+  if(w.artels?.parcels.some(p=>p.dst===h.i&&p.k===1&&p.left.includes(x[2].n)))x[0].drink=x[2].n;
   for(const t of x.slice(0,2)){t.cook=a.id;t.kitchen=w.day;z.meals.push(t)}
   if(w.horizon&&useGift(w,h.i,1))for(const portion of x.slice(0,2))portion.warm=true;
   S.meals+=2;a.cooked=(a.cooked||0)+2;msg='Похлёбка · две порции готовы';
@@ -238,7 +241,7 @@ function record(w){
 function validate(w,check,units){
  const c=w.commons,nat=x=>Number.isSafeInteger(x)&&x>=0,arr=(x,n)=>Array.isArray(x)&&x.length<=n;
  const three=x=>arr(x,3)&&x.length===3,nums=(x,n)=>arr(x,n)&&x.length===n&&x.every(nat);
- check((w.v===100||w.v===120||w.v===200)&&c&&nat(c.since)&&c.since<=w.tick&&['works','adapt','prepare'].every(k=>typeof c[k]==='boolean')&&
+ check((w.v===100||w.v===120||w.v===200||w.v===300)&&c&&nat(c.since)&&c.since<=w.tick&&['works','adapt','prepare'].every(k=>typeof c[k]==='boolean')&&
       keys.every(k=>nat(c.stats[k]))&&arr(c.towns,w.homes.length)&&c.towns.length===w.homes.length,'commons');
  check(arr(c.events,64)&&arr(c.kin,240)&&arr(c.tests,36)&&arr(c.timeline,168),'archive');
  function review(t){return t&&nat(t.n)&&nat(t.i)&&t.i<w.homes.length&&nums(t.plan,3)&&t.plan.every(k=>k<names.length)&&nat(t.actual)&&nat(t.full)&&nat(t.bare)}
@@ -267,7 +270,7 @@ function validate(w,check,units){
    units(b.bits,2)
   }
   if(z.lot){const p=z.lot;check(z.vote&&nat(p.i)&&p.i<3&&!z.sites[p.i]&&p.bits.length<costs[p.i]&&Array.isArray(p.authors)&&p.authors.length===p.bits.length,'lot');units(p.bits,2)}
-  if(z.crop)check(z.sites[1]&&nat(z.crop.ripe)&&nat(z.crop.size)&&z.crop.size<=8,'crop');
+  if(z.crop)check(z.sites[1]&&nat(z.crop.ripe)&&nat(z.crop.size)&&z.crop.size<=8+(w.v===300?(z.crop.bonus||0):0),'crop');
   check(arr(z.water,z.sites[0]?.cap||0)&&arr(z.meals,32),'reserves');units(z.water,1);units(z.meals,0);
   water+=z.water.length;food+=z.meals.length
  }

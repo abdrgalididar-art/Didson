@@ -102,3 +102,35 @@ body.united80>main,body.united80>nav{display:none!important}
 #union80 .hzPerson{display:inline-block;vertical-align:middle;min-height:36px;color:#b8eacf;font-size:13px;padding:6px 9px}
 #union80 .hzAbsent{color:#c2c6c5}
 @media(max-width:355px){#union80 .hzBanks button,#union80 .hzLinks button{font-size:12px;gap:3px}#union80 .hzGate svg{width:17px}#union80 .hzStats small{font-size:11px}}
+/* Artels. The registry is read-only, even during a side-by-side forecast. */
+#union80 #uCrew{display:flex;align-items:center;justify-content:flex-start;gap:10px;background:linear-gradient(118deg,#20454e,#18343e);border:1px solid #315861;width:100%;border-radius:14px;padding:7px 11px;margin:9px 0 8px;min-height:48px;text-align:left}
+#union80 #uCrew b{font-size:15px;color:#f6f4da}
+#union80 #uCrew small{flex:1;margin:0;text-align:right;color:#b9e7e9;font-size:12px}
+#union80 .arDrop{border-radius:11px;background:#346271;width:30px;flex:none;height:30px;display:grid;place-items:center;color:#98e6ec}
+#union80 .arDrop svg,#union80 .arTry svg{width:20px;height:20px;flex:none}
+#union80 #uCrew strong{font-size:22px;color:#99e6e9}
+#union80 .arNav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0 0 12px}
+#union80 .arNav button{padding:7px 1px;font-size:12px;font-weight:600;flex-direction:column;border-radius:13px;gap:5px}
+#union80 .arNav button svg{width:21px;height:21px}
+#union80 .arNav button[aria-pressed=true],#union80 .arPlaces button[aria-pressed=true]{background:#a7e7eb;color:#0b3643}
+#union80 .arPlaces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:9px 0}
+#union80 .arPlaces button{font-size:13px;font-weight:600;min-height:38px;padding:7px 1px}
+#union80 .arLake{margin:12px 0;position:relative;display:flex;overflow:hidden;align-items:stretch;justify-content:space-between;border:1px solid #417278;background:linear-gradient(118deg,#173947 7%,#245566 66%,#538383);border-radius:18px}
+#union80 .arLake>div{flex:1;padding:15px 0 15px 16px;z-index:1;align-self:center}
+#union80 .arLake small,#union80 .arProof>small:first-child{color:#a8e6ec;font-size:11px;font-weight:600;letter-spacing:.75px;margin:0 0 4px}
+#union80 .arLake strong{display:block;font-size:37px;line-height:1.12;color:#fff4d0;letter-spacing:-.7px}
+#union80 .arLake strong span{font-size:17px;color:#bee6e6;font-weight:500;letter-spacing:0}
+#union80 .arLake p{color:#def4f5;margin:2px 0 9px;font-size:13px}
+#union80 .arLake small:last-child{letter-spacing:0;font-size:12px;color:#b0ead6;margin:0}
+#union80 .arTank{display:block;align-self:end;width:42%;max-width:175px;flex:none}
+#union80 .arProof,#union80 .arPair{border:1px solid #315058;border-radius:15px;background:#152d34;padding:13px 14px;margin:9px 0;line-height:1.46}
+#union80 .arProof b{display:block;color:#ffdea4;font-size:18px;letter-spacing:-.2px}
+#union80 .arProof p{font-size:14px;color:#d0e4e6}
+#union80 .arProof>div,#union80 .arPair>div{font-size:14px;line-height:1.5;color:#daeae8;margin:5px 0}
+#union80 .arPair>div{display:flex;align-items:center;gap:7px}
+#union80 .arPair b{font-size:14px;color:#ebefdd}
+#union80 .arPair i{height:2px;width:22px;background:#74c1ad}
+#union80 .arPair em{color:#ffd397;font-style:normal;font-variant-numeric:tabular-nums;margin-left:auto}
+#union80 .arRoutes{width:100%;display:block;border-radius:14px;background:#15363b;margin:8px 0 12px}
+#union80 .arTry{display:flex;gap:6px;align-items:center;justify-content:center;font-size:14px;border-radius:12px;width:100%;color:#ace8eb;background:#1e4049;padding:11px 6px;margin:8px 0}
+@media(max-width:355px){#union80 .arPlaces button{font-size:12px}#union80 #uCrew{gap:6px;padding:7px}#union80 .arLake>div{padding:12px 0 12px 10px}#union80 .arLake small{letter-spacing:.1px}}

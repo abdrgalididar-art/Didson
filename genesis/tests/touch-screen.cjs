@@ -678,14 +678,14 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     await until("!document.querySelector('#uAtlas').hidden&&!document.querySelector('#uPaths').hidden");
     await tap(center('[data-scope=lab]'));await until("document.querySelector('[data-experiment=routes]')!=null");
     await tap(center('[data-experiment=routes]'));
-    await until("document.querySelectorAll('.cxRow').length===26");
+    await until("document.querySelectorAll('.cxRow').length===36");
     assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.cxRow')[3].children,x=>x.textContent)"),['Пропущено пайков','0','28']);
     await screenshot('trails-compare');assert.equal(await evaluate('window.exportWorld()'),data);
     console.log('GENESIS_TRAILS_OK discovery, relay, personal map, paired worlds');
     await tap(center('[data-pane=map]'));
     await tap(center('[data-scope=food]'));await until("document.querySelector('[data-scope=food]').getAttribute('aria-pressed')==='true'");
     await tap(center('[data-scope=lab]'));await until("document.querySelector('[data-experiment=works]')!=null");
-    await tap(center('[data-experiment=works]'));await until("document.querySelectorAll('.cxRow').length===26");
+    await tap(center('[data-experiment=works]'));await until("document.querySelectorAll('.cxRow').length===36");
     await screenshot('communities-compare');
     assert.equal(await evaluate('window.exportWorld()'),data);
     await tap(center('[data-pane=homes]'));await until("document.querySelectorAll('.cxTown').length===4");
@@ -718,7 +718,7 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     const {identifier}=await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem("genesis01",'+JSON.stringify(fixture)+');window.GenesisAI={ready:()=>false,hasModel:()=>false,isModelEnabled:()=>false}'});
     await send('Page.reload',{ignoreCache:true});await sleep(500);
     await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
-    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),200);
+    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),300);
     assert.equal(await evaluate("localStorage.getItem('genesis.before100')"),fixture);
     await send('Page.removeScriptToEvaluateOnNewDocument',{identifier});
     console.log('GENESIS_80_UPGRADE_OK');
@@ -726,7 +726,7 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     const init100=await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem("genesis01",'+JSON.stringify(prior)+');'});
     await send('Page.reload',{ignoreCache:true});await sleep(500);
     await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
-    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),200);
+    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),300);
     assert.equal(await evaluate("localStorage.getItem('genesis.before120')"),prior);
     assert.equal(await evaluate("localStorage.getItem('genesis.before100')"),fixture);
     await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:init100.identifier});
@@ -737,12 +737,12 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     const init120=await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem("genesis01",'+JSON.stringify(raw120)+');'});
     await send('Page.reload',{ignoreCache:true});await sleep(550);
     await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
-    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),200);
+    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),300);
     assert.equal(await evaluate("localStorage.getItem('genesis.before200')"),raw120);
     await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:init120.identifier});
     await tap(center('#openData'));await until("!!document.querySelector('[data-cmd=restore120]')");
     console.log('GENESIS_120_UPGRADE_OK');
-    const gen=R.start(6);while(gen.tick<26057)R.step(gen);
+    const gen=R.start(6,{classic200:true});while(gen.tick<26057)R.step(gen);
     const packed=JSON.stringify({format:'genesis-world-1',world:{tick:gen.tick,united:gen}});
     assert.ok(await evaluate("paused=true;window.importWorld("+JSON.stringify(packed)+")"));
     await until("!document.querySelector('#uAtlas').hidden");
@@ -780,13 +780,56 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
       }
     }
     await trTap('[data-pane=map]');await trTap('[data-scope=lab]');await trTap('[data-experiment=devices]');
-    await until("document.querySelectorAll('.cxRow').length===26");
+    await until("document.querySelectorAll('.cxRow').length===36");
     assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.cxRow')[3].children,x=>x.textContent)"),['Пропущено пайков','6','83']);
     assert.equal(await evaluate('window.exportWorld()'),packed);
     await trTap('[data-pane=map]');await trTap('#uGift');await trTap('[data-item="12"]');
     await evaluate("window.scrollTo(0,0)");await sleep(100);await tap(center('#uMap'));
     await until("JSON.parse(exportWorld()).world.united.loose.some(x=>x.item.special==='book'&&x.x>360)");
     console.log('GENESIS_200_OK two banks, physical gifts, professionals, bridge, designs, pacts, 40-day comparison');
+    // Test a first Android-style launch from the published 200.0 trajectory.
+    const old200=JSON.stringify(require('./fixtures/united200.json').world);
+    const init200=await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem("genesis01",'+JSON.stringify(old200)+');'});
+    await send('Page.reload',{ignoreCache:true});await sleep(600);
+    await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
+    assert.equal(await evaluate("JSON.parse(exportWorld()).world.united.v"),300);
+    assert.equal(await evaluate("localStorage.getItem('genesis.before300')"),old200);
+    assert.equal(await evaluate("localStorage.getItem('genesis.before200')"),raw120);
+    await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:init200.identifier});
+    await tap(center('#openData'));await until("!!document.querySelector('[data-cmd=restore200]')");
+    console.log('GENESIS_200_UPGRADE_OK');
+    const current300=R.start(6);while(current300.tick<28989)R.step(current300);
+    const raw300=JSON.stringify({format:'genesis-world-1',world:{tick:current300.tick,united:current300}});
+    assert.ok(await evaluate("paused=true;window.importWorld("+JSON.stringify(raw300)+")"));
+    await until("!document.querySelector('#uAtlas').hidden&&document.querySelector('#uCrew').innerText.includes('Артели')");
+    await widthFits();await screenshot('artel-map');
+    await trTap('#uCrew');
+    await until("document.querySelector('#uInfo .arProof')?.innerText.includes('№434')");
+    const groupShot=async id=>{
+      for(const [width,height] of [[320,640],[360,740],[384,840]]){
+        await metrics(width,height);await sleep(120);await widthFits();
+        if(width===384)await screenshot('artel-'+id)
+      }
+    };
+    await groupShot('water');
+    await trTap('[data-tank="7"]');await until("document.querySelector('.arLake').innerText.includes('МАЯК')");
+    await trTap('[data-tank="0"]');await until("document.querySelector('.arLake').innerText.includes('РОЩА')");
+    await trTap('.arNav [data-board=crew]');await until("!!document.querySelector('.arPair [data-track]')");
+    await groupShot('pairs');
+    await trTap('.arPair [data-track]');await until("!document.querySelector('#uList').hidden&&!!document.querySelector('#uStory [data-board=crew]')");
+    await trTap('#uStory [data-board=crew]');await trTap('.arNav [data-board=aid]');
+    await until("document.querySelector('.arProof')?.innerText.includes('U128')&&document.querySelector('.arProof').innerText.includes('U135')");
+    await groupShot('supply');
+    await trTap('.arNav [data-board=research]');await until("document.querySelector('.arProof')?.innerText.includes('58 → 59')");
+    await groupShot('research');await trTap('.arNav [data-board=water]');
+    await trTap('[data-trial=irrigation]');
+    await until("document.querySelectorAll('.cxRow').length===36");
+    assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.cxRow')[35].children,x=>x.textContent)"),['Собрано от полива','93','6']);
+    assert.equal(await evaluate('window.exportWorld()'),raw300);
+    await trTap('[data-pane=map]');
+    await tap(pinSpot({x:65,y:68}));await until("!document.querySelector('#uInfo').hidden&&!!document.querySelector('#uInfo .arLake')");
+    assert.equal(await evaluate('window.exportWorld()'),raw300);
+    console.log('GENESIS_300_OK eight tanks, numbered reserves, working pairs, meal receipts, refits and side-by-side irrigation');
     console.log('GENESIS_UNITED_OK');
   }
   assert.deepEqual(errors,[]);

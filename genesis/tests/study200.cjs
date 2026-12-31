@@ -15,7 +15,7 @@ const ticks=long?500000:isolated?48000:100000;
 const fields='awards changes tuition practice legacy speeds saved donated crossings joined settlers cargo accepted promised fulfilled failed supplies invented variants retired rejected repaired revised inherited dew dried released water food reports borrowed copies inconclusive times carts dividends'.split(' ');
 console.log(['mode','seed','ticks','alive','day','gen','homes','peak','bridge','east','eastHomes','firstGone','births','deaths','hunger','gifts','laterBirths','laterPractice','laterShips','earlyMiss','earlyLives','lateMiss','lateLives','miss','lives','residentSize',...fields].join(','));
 for(let seed=begin;seed<begin+size;seed++){
- let w=R.start(seed,{isolated,...cases[mode]}),copy=null,post=null,early,last;
+ let w=R.start(seed,{isolated,classic200:true,...cases[mode]}),copy=null,post=null,early,last;
  const counts=()=>[w.totals.births,w.horizon.stats.practice,w.totals.delivered];
  const part=()=>[w.commons.stats.shortMeals,w.commons.stats.lives];
  for(let t=1;t<=ticks;t++){

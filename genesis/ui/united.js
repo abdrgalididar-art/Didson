@@ -53,7 +53,7 @@ function start(seed=1,options={}){
  resident(w,'A',0);w.initial=1;
  for(let k=0;k<3;k++)for(let j=0;j<(k===2?3:2);j++)h.bin[k].push(unit(w,k,0,'старт',choose(w,4)));
  note(w,'first','А осматривает Рощу. Рядом есть ручей, пища и материалы.','A',0);
- return H.upgrade(T.upgrade(C.upgrade(w,options),options),options);
+ return G.upgrade(H.upgrade(T.upgrade(C.upgrade(w,options),options),options),options);
 }
 function statistic(w,h){return h.bin.map(xs=>xs.length)}
 function gift(w,kind,x,y,mat=0,special=''){
@@ -186,7 +186,7 @@ function dispatch(w,h,a,dst,k,n,kind,reason){
  if(!openRoad(w,h.i,dst)||!dest.active||h.bin[k].length-n<reserve||dest.bin[k].length+n>dest.limit)return false;
  if(w.people.some(b=>b.work?.dest===dst&&b.work.k===k))return false;
  act(w,a,kind,dest,kind==='aid'?'Несёт помощь':'Везёт запас',reason,{dest:dst,k,load:h.bin[k].splice(0,n)});
- H.cart(w,h,a);manifest(w,a,a.work,'отправлен');w.totals.dispatch++;return true;
+ G.dispatching(w,a.work);H.cart(w,h,a);manifest(w,a,a.work,'отправлен');w.totals.dispatch++;return true;
 }
 function dispatchFamily(w,h,a,dest){
  if(!openRoad(w,h.i,dest.i)||dest.active||dest.building||h.bin.some((xs,k)=>xs.length<(k===2?2:4)))return false;
@@ -213,6 +213,7 @@ function examine(w,h,a){
 function prospect(w,b,h){return Math.min(...b.wild.slice(0,2))*2+Math.max(...b.wild.slice(0,2))-range(b,h)/8-(b.i===3?6:0)}
 function arrival(w,a){
  const j=a.work,h=w.homes[j.origin],d=w.homes[j.dest],k=j.k,s=w.totals;
+ if(G.types.includes(j.kind)){G.complete(w,h,a,j);return}
  if(H.types.includes(j.kind)){H.complete(w,h,a,j);return}
  if(T.types.includes(j.kind)){T.arrive(w,h,a,j);return}
  if(j.kind==='community'){C.complete(w,h,a,j);return}
@@ -287,7 +288,7 @@ function arrival(w,a){
   const failed=!road(w,h.i,d.i)||(found?d.active||d.building!==a.id||members(w,h.i).length<3:!d.active)||
     (j.kind==='move'&&members(w,h.i).length<3)||(!found&&j.load&&d.bin[k].length+j.load.length>d.limit);
   if(failed){
-   H.breach(w,j,a);H.unload(w,h,a,j,false);
+   G.lost(w,j);H.breach(w,j,a);H.unload(w,h,a,j,false);
    if(found){d.building='';a.idea=null}
    j.msg='Путь закрыт или нет места. Возврат.';s.failedTrips++;j.cancelled=true;
    a.job='Возвращает имущество';back(w,a,j,h);return;
@@ -296,7 +297,7 @@ function arrival(w,a){
    d.active=true;d.building='';d.born=w.day;d.lastBirth=w.day;d.migrant=a.id;d.ruin=false;s.settled++;
    note(w,'found',label(a)+' основал поселение '+d.name+' · доставлены еда, вода и материалы.',a.id,d.i);
   }
-  H.arrival(w,h,d,a,j);H.unload(w,h,a,j,true);
+  G.delivered(w,h,d,a,j);H.arrival(w,h,d,a,j);H.unload(w,h,a,j,true);
   if(j.load){
    C.exchange(w,h,d,a,j);
    for(const x of j.load){x.owner=d.i;d.bin[x.k].push(x)}
@@ -329,7 +330,7 @@ function arrival(w,a){
   const b=person(w,j.teacher);
   if(b&&b.home===a.home&&b.master&&range(a,b)<16&&b.method){
    a.method=b.method.slice();a.source=b.id;a.lesson='рассказ';a.practised=false;a.master=false;a.usedAfter=false;
-   s.taught++;H.earn(w,b,8);remember(b,4);note(w,'lesson',label(b)+' → '+label(a)+' · показал способ, нужна практика.',a.id,h.i);
+   s.taught++;H.earn(w,b,8);G.together(w,h,a,b,'урок ремесла');remember(b,4);note(w,'lesson',label(b)+' → '+label(a)+' · показал способ, нужна практика.',a.id,h.i);
    finish(w,a,'Запомнил показ. Проверю в деле.')
   }else finish(w,a,'Учитель уже ушёл');
   return
@@ -364,8 +365,9 @@ function market(w,h,a,urgent){
   for(const k of [b.request,0,1,2]){
    if(k<0)continue;
    const low=b.bin[k].length,spare=h.bin[k].length-ns*(h.rule===1?2:1);
-   if(k<2&&low<n&&w.aid&&spare>=2&&a.resolve+2>=h.rule&&dispatch(w,h,a,b.i,k,Math.min(4,spare),'aid',b.name+' просит «'+b.lex[k]+'» · осталось '+low))return true;
-   if(!urgent&&H.alliance(w,h,a,ns,b,n,k,dispatch))return true;
+   if(k<2&&w.artels.flags.requests&&G.request(w,h,a,ns,b,n,k,dispatch))return true;
+   if(k<2&&!w.artels.flags.requests&&low<n&&w.aid&&spare>=2&&a.resolve+2>=h.rule&&dispatch(w,h,a,b.i,k,Math.min(4,spare),'aid',b.name+' просит «'+b.lex[k]+'» · осталось '+low))return true;
+   if(!w.artels.flags.requests&&!urgent&&H.alliance(w,h,a,ns,b,n,k,dispatch))return true;
    if(urgent||low<(k===2?0:n)||spare<3||low>=(k===2?2:2*n)||h.bin[k].length<=low+3)continue;
    if(dispatch(w,h,a,b.i,k,Math.min(3,spare-1),'trade',h.name+' · избыток, у соседей '+goods[k]+' заканчивается'))return true;
   }
@@ -426,6 +428,7 @@ function plan(w,a){
   }
  }
  if(!urgent&&a.age>=6&&a.energy>=25&&market(w,h,a,Math.min(available[0],available[1])<2*n))return;
+ if(!urgent&&G.work(w,h,a,n,peers))return;
  if(!urgent&&H.work(w,h,a,n,peers))return;
  if(!urgent&&T.lesson(w,h,a,n,peers,available))return;
  if(!urgent&&w.teach&&!a.method&&a.age>=4&&Math.min(available[0],available[1])>=n+1){
@@ -497,7 +500,7 @@ function remove(w,a,cause){
   for(const p of b.projects)if(p.assigned===a.id)p.assigned='';
  }
  for(const x of w.loose)if(x.claim===a.id)x.claim='';
- H.death(w,a);T.death(w,a);C.death(w,a,cause);w.people.splice(w.people.indexOf(a),1);s.deaths++;
+ G.lost(w,j);G.remove(w,a);H.death(w,a);T.death(w,a);C.death(w,a,cause);w.people.splice(w.people.indexOf(a),1);s.deaths++;
  if(cause==='старость')s.old++;if(cause==='нехватка запасов')s.hunger++;
  const founder=['A','B','I1','I2'].includes(a.id);
  if(founder)s.firstGone++;
@@ -517,7 +520,7 @@ function council(w,h,roster){
  if(bad&&old){old.trust=Math.max(-10,old.trust-5);h.failed++}
  const scores=new Map();
  for(const a of pool){
-  const ranked=pool.map(b=>[b,clamp(b.trust,-10,12)+Math.min(6,b.skill[2]*.2+b.skill[3]*.2)+(a.parent===b.id?3:0)+(a.custom===b.custom?2:0)+(a.id===b.id?0:1)]);
+  const ranked=pool.map(b=>[b,clamp(b.trust,-10,12)+Math.min(6,b.skill[2]*.2+b.skill[3]*.2)+(a.parent===b.id?3:0)+(a.custom===b.custom?2:0)+(a.id===b.id?0:1)+G.trust(w,a.id,b.id)*.25]);
   const [b,v]=ranked.sort((x,y)=>y[1]-x[1])[0];if(v>=0)scores.set(b,(scores.get(b)||0)+1);
  }
  const winner=[...scores].sort((x,y)=>y[1]-x[1])[0],chief=winner?.[0];
@@ -599,7 +602,7 @@ function sunset(w){
    if(a.misheard&&a.terms.some((x,i)=>x!==h.lex[i]))communicate(w,a,h);
    if(C.supper(w,h,a))continue;
    if(h.bin[0].length&&h.bin[1].length){
-    h.bin[0].shift();h.bin[1].shift();w.spent+=2;s.consumed+=2;s.fed++;
+    G.ate(w,h,a,h.bin[0].shift().n,h.bin[1].shift().n);w.spent+=2;s.consumed+=2;s.fed++;
     a.health=Math.min(7,a.health+1);a.energy=Math.min(100,a.energy+7)
    }else{
     w.commons.stats.shortMeals++;a.health--;a.energy=Math.max(0,a.energy-7);
@@ -609,7 +612,7 @@ function sunset(w){
   const live=members(w,i);
   if(!live.length){h.active=false;h.ruin=true;note(w,'extinct',h.name+' опустел после голода.','',i);continue}
   if(w.day%4===0||!h.chief)council(w,h,live);
-  C.decide(w,h,live);
+  C.decide(w,h,live);G.vote(w,h,live);
   if(h.projects.length&&w.day-h.projects[0].last>10){
    const p=h.projects.shift();h.bin[2].push(...p.parts);s.interrupted++;
    note(w,'work',h.name+' · проект остановлен, детали вернули.',p.by,i)
@@ -632,7 +635,7 @@ function sunset(w){
   w.arrival=false;const a=resident(w,'B',0);a.x=143;a.y=78;C.birth(w,a);T.birth(a);H.birth(a);s.arrivals++;
   note(w,'first','Б пришёл в Рощу · стартовое событие.',a.id,0)
  }
- H.end(w);C.record(w);
+ G.end(w);H.end(w);C.record(w);
  if(w.day%10===0||w.ended)push(w.history,{day:w.day,alive:w.people.length,depth:w.depth,
   homes:w.homes.filter(h=>h.active).length,methods:w.recipes.length,short:s.shortages,work:s.shifts,food:s.harvest},90)
 }
@@ -648,8 +651,8 @@ function step(w){
 function invariant(w){
  function check(condition,msg){if(!condition)throw Error(msg+' @'+w?.tick)}
  const ids=new Set(),tokens=new Set(),tools=new Set(),integer=n=>Number.isSafeInteger(n)&&n>=0;
- check((w?.v===80||w?.v===100||w?.v===120||w?.v===200)&&integer(w.tick)&&integer(w.day)&&integer(w.seed)&&integer(w.issued)&&integer(w.spent)&&integer(w.serial),'world');
- check((w.homes.length===4||w.v===200&&w.homes.length===8)&&w.people.length<=(w.homes.length===4?32:56)&&w.loose.length<=80&&w.events.length<=72&&w.history.length<=90&&w.trips.length<=36,'bounds');
+ check((w?.v===80||w?.v===100||w?.v===120||w?.v===200||w?.v===300)&&integer(w.tick)&&integer(w.day)&&integer(w.seed)&&integer(w.issued)&&integer(w.spent)&&integer(w.serial),'world');
+ check((w.homes.length===4||w.v>=200&&w.homes.length===8)&&w.people.length<=(w.homes.length===4?32:56)&&w.loose.length<=80&&w.events.length<=72&&w.history.length<=90&&w.trips.length<=36,'bounds');
  check(w.people.length===w.initial+w.totals.arrivals+w.totals.births-w.totals.deaths&&w.ended===!w.people.length,'roster');
  check(countKeys.every(k=>integer(w.totals[k])),'counters');
  const units=(items,k)=>{
@@ -679,7 +682,8 @@ function invariant(w){
  }
  if(w.v>=100)C.validate(w,check,units);
  if(w.v>=120)T.validate(w,check);
- if(w.v===200)H.validate(w,check,units);
+ if(w.v>=200)H.validate(w,check,units);
+ if(w.v>=300)G.validate(w,check,units);
  units(w.loose.map(x=>x.item));
  check(tokens.size+w.spent===w.issued,'stock '+tokens.size+' + '+w.spent+' / '+w.issued);
  return true
@@ -800,12 +804,13 @@ function migrate(old,types=[]){
  }
  w.initial=w.people.length;w.totals.imported=w.issued;
  note(w,'first','Переход · '+w.initial+' жителей и '+w.issued+' единиц имущества. Началась общая история.');
- H.upgrade(T.upgrade(C.upgrade(w)));invariant(w);return w
+ G.upgrade(H.upgrade(T.upgrade(C.upgrade(w))));invariant(w);return w
 }
 function answer(w,id,question){
  const a=person(w,id);if(!a)return 'Житель покинул мир. Его следы остались в истории.';
  const h=w.homes[a.home],q=String(question).toLowerCase();
  const z=w.commons.towns[h.i],family=w.commons.kin;
+ const teamwork=G.answer(w,a,q);if(teamwork)return teamwork;
  const horizonAnswer=H.answer(w,a,q);if(horizonAnswer)return horizonAnswer;
  if(/троп|путь|маршрут|проводник|ученик|знак/.test(q)){
   const paths=a.paths.filter(x=>w.trails.spots[x.i].at===a.home);
@@ -837,7 +842,7 @@ function validateImport(w){
   need(!a.idea||!!w.homes[a.idea.dst]);
   const j=a.work;
   if(j){
-   need([...(w.v===200?H.types:[]),...(w.v>=120?T.types:[]),'community','scout','share','rest','move','settle','trade','aid','gather','gift','study','build','show','read','propose','repair','inspect','listen','signal'].includes(j.kind));
+   need([...(w.v===300?G.types:[]),...(w.v>=200?H.types:[]),...(w.v>=120?T.types:[]),'community','scout','share','rest','move','settle','trade','aid','gather','gift','study','build','show','read','propose','repair','inspect','listen','signal'].includes(j.kind));
    if(['scout','settle','aid','trade','move'].includes(j.kind))need(!!w.homes[j.dest]);
    if(j.kind==='gather')need([0,1,2].includes(j.k)&&(!j.returning||Array.isArray(j.load)));
    need(!j.record||plan(j.record.plan))
@@ -855,13 +860,16 @@ function validateImport(w){
  return true
 }
 
-const C=(root.GenesisCommons||(typeof require==='function'&&require('./commons.js')))({useGift:(...args)=>H.useGift(...args),unit,note,act,finish,remember,push,person,physical,range,clamp,label,goods,members,names});
+const C=(root.GenesisCommons||(typeof require==='function'&&require('./commons.js')))({artels:()=>G,useGift:(...args)=>H.useGift(...args),unit,note,act,finish,remember,push,person,physical,range,clamp,label,goods,members,names});
 const T=(root.GenesisTrails||(typeof require==='function'&&require('./trails.js')))({unit,act,back,finish,push,person,remember,range,note,label,goods});
-const H=(root.GenesisHorizons||(typeof require==='function'&&require('./horizons.js')))({unit,act,back,finish,push,person,remember,range,note,label,goods,members,names,home,commons:C,trails:T,physical});
+const H=(root.GenesisHorizons||(typeof require==='function'&&require('./horizons.js')))({artels:()=>G,unit,act,back,finish,push,person,remember,range,note,label,goods,members,names,home,commons:C,trails:T,physical});
+const G=(root.GenesisArtels||(typeof require==='function'&&require('./artels.js')))({act,back,finish,unit,note,push,person,members,range,physical,names,goods,label,H});
 function upgrade(w){
- validateImport(w);if(w.v===200)return w;
+ validateImport(w);if(w.v===300)return w;
  if(w.v===80)C.upgrade(w);
- H.upgrade(T.upgrade(w));validateImport(w);return w;
+ if(w.v===100)T.upgrade(w);
+ if(w.v===120)H.upgrade(w);
+ G.upgrade(w);validateImport(w);return w;
 }
 function ancestors(w,id){
  const line=[],seen=new Set();
@@ -869,16 +877,18 @@ function ancestors(w,id){
  return line
 }
 function compare(w,field='works',days=40){
- if(![...H.options,'works','aid','adapt','teach','prepare','routes','mentors','marks','reports'].includes(field)||!Number.isInteger(days)||days<1||days>80)throw Error('Вариант опыта');
+ if(![...G.options,...H.options,'works','aid','adapt','teach','prepare','routes','mentors','marks','reports'].includes(field)||!Number.isInteger(days)||days<1||days>80)throw Error('Вариант опыта');
  const raw=JSON.stringify(w);
  const branches=[true,false].map(flag=>{
   const b=JSON.parse(raw);
-  if(H.options.includes(field))b.horizon.flags[field]=flag;else if(['teach','aid'].includes(field))b[field]=flag;else if(['routes','mentors','marks','reports'].includes(field))b.trails[field==='routes'?'enabled':field]=flag;else b.commons[field]=flag;
+  if(G.options.includes(field))b.artels.flags[field]=flag;else if(H.options.includes(field))b.horizon.flags[field]=flag;else if(['teach','aid'].includes(field))b[field]=flag;else if(['routes','mentors','marks','reports'].includes(field))b.trails[field==='routes'?'enabled':field]=flag;else b.commons[field]=flag;
   for(let i=0;i<days*120;i++)step(b);
   validateImport(b);const stats=b.commons.stats,prior=w.commons.stats;
   const routes=b.trails.stats,before=w.trails.stats;
   const now=b.horizon.stats,prev=w.horizon.stats;
-  return {settled:b.homes.filter(h=>h.active).length,formed:now.awards-prev.awards,used:now.practice-prev.practice,
+  const delta=k=>b.artels.stats[k]-w.artels.stats[k];
+  return {grown:delta('collected'),built:delta('assemblies'),wet:delta('used'),heritage:delta('after'),pairs:delta('friendships'),joint:delta('assists'),rework:delta('tested'),effective:delta('eaten'),lost:delta('unsettled'),proof:delta('proven'),
+    settled:b.homes.filter(h=>h.active).length,formed:now.awards-prev.awards,used:now.practice-prev.practice,
    devices:now.invented-prev.invented,reserve:now.released-prev.released,cart:now.times-prev.times,pact:now.supplies-prev.supplies,
    empty:routes.dry-before.dry,searches:routes.searches-before.searches,warned:routes.deferred-before.deferred,rations:stats.lives-prior.lives,carried:routes.water+routes.food-before.water-before.food,solo:routes.solo-before.solo,
     inherited:routes.passed-before.passed,returns:routes.after-before.after,
@@ -889,7 +899,7 @@ function compare(w,field='works',days=40){
  });
  return {field,days,start:w.tick,branches}
 }
-const api={horizon:H,upgrade,ancestors,compare,titles:C.titles,costs:C.costs,site:C.site,validateImport,migrate,answer,start,step,invariant,gift,diagnose,physical,yieldFor,toolName,names,goods,roles,rules,label,sites};
+const api={artels:G,horizon:H,upgrade,ancestors,compare,titles:C.titles,costs:C.costs,site:C.site,validateImport,migrate,answer,start,step,invariant,gift,diagnose,physical,yieldFor,toolName,names,goods,roles,rules,label,sites};
 root.GenesisUnited=api;
 if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

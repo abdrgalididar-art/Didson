@@ -52,7 +52,7 @@ function start(seed=1,options={}){
  resident(w,'A',0);w.initial=1;
  for(let k=0;k<3;k++)for(let j=0;j<(k===2?3:2);j++)h.bin[k].push(unit(w,k,0,'старт',choose(w,4)));
  note(w,'first','А осматривает Рощу. Рядом есть ручей, пища и материалы.','A',0);
- return C.upgrade(w,options);
+ return T.upgrade(C.upgrade(w,options),options);
 }
 function statistic(w,h){return h.bin.map(xs=>xs.length)}
 function gift(w,kind,x,y,mat=0,special=''){
@@ -211,6 +211,7 @@ function examine(w,h,a){
 function prospect(w,b,h){return Math.min(...b.wild.slice(0,2))*2+Math.max(...b.wild.slice(0,2))-range(b,h)/8-(b.i===3?6:0)}
 function arrival(w,a){
  const j=a.work,h=w.homes[j.origin],d=w.homes[j.dest],k=j.k,s=w.totals;
+ if(T.types.includes(j.kind)){T.arrive(w,h,a,j);return}
  if(j.kind==='community'){C.complete(w,h,a,j);return}
  if(j.returning){
   if(j.evaluation){
@@ -377,7 +378,7 @@ function plan(w,a){
  const incoming=[0,0,0];
  for(const b of peers){
   const j=b.work;
-  if(j?.kind==='gather')incoming[j.k]+=j.returning?j.load.length:3;
+  if(j?.kind==='gather'||j?.kind==='field')incoming[j.k]+=j.returning?j.load.length:j.explore?1:3;
  }
  const z=w.commons.towns[h.i];
  const available=supply.map((q,i)=>q+incoming[i]+(i<2?z.meals.length:0)),raw=h.bin[2].length;
@@ -414,6 +415,7 @@ function plan(w,a){
   }
  }
  if(!urgent&&a.age>=6&&a.energy>=25&&market(w,h,a,Math.min(available[0],available[1])<2*n))return;
+ if(!urgent&&T.lesson(w,h,a,n,peers,available))return;
  if(!urgent&&w.teach&&!a.method&&a.age>=4&&Math.min(available[0],available[1])>=n+1){
   const lost=h.records.find(r=>!person(w,r.by)&&!peers.some(p=>p.master&&p.method.join()===r.plan.join()));
   if(lost){act(w,a,'read',h,'Изучает запись','У способа не осталось местных мастеров',{record:lost});return}
@@ -453,6 +455,7 @@ function plan(w,a){
   }
  }
  if(needStock&&problem!=='full'){
+  if(T.leave(w,h,a,k,n,peers,'Мало ресурса рядом · '+goods[k],urgent))return;
   if(problem==='dry'||problem==='change'){
    h.request=k;
    if(h.remoteStock>0&&(!h.wild[k]||a.failure[k]>=2)){
@@ -482,7 +485,7 @@ function remove(w,a,cause){
   for(const p of b.projects)if(p.assigned===a.id)p.assigned='';
  }
  for(const x of w.loose)if(x.claim===a.id)x.claim='';
- C.death(w,a,cause);w.people.splice(w.people.indexOf(a),1);s.deaths++;
+ T.death(w,a);C.death(w,a,cause);w.people.splice(w.people.indexOf(a),1);s.deaths++;
  if(cause==='старость')s.old++;if(cause==='нехватка запасов')s.hunger++;
  const founder=['A','B','I1','I2'].includes(a.id);
  if(founder)s.firstGone++;
@@ -551,7 +554,7 @@ function sunset(w){
  for(const a of w.people.slice()){
   a.age++;if(a.age>=a.life)remove(w,a,'старость')
  }
- if(!w.ended)crisis(w);
+ if(!w.ended)crisis(w);T.observe(w);
  for(const h of w.homes){
   const i=h.i,storm=w.block===i&&w.day<w.storm;
   const dry=season===1||storm,frost=season===3;
@@ -608,13 +611,13 @@ function sunset(w){
     for(const k of [0,1])h.bin[k].splice(0,2);
     w.spent+=4;s.consumed+=4;
     const a=resident(w,'U'+(++w.serial),i,parent.id,parent.gen+1,0);a.custom=parent.custom;a.terms=parent.terms.slice();
-    C.birth(w,a);a.lastBirth=parent.lastBirth=h.lastBirth=w.day;s.births++;
+    C.birth(w,a);T.birth(a);a.lastBirth=parent.lastBirth=h.lastBirth=w.day;s.births++;
     note(w,'birth',label(parent)+' → '+label(a)+' · поколение '+a.gen,a.id,i)
    }
   }
  }
  if(w.arrival&&w.day>=3&&w.people.length&&!w.ended){
-  w.arrival=false;const a=resident(w,'B',0);a.x=143;a.y=78;C.birth(w,a);s.arrivals++;
+  w.arrival=false;const a=resident(w,'B',0);a.x=143;a.y=78;C.birth(w,a);T.birth(a);s.arrivals++;
   note(w,'first','Б пришёл в Рощу · стартовое событие.',a.id,0)
  }
  C.record(w);
@@ -633,7 +636,7 @@ function step(w){
 function invariant(w){
  function check(condition,msg){if(!condition)throw Error(msg+' @'+w?.tick)}
  const ids=new Set(),tokens=new Set(),tools=new Set(),integer=n=>Number.isSafeInteger(n)&&n>=0;
- check((w?.v===80||w?.v===100)&&integer(w.tick)&&integer(w.day)&&integer(w.seed)&&integer(w.issued)&&integer(w.spent)&&integer(w.serial),'world');
+ check((w?.v===80||w?.v===100||w?.v===120)&&integer(w.tick)&&integer(w.day)&&integer(w.seed)&&integer(w.issued)&&integer(w.spent)&&integer(w.serial),'world');
  check(w.homes.length===4&&w.people.length<=32&&w.loose.length<=80&&w.events.length<=72&&w.history.length<=90&&w.trips.length<=36,'bounds');
  check(w.people.length===w.initial+w.totals.arrivals+w.totals.births-w.totals.deaths&&w.ended===!w.people.length,'roster');
  check(countKeys.every(k=>integer(w.totals[k])),'counters');
@@ -662,7 +665,8 @@ function invariant(w){
    check(!tools.has(t.n)&&t.parts.length===3&&t.authors.length===3&&(!t.held||ids.has(t.held)),'tool');tools.add(t.n);units(t.parts,2)
   }
  }
- if(w.v===100)C.validate(w,check,units);
+ if(w.v>=100)C.validate(w,check,units);
+ if(w.v===120)T.validate(w,check);
  units(w.loose.map(x=>x.item));
  check(tokens.size+w.spent===w.issued,'stock '+tokens.size+' + '+w.spent+' / '+w.issued);
  return true
@@ -783,12 +787,16 @@ function migrate(old,types=[]){
  }
  w.initial=w.people.length;w.totals.imported=w.issued;
  note(w,'first','Переход · '+w.initial+' жителей и '+w.issued+' единиц имущества. Началась общая история.');
- C.upgrade(w);invariant(w);return w
+ T.upgrade(C.upgrade(w));invariant(w);return w
 }
 function answer(w,id,question){
  const a=person(w,id);if(!a)return 'Житель покинул мир. Его следы остались в истории.';
  const h=w.homes[a.home],q=String(question).toLowerCase();
  const z=w.commons.towns[h.i],family=w.commons.kin;
+ if(/троп|путь|маршрут|проводник|ученик|знак/.test(q)){
+  const paths=a.paths.filter(x=>w.trails.spots[x.i].at===a.home);
+  return (paths.length?paths.map(x=>w.trails.spots[x.i].name+' · '+(x.source?(x.how==='guide'?'показал ':'знак оставил ')+x.source:'нашёл сам')+' · '+(x.runs?'походов с грузом '+x.runs:'ещё не проверял')).join('. '):'Пока не знаю здешних троп')+'. Объяснил дорогу жителям · '+a.teaches+'.'
+ }
  if(/постро|строи|строй/.test(q))return z.lot?'Строим · '+C.titles[z.lot.i]+'. '+z.vote.why+'. Уже готово частей · '+z.lot.bits.length:'У нас есть '+(z.sites.map((b,i)=>b&&C.titles[i]).filter(Boolean).join(', ')||'место для будущей стройки')+'.';
  if(/огород|урож|гряд/.test(q))return z.crop?'Посеял '+z.crop.by+'. Созреет к дню '+z.crop.ripe+'.':'Собрано в огороде · '+z.pick+'.';
  if(/засух|резерв|водосбор/.test(q))return 'Сейчас в резерве '+z.water.length+' воды. Уже использовали '+z.draw+'.';
@@ -815,7 +823,7 @@ function validateImport(w){
   need(!a.idea||!!w.homes[a.idea.dst]);
   const j=a.work;
   if(j){
-   need(['community','scout','share','rest','move','settle','trade','aid','gather','gift','study','build','show','read','propose','repair','inspect','listen','signal'].includes(j.kind));
+   need([...(w.v===120?T.types:[]),'community','scout','share','rest','move','settle','trade','aid','gather','gift','study','build','show','read','propose','repair','inspect','listen','signal'].includes(j.kind));
    if(['scout','settle','aid','trade','move'].includes(j.kind))need(!!w.homes[j.dest]);
    if(j.kind==='gather')need([0,1,2].includes(j.k)&&(!j.returning||Array.isArray(j.load)));
    need(!j.record||plan(j.record.plan))
@@ -834,9 +842,11 @@ function validateImport(w){
 }
 
 const C=(root.GenesisCommons||(typeof require==='function'&&require('./commons.js')))({unit,note,act,finish,remember,push,person,physical,range,clamp,label,goods,members,names});
+const T=(root.GenesisTrails||(typeof require==='function'&&require('./trails.js')))({unit,act,back,finish,push,person,remember,range,note,label,goods});
 function upgrade(w){
- validateImport(w);if(w.v===100)return w;
- C.upgrade(w);validateImport(w);return w;
+ validateImport(w);if(w.v===120)return w;
+ if(w.v===80)C.upgrade(w);
+ T.upgrade(w);validateImport(w);return w;
 }
 function ancestors(w,id){
  const line=[],seen=new Set();
@@ -844,14 +854,17 @@ function ancestors(w,id){
  return line
 }
 function compare(w,field='works',days=40){
- if(!['works','aid','adapt','teach','prepare'].includes(field)||!Number.isInteger(days)||days<1||days>80)throw Error('Вариант опыта');
+ if(!['works','aid','adapt','teach','prepare','routes','mentors','marks','reports'].includes(field)||!Number.isInteger(days)||days<1||days>80)throw Error('Вариант опыта');
  const raw=JSON.stringify(w);
  const branches=[true,false].map(flag=>{
   const b=JSON.parse(raw);
-  if(['teach','aid'].includes(field))b[field]=flag;else b.commons[field]=flag;
+  if(['teach','aid'].includes(field))b[field]=flag;else if(['routes','mentors','marks','reports'].includes(field))b.trails[field==='routes'?'enabled':field]=flag;else b.commons[field]=flag;
   for(let i=0;i<days*120;i++)step(b);
   validateImport(b);const stats=b.commons.stats,prior=w.commons.stats;
-  return {people:b.people.length,survived:!b.ended,day:b.day,loss:stats.shortMeals-prior.shortMeals,
+  const routes=b.trails.stats,before=w.trails.stats;
+  return {empty:routes.dry-before.dry,searches:routes.searches-before.searches,warned:routes.deferred-before.deferred,rations:stats.lives-prior.lives,carried:routes.water+routes.food-before.water-before.food,solo:routes.solo-before.solo,
+    inherited:routes.passed-before.passed,returns:routes.after-before.after,
+    people:b.people.length,survived:!b.ended,day:b.day,loss:stats.shortMeals-prior.shortMeals,
     deaths:b.totals.deaths-w.totals.deaths,shortages:b.totals.shortages-w.totals.shortages,
     served:stats.served-prior.served,water:stats.drawn-prior.drawn,food:stats.collected-prior.collected,
     tools:b.totals.made-w.totals.made,taught:b.totals.taught-w.totals.taught,help:b.totals.relief-w.totals.relief}

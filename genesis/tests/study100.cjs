@@ -12,7 +12,7 @@ const more='built mended stored drawn planted collected served reviews avoided r
 const part=w=>[w.commons.stats.shortMeals,w.commons.stats.lives,w.totals.shortages];
 console.log(['mode','seed','ticks','alive','day','depth','homes','stock','legacy','founders','birthsAfter','teachAfter','shipAfter','earlyMiss','earlyLives','earlyShort','lateMiss','lateLives','lateShort',...fields,...more].join(','));
 for(let seed=1;seed<=count;seed++){
- let w=R.start(seed,{isolated,...sets[mode]}),after=null,pair=null,first,last;
+ let w=R.start(seed,{isolated,routes:false,...sets[mode]}),after=null,pair=null,first,last;
  for(let t=1;t<=ticks;t++){
   if(mode==='gifts'&&[1,2400,9600,36000,72000].includes(t))R.gift(w,2,90,100,5);
   R.step(w);

@@ -30,16 +30,16 @@ final class ProjectCheck {
             if(group.length()>128000){tasks.add("(function(){"+group+"return 1})()");group.setLength(0);}
         }
         if(group.length()>0)tasks.add("(function(){"+group+"return 1})()");
-        for(String module:("world800 devices900 commons trails horizons artels ego-forecast ego-policy ego-kernel ego-sensor ego-route ego-synth "+
-                           "ego-born ego-forge ego-city ego ego-dispatch ego-shipyard ego-crafts ego-genome ego-ferry united").split(" ")){
-            if(!actual&&(module.equals("world800")||module.equals("devices900")))continue;
+        for(String module:("world800 devices900 school1000 commons trails horizons artels ego-forecast ego-policy ego-kernel ego-sensor ego-route ego-synth "+
+                           "ego-born ego-forge ego-city ego ego-dispatch ego-shipyard ego-crafts ego-school ego-genome ego-ferry united").split(" ")){
+            if(!actual&&(module.equals("world800")||module.equals("devices900")||module.equals("school1000")))continue;
             String file="ui/"+module+".js";
             byte[] b=actual?project.files.get(file):WorldProject.bytes(context.getAssets(),file);
             if(b==null)throw new IOException("Missing game script");
             tasks.add(WorldProject.str(b)+"\n;1;");
         }
         String activate=actual?"":"GenesisGenome.install("+project.plan+");";
-        String gate=actual?"Devices900.length===World800.plan.crafts.length&&World800.plan.edition==="+project.edition+"&&GenesisDispatch.revision==="+(project.edition+2):"GenesisGenome.active";
+        String gate=actual?"SchoolRules1000.length===2&&Devices900.length===World800.plan.crafts.length&&World800.plan.edition==="+project.edition+"&&GenesisDispatch.revision==="+(project.edition+2):"GenesisGenome.active";
         tasks.add("(function(){try{const R=GenesisUnited,w=R.start700(81);"+activate+
             "for(let i=0;i<720;i++)R.step(w,true);R.validateImport(w);"+
             "if(w.tick!==720||!w.people.length||!("+gate+"))return 0;return JSON.stringify(w)}catch(e){return String(e)}})()");

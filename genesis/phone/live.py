@@ -54,11 +54,11 @@ def start_app(name):
 def wait_download(edition):
  for i in range(95 if edition==2 else 60):
   try:
-   if 'Genesis-900-source.zip' in shell('ls','/sdcard/Download/Genesis/'):
-    for filename,ext in [('Genesis-900-world.apk','apk'),('Genesis-900-source.zip','zip')]:
+   if 'Genesis-1000-source.zip' in shell('ls','/sdcard/Download/Genesis/'):
+    for filename,ext in [('Genesis-1000-world.apk','apk'),('Genesis-1000-source.zip','zip')]:
      adb('pull','/sdcard/Download/Genesis/'+filename,str(out/('world'+str(edition)+'.'+ext)))
     with zipfile.ZipFile(out/('world'+str(edition)+'.zip')) as src:
-     if ('android:versionName="900.0.'+str(edition)+'"').encode() in src.read('AndroidManifest.xml'):return
+     if ('android:versionName="1000.0.'+str(edition)+'"').encode() in src.read('AndroidManifest.xml'):return
   except (sp.CalledProcessError,zipfile.BadZipFile,KeyError):pass
   if i in [5,21,40]:
    screenshot('progress'+str(i))
@@ -74,13 +74,16 @@ def check(edition):
  sp.run([tools/'apksigner','verify','--verbose',apk],check=True)
  badging=sp.check_output([tools/'aapt','dump','badging',apk]).decode()
  print(badging.splitlines()[0],flush=True)
- assert "name='org.didson.genesis.orbit'" in badging and "versionCode='"+str(90000+edition)+"'" in badging and 'uses-permission:' not in badging
+ assert "name='org.didson.genesis.orbit'" in badging and "versionCode='"+str(100000+edition)+"'" in badging and 'uses-permission:' not in badging
  with zipfile.ZipFile(apk) as z,zipfile.ZipFile(code) as src:
   assert not z.testzip() and not src.testzip()
   ai={x for x in z.namelist() if x.startswith('assets/')}
   assert set(z.namelist())-ai=={'classes.dex','AndroidManifest.xml'}
   assert set(src.namelist())-ai=={'MainActivity.smali','AndroidManifest.xml'}
   assert 'assets/ui/ego-genome.js' in ai and 'assets/ui/world800.js' in ai and 'assets/shell.bin' not in ai
+  school=z.read('assets/ui/school1000.js')
+  assert b'function ordinary(x)' in school and b'function shortage(x)' in school
+  print('PHONE_SCHOOL',edition,hashlib.sha256(school).hexdigest(),flush=True)
   rules=z.read('assets/ui/devices900.js')
   assert b'function device1(' in rules and b'cell.commit(' in rules
   if edition==2:
@@ -139,7 +142,7 @@ def drive():
  print('CPU',shell('getprop','ro.product.cpu.abilist'),flush=True)
  time.sleep(10);shell('wm','size','1080x2160');shell('wm','density','380');shell('input','keyevent','82');time.sleep(6)
  signed=os.environ.get('GENESIS_SIGNED')=='1'
- path=out.parent/'release/EGO-Genesis-900.0.apk' if signed else 'genesis/app/build/outputs/apk/debug/app-debug.apk'
+ path=out.parent/'release/EGO-Genesis-1000.0.apk' if signed else 'genesis/app/build/outputs/apk/debug/app-debug.apk'
  print(adb('install','-t',str(path)),flush=True)
  start_app('org.didson.genesis')
  wait_download(1)
@@ -153,6 +156,19 @@ def drive():
  print('PHONE_FREEZE_FOR_INSPECTION',flush=True)
  tap('Изобретения',swipe=True)
  journal()
+ tap('Школа мастеров',swipe=True)
+ find('Код EGO',swipe=True)
+ screenshot('school')
+ tap('Код EGO',swipe=True)
+ find('Обычный день',swipe=True)
+ screenshot('school-formula')
+ tap('Дефицит',swipe=True)
+ find('school1000.js',swipe=True)
+ screenshot('school-code')
+ shell('input','swipe','520','535','520','1840','350')
+ time.sleep(1)
+ tap('К карте')
+ print('PHONE_SCHOOL_VISIBLE',flush=True)
  tap('Автосборка EGO',swipe=True)
  find('К миру')
  find('APK №1 готов')
@@ -179,6 +195,15 @@ def drive():
   tap('Пауза',swipe=True)
   find('APK №2 готов',swipe=True)
   screenshot('second')
+  tap('Школа мастеров',swipe=True)
+  find('Практика')
+  screenshot('school-result')
+  tap('Жители')
+  find('Журнал школы',swipe=True)
+  screenshot('students')
+  shell('input','swipe','510','540','510','1850','320')
+  time.sleep(.9)
+  tap('К карте')
   tap('Автосборка EGO',swipe=True)
   find('К миру')
   find('APK №2 готов')

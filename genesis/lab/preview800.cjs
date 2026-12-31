@@ -1,7 +1,7 @@
 'use strict';
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
 function preview(){
- const keys=['ego-dispatch','ego-shipyard','ego-crafts','ego-genome','ego-foundry'];
+ const keys=['ego-dispatch','ego-shipyard','ego-crafts','ego-school','ego-genome','ego-foundry'];
  const js=keys.map(x=>fs.readFileSync(path.resolve(__dirname,'../ui',x+'.js'),'utf8')).join('\n;\n');
  assert(!/<\/script/i.test(js));
  const F=require('../ui/ego-foundry.js');

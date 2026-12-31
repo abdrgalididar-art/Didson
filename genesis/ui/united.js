@@ -241,6 +241,7 @@ function arrival(w,a){
     if(x.special==='rope'&&!(w.ego?.on&&w.tech&&h.bin[2].some(u=>u.special))&&H.keepRope(w,h,a,x))j.msg='Отложил верёвку №'+x.n+' для переправы';
     else h.bin[x.k].push(x)
    }
+   school?.delivered(w,a,j);
    if(!j.cancelled)craft900.fire(w,h,1,a);
    if(j.cancelled)manifest(w,a,j,'возврат');
    else if(j.load[0].ref?.startsWith('haul-'))manifest(w,a,j,'доставлен');
@@ -252,7 +253,7 @@ function arrival(w,a){
   const t=h.tools.find(t=>t.held===a.id);
   const available=j.remote?h.remoteStock:h.wild[k],distance=range(j.to,h);
   const room=Math.max(0,h.limit-h.bin[k].length-w.people.reduce((s,b)=>s+(b!==a&&b.home===h.i&&b.work?.kind==='gather'&&b.work.k===k?(b.work.load?.length||0):0),0));
-  const power=t?yieldFor(t.parts,k,distance):3;
+  const power=t?yieldFor(t.parts,k,distance):3+(school?.boost(w,a,k,Math.min(available,room))||0);
   const limit=Math.min(available,room),got=Math.min(limit,power);
   j.limit=limit;j.actual=got;j.load=[];
   if(j.remote)h.remoteStock-=got;else h.wild[k]-=got;
@@ -580,7 +581,7 @@ function sunset(w){
  for(const a of w.people.slice()){
   a.age++;if(a.age>=a.life)remove(w,a,'старость')
  }
- if(!w.ended)crisis(w);T.observe(w);
+ if(!w.ended)crisis(w);T.observe(w);school?.daily(w);
  for(const h of w.homes){
   const i=h.i,storm=w.block===i&&w.day<w.storm;
   const dry=season===1||storm,frost=season===3;
@@ -623,6 +624,7 @@ function sunset(w){
   }
   const live=members(w,i);
   if(!live.length){h.active=false;h.ruin=true;note(w,'extinct',h.name+' опустел после голода.','',i);continue}
+  school?.dinner(w,h,live);
   if(w.day%4===0||!h.chief)council(w,h,live);
   C.decide(w,h,live);G.vote(w,h,live);
   if(h.projects.length&&w.day-h.projects[0].last>10){
@@ -700,6 +702,7 @@ function invariant(w){
  if(w.v>=400){E.validate(w,check,units);D.validate(w,check,units)}else check(w.ego===undefined,"future data");
  if(w.ferry!==undefined)J.validate(w,check,units);
  if(w.crafts900!==undefined)craft900.validate(w,check);
+ if(w.school1000!==undefined)School.validate(w,check);
  units(w.loose.map(x=>x.item));
  check(tokens.size+w.spent===w.issued,'stock '+tokens.size+' + '+w.spent+' / '+w.issued);
  return true
@@ -877,6 +880,8 @@ function validateImport(w){
  return true
 }
 
+const School=root.School1000||(typeof require==='function'&&require('./ego-school.js'));
+const school=School?.engine({note,remember,label});
 const craft900=(root.Crafts900||(typeof require==='function'&&require('./ego-crafts.js'))).engine({unit,note,remember,label,physical});
 const C=(root.GenesisCommons||(typeof require==='function'&&require('./commons.js')))({artels:()=>G,useGift:(...args)=>H.useGift(...args),unit,note,act,finish,remember,push,person,physical,range,clamp,label,goods,members,names});
 const T=(root.GenesisTrails||(typeof require==='function'&&require('./trails.js')))({unit,act,back,finish,push,person,remember,range,note,label,goods});

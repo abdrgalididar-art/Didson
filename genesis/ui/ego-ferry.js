@@ -34,7 +34,7 @@ function move(w,open,note,shadow){
  if(!w.aid||!w.tech||w.isolated||c.ship||w.tick%120!==61||!w.horizon)return;
  const stations=Y.towns(w);
  const list=Y.routes(stations,(i,j)=>open(w,i,j));
- const r=shadow?Y.choose(list,scorer):best(list);
+ const r=(shadow||root.GenesisGenome?.testing)?Y.choose(list,scorer):best(list);
  if(!r)return;
  const from=w.homes[r.a],load=from.bin[r.k].splice(-r.count);
  for(const u of load)u.owner=r.a;

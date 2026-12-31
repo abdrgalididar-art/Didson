@@ -66,7 +66,7 @@ async function main(){
   await send('Page.navigate',{url:dest});
   await until('document.readyState==="complete" && document.querySelector("#uDevice900") && !document.querySelector("#desk900").hidden');
   await sleep(1000);
-  for(let i=0;i<60;i++){
+  for(let i=0;i<135;i++){
     if(await evaluate("Crafts900.program().length>0"))break;
     await sleep(450)
   }
@@ -90,7 +90,25 @@ async function main(){
   await tap(center('#uMap'));await sleep(350);await screenshot('placed');
   console.log(await evaluate('[s.united.day, s.united.crafts900?.total,s.united.totals.gifts,document.querySelector("#uNotice").textContent]'));
   assert(await evaluate('s.united.totals.gifts>0'));
+  await tapq('#uSchool1000');await until('!!document.querySelector("#aBack")');
+  for(const [w,h] of [[320,680],[384,840],[1024,884]]){
+   await metrics(w,h);await sleep(210);
+   const dims=await evaluate('(()=>{const x=document.getElementById("academy1000");return [x.scrollWidth,x.clientWidth,x.querySelector("h1").innerText]})()');
+   console.log('SCHOOL_VIEW',dims);
+   assert(dims[0]<=dims[1]+1&&dims[2]==='Школа мастеров');
+   await screenshot('school'+w)
+  }
+  await metrics(384,840);await sleep(280);
+  await tapq('[data-leaf="1"]');await until('document.querySelector("#aBody").innerText.includes("Журнал школы")');
+  await tapq('[data-topic="1"]');await screenshot('lineage');
+  await tapq('[data-leaf="2"]');await until('document.querySelector("#aBody pre").textContent.includes("ordinary")');
+  await tapq('[data-mode="1"]');await until('document.querySelector("#aBody pre").textContent.includes("shortage")');
+  await screenshot('school-code');
+  assert(await evaluate('Foundry800.validArchive(JSON.parse(exportJourney()).developer)'));
+  await tapq('#aSave');await until('!!document.querySelector("[data-cmd=saveEgo]")');
+  await screenshot('saves');
+  await tapq('[data-pane="map"]');
   await tapq('#uBuild800');await sleep(350);await screenshot('browser-build');
-  assert.deepEqual(errors,[]);console.log('GENESIS_900_BROWSER_OK')
+  assert.deepEqual(errors,[]);console.log('GENESIS_1000_BROWSER_OK')
 }
 main().catch(async e=>{console.error(e,errors,diagnostics);await screenshot('failed').catch(()=>{});process.exitCode=1}).finally(()=>{chrome.kill('SIGTERM');chrome.once('close',()=>fs.rmSync(profile,{recursive:true,force:true,maxRetries:4}))});

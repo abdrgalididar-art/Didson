@@ -19,19 +19,20 @@ jobs:
         env:
           GENESIS_SCREEN_DIR: ${{ runner.temp }}/genesis-screens
         run: |
-          node genesis/lab/play900.cjs "$RUNNER_TEMP/Genesis900.html"
-          node genesis/tests/journal900.cjs "$RUNNER_TEMP/Genesis900.html"
+          node genesis/lab/play900.cjs "$RUNNER_TEMP/Genesis1000.html"
+          node genesis/tests/journal900.cjs "$RUNNER_TEMP/Genesis1000.html"
           node genesis/tests/touch-screen.cjs
       - name: Collect temporary UI test views
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Genesis-900.0-screen
+          name: Genesis-1000.0-screen
           path: ${{ runner.temp }}/genesis-screens/*.png
           retention-days: 1
           if-no-files-found: warn
       - name: Test simulation, autonomy, chronicle, settlement, language, mutual aid, intentions, decisions, dialogue and world recovery
         run: |
+          node --check genesis/ui/ego-school.js
           node --check genesis/ui/ego-genome.js
           node --check genesis/ui/ego-crafts.js
           node genesis/lab/scheduler800.cjs
@@ -161,7 +162,7 @@ jobs:
           echo GENESIS_SOURCE_AND_DEX_CHANGED
       - uses: actions/upload-artifact@v4
         with:
-          name: Genesis-900.0-development
+          name: Genesis-1000.0-development
           path: ${{ runner.temp }}/generation/
           if-no-files-found: error
           retention-days: 7
@@ -174,7 +175,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Genesis-900.0-development
+          name: Genesis-1000.0-development
           path: ${{ runner.temp }}/generation/
       - name: Match generated source before signing the complete APK
         run: |
@@ -210,10 +211,10 @@ jobs:
           echo "Actual certificate SHA-256: $actual"
           test "$actual" = "$expected"
           "$TOOLS/aapt" dump badging "$APK" > "$RUNNER_TEMP/genesis-badging"
-          grep -F "package: name='org.didson.genesis' versionCode='90000' versionName='900.0'" "$RUNNER_TEMP/genesis-badging"
+          grep -F "package: name='org.didson.genesis' versionCode='100000' versionName='1000.0'" "$RUNNER_TEMP/genesis-badging"
           grep -F "native-code: 'arm64-v8a'" "$RUNNER_TEMP/genesis-badging"
           if grep -E 'application-debuggable|android.permission.INTERNET' "$RUNNER_TEMP/genesis-badging"; then exit 1; fi
-          for asset in index.html ui/ego-journal.js ui/ego-crafts.js ui/ego-foundry.js ui/ego-genome.js ui/ego-lineage.js ui/ego-dispatch.js ui/ego-shipyard.js ui/ego-ferry.js ui/ego-dock.js ui/ego-synth.js ui/ego-born.js ui/ego-forge.js ui/ego-city.js ui/ego-village.js ui/ego-studio.js ui/ego-portable.js ui/ego.js ui/ego-route.js ui/ego-sensor.js ui/ego-policy.js ui/ego-forecast.js ui/ego-kernel.js ui/artels.js ui/horizons.js ui/trails.js ui/commons.js ui/united.js ui/unitedview.js ui/united.css ui/realms.js ui/valley.js ui/fieldwork.js ui/learning.js ui/character.js ui/portraits.js ui/thoughts.js ui/experiments.js ui/yearbook.js ui/continuity.js ui/legacy.js ui/memory.js ui/pacts.js ui/discoveries.js ui/collection.js ui/conflict.js ui/parley.js ui/supper.js ui/kitchen.js ui/meeting.js ui/greeting.js ui/behavior.js ui/moments.js ui/clink.ogg ui/glade.js ui/meadow.js ui/meadow.ogg ui/origin.js ui/evolution.js ui/healthcheck.js ui/regionalculture.js ui/lifeplans.js ui/chains.js ui/governance.js ui/logistics.js ui/territories.js ui/history.js ui/ecology.js ui/workshopevolution.js ui/exchange.js ui/apprentice.js ui/materials.js ui/technology.js ui/vocations.js ui/provenance.js ui/food.js ui/craft.js ui/population.js ui/personality.js ui/invention.js ui/society.js ui/culture.js ui/adaptation.js ui/lifeboard.js ui/economy.js ui/civilization.js ui/observer.js ui/chronicle.js ui/settlement.js ui/scene.js ui/mind.js ui/dialogue.js ui/shell.js ui/theme.css; do
+          for asset in index.html ui/ego-school.js ui/ego-academy.js ui/ego-journal.js ui/ego-crafts.js ui/ego-foundry.js ui/ego-genome.js ui/ego-lineage.js ui/ego-dispatch.js ui/ego-shipyard.js ui/ego-ferry.js ui/ego-dock.js ui/ego-synth.js ui/ego-born.js ui/ego-forge.js ui/ego-city.js ui/ego-village.js ui/ego-studio.js ui/ego-portable.js ui/ego.js ui/ego-route.js ui/ego-sensor.js ui/ego-policy.js ui/ego-forecast.js ui/ego-kernel.js ui/artels.js ui/horizons.js ui/trails.js ui/commons.js ui/united.js ui/unitedview.js ui/united.css ui/realms.js ui/valley.js ui/fieldwork.js ui/learning.js ui/character.js ui/portraits.js ui/thoughts.js ui/experiments.js ui/yearbook.js ui/continuity.js ui/legacy.js ui/memory.js ui/pacts.js ui/discoveries.js ui/collection.js ui/conflict.js ui/parley.js ui/supper.js ui/kitchen.js ui/meeting.js ui/greeting.js ui/behavior.js ui/moments.js ui/clink.ogg ui/glade.js ui/meadow.js ui/meadow.ogg ui/origin.js ui/evolution.js ui/healthcheck.js ui/regionalculture.js ui/lifeplans.js ui/chains.js ui/governance.js ui/logistics.js ui/territories.js ui/history.js ui/ecology.js ui/workshopevolution.js ui/exchange.js ui/apprentice.js ui/materials.js ui/technology.js ui/vocations.js ui/provenance.js ui/food.js ui/craft.js ui/population.js ui/personality.js ui/invention.js ui/society.js ui/culture.js ui/adaptation.js ui/lifeboard.js ui/economy.js ui/civilization.js ui/observer.js ui/chronicle.js ui/settlement.js ui/scene.js ui/mind.js ui/dialogue.js ui/shell.js ui/theme.css; do
             unzip -p "$APK" "assets/$asset" | cmp - "genesis/$asset"
           done
           if unzip -Z1 "$APK"|grep -x 'assets/shell.bin';then exit 1;fi
@@ -221,12 +222,12 @@ jobs:
           node genesis/lab/sites800.cjs "$RUNNER_TEMP/check.json"
           cmp "$RUNNER_TEMP/check.json" "$RUNNER_TEMP/index.json"
           unzip -t "$APK"  > /dev/null
-          cp "$APK" EGO-Genesis-900.0.apk
-          sha256sum EGO-Genesis-900.0.apk
+          cp "$APK" EGO-Genesis-1000.0.apk
+          sha256sum EGO-Genesis-1000.0.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Genesis-900.0
-          path: EGO-Genesis-900.0.apk
+          name: Genesis-1000.0
+          path: EGO-Genesis-1000.0.apk
           if-no-files-found: error
 
   phone-release:
@@ -241,7 +242,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Genesis-900.0
+          name: Genesis-1000.0
           path: ${{ runner.temp }}/release/
       - uses: actions/setup-java@v4
         with:
@@ -259,7 +260,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Genesis-900-signed-check
+          name: Genesis-1000-signed-check
           retention-days: 1
           if-no-files-found: warn
           path: |

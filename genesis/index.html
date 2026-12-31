@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c171b">
-<title>EGO Genesis 900.0</title>
+<title>EGO Genesis 1000.0</title>
 <link rel="stylesheet" href="ui/theme.css">
 <link rel="stylesheet" href="ui/united.css">
 <script src="ui/craft.js"></script>
@@ -64,6 +64,7 @@
 <script src="ui/ego-lineage.js"></script>
 <script src="ui/ego-shipyard.js"></script>
 <script src="ui/ego-crafts.js"></script>
+<script src="ui/ego-school.js"></script>
 <script src="ui/ego-genome.js"></script>
 <script src="ui/ego-ferry.js"></script>
 <script src="ui/united.js"></script>
@@ -96,12 +97,13 @@
 <script src="ui/ego-dock.js"></script>
 <script src="ui/ego-foundry.js"></script>
 <script src="ui/ego-journal.js"></script>
+<script src="ui/ego-academy.js"></script>
 <script defer src="ui/unitedview.js"></script>
 <script defer src="ui/shell.js"></script>
 </head>
 <body>
 <header><div class="mast">
-  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">900.0</small></div>
+  <div class="brand"><i class="mark" aria-hidden="true"></i>EGO<span>Genesis</span><small class="build">1000.0</small></div>
   <button id="musicSwitch" aria-label="Музыка" aria-pressed="true">
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="mute" d="M16.5 9.5l5 5m0-5-5 5"/></svg>
   </button>
@@ -134,7 +136,7 @@
         <button class="primary" id="addObject"><i data-icon="plus"></i>Дать предмет</button>
       </div>
 
-      <button id="enter80" class="full vlEntry"><span class="vlIcon">✧</span><span><b>Единый мир · 900.0</b><small>Перенести жителей с резервной копией</small></span><i data-icon="chevron"></i></button>
+      <button id="enter80" class="full vlEntry"><span class="vlIcon">✧</span><span><b>Единый мир · 1000.0</b><small>Перенести жителей с резервной копией</small></span><i data-icon="chevron"></i></button>
       <button id="valleyLive" hidden class="full vlEntry"><span class="vlIcon">⚑</span><span><b>Две долины</b><small id="valleyStatus"></small></span><i data-icon="chevron"></i></button>
       <button id="experimentLive" hidden class="full roadEntry">
         <span><b id="experimentAction"></b><small id="experimentReason"></small></span><i data-icon="chevron"></i>
@@ -547,7 +549,7 @@
     </svg>
     <span><b>Жизнь мира</b><small id="yearPreview"></small></span><i data-icon="chevron"></i>
   </button>
-  <button id="valleyEntry" class="full vlEntry"><span class="vlIcon">⚑</span><span><b>Поселения · 900.0</b><small>Исток, поколения, обычаи и Остров</small></span><i data-icon="chevron"></i></button>
+  <button id="valleyEntry" class="full vlEntry"><span class="vlIcon">⚑</span><span><b>Поселения · 1000.0</b><small>Исток, поколения, обычаи и Остров</small></span><i data-icon="chevron"></i></button>
   <button id="characterEntry" class="full roadEntry">
     <svg viewBox="0 0 50 50" width="49" height="49" aria-hidden="true">
       <circle cx="25" cy="25" r="24" fill="#225656"/>
@@ -597,7 +599,9 @@
     <div class="line"><h2>Сохранение</h2><small id="saveState"></small></div>
     <p id="saveMeta" class="muted"></p>
     <div class="row"><button class="primary" id="export"><i data-icon="down"></i>Экспорт мира</button><button id="import"><i data-icon="up"></i>Импорт мира</button></div>
-    <input hidden id="jsonFile" type="file" accept=".json,application/json">
+    <button class="linkline" hidden id="saveEgo">Сохранить мир и EGO<i data-icon="down"></i></button>
+    <p class="muted" hidden id="saveEgoHint">Копия с EGO включает правила, опыт, веса сетей и журнал последних попыток. Для восстановления выбери «Импорт мира». Файлы APK и ключ подписи остаются на устройстве.</p>
+    <input hidden id="jsonFile"  type="file" accept=".json,application/json">
     <p class="muted">Копия мира включает жителей, их память, запасы, инструменты и постройки. Файл GGUF хранится отдельно.</p>
     <button class="linkline" id="checkpoint">Сохранить локальную копию<i data-icon="copy"></i></button>
     <button class="linkline" id="restore">Вернуть предыдущую копию<i data-icon="undo"></i></button>
@@ -623,7 +627,7 @@
       <div id="ai" class="report"></div><div id="reflection" class="report"></div><div id="neuralState" class="report"></div><h3>A</h3><div id="neuralA" class="report"></div><h3>B</h3><div id="neuralB" class="report"></div>
     </details>
   </div>
-  <p class="version">EGO Genesis · 900.0 · данные на этом устройстве</p>
+  <p class="version">EGO Genesis · 1000.0 · данные на этом устройстве</p>
 </section>
 </main>
 <section id="union80" hidden></section>
@@ -668,7 +672,7 @@
     </form>
     <div id="resetSheet" hidden>
       <p>Начать заново? Нынешний мир займёт место предыдущей локальной копии. Для отдельного файла сначала нажмите «Экспорт мира».</p>
-      <button class="full vlAction" data-new="united">Единый мир · 900.0</button>
+      <button class="full vlAction" data-new="united">Единый мир · 1000.0</button>
       <button class="full vlAction" data-new="realms">Две долины · один житель</button>
       <button class="primary full" data-new="origin">Начало жизни · один житель</button><p class="muted">Первый NPC появляется после личного опыта; старый мир сохраняется в предыдущей копии. Это локальная симуляция.</p><div class="row"><button data-new="empty">Пустая карта</button><button data-new="garden">С предметами · два жителя</button></div>
     </div>
@@ -5611,12 +5615,12 @@ function checkpoint(){
     localStorage.setItem(previousSlot,JSON.stringify(packedWorld(s)));inspectPrevious();return hasPrevious;
   }catch(_){saveProblem='Недостаточно места для копии.';return false}
 }
-function installWorld(next){
+function installWorld(next,priorEgo=null){
   const before=s,oldTarget=target,oldPeer=peerTarget,oldPending=aiPending,oldTurn=aiTurn,wasProtected=protectedStorage;
   let rawPrevious=null,updated=false;
   try{
     rawPrevious=localStorage.getItem(previousSlot);
-    const previous=JSON.stringify(packedWorld(before));
+    const previous=JSON.stringify(priorEgo?{...packedWorld(before),_learning1000:priorEgo}:packedWorld(before));
     // Validate and stage rendering before committing either storage slot.
     s=next;target=null;peerTarget=null;aiPending=null;aiTurn='A';
     draw(false,true);
@@ -5637,7 +5641,11 @@ function installWorld(next){
   return true;
 }
 function openPrevious(){
-  try{return installWorld(normalizeWorld(JSON.parse(localStorage.getItem(previousSlot))))}catch(_){return false}
+  try{
+    const w=JSON.parse(localStorage.getItem(previousSlot)),learning=w._learning1000;
+    delete w._learning1000;
+    return learning?restoreJourney(w,learning):installWorld(normalizeWorld(w))
+  }catch(_){return false}
 }
 function restore500(){
  try{const old=JSON.parse(localStorage.getItem('genesis.before600'));return old?.united?.v===500&&installWorld(normalizeWorld(old))}
@@ -5713,7 +5721,27 @@ function bootWorld(){
   }
 }
 window.exportWorld=()=>JSON.stringify({format:'genesis-world-1',world:packedWorld(s)});
-window.importWorld=raw=>{try{return installWorld(decodeWorld(raw))}catch(_){return false}};
+window.exportJourney=()=>{
+  if(!s.united||s.united.v!==600||protectedStorage||spanJob)throw Error('Нужен единый мир');
+  const data={format:'genesis-journey-1000',world:packedWorld(s),developer:window.Foundry800.archive()};
+  const raw=JSON.stringify(data);
+  if(raw.length>backupLimit||globalThis.GenesisHealthcheck?.byteLength(raw)>backupLimit)throw Error('Копия больше 2 МБ');
+  return raw
+};
+function restoreJourney(w,learning){
+  const f=window.Foundry800;
+  if(!w?.united||w.united.v!==600||!f?.canArchive||f.state.working||spanJob)return false;
+  const next=normalizeWorld(w),prior=s.united?.v===600&&!protectedStorage?f.archive():null;
+  return f.transfer(learning,()=>installWorld(next,prior))
+}
+window.importWorld=raw=>{
+  try{
+    if(typeof raw!=='string'||raw.length>backupLimit||window.Foundry800?.state.working)return false;
+    const data=JSON.parse(raw);
+    if(data.format==='genesis-journey-1000')return restoreJourney(data.world,data.developer);
+    return installWorld(decodeWorld(raw))
+  }catch(_){return false}
+};
 window.persistWorld=persistWorld;
 
 let clockSpeed=window.Foundry800?.web?30:window.Foundry800?.supported?8:1,batching=false;

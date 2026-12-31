@@ -13,6 +13,7 @@ final class WorldProject {
     final int edition,accent,density,order;
     final int[][] rules=new int[5][];
     final int[] route;
+    final int[][] school=new int[2][];
     final JSONObject plan;
     final Devices devices;
     final CodeLearner optimizer;
@@ -39,9 +40,13 @@ final class WorldProject {
         JSONArray out=new JSONArray();
         for(int j=0;j<5;j++){rules[j]=tape(decisions.getJSONArray(j));out.put(new JSONArray(rules[j]));}
         route=tape(p.getJSONArray("route"));
+        JSONArray lessons=p.getJSONArray("school");
+        if(lessons.length()!=2)throw new IOException("School rule count");
+        JSONArray curriculum=new JSONArray();
+        for(int j=0;j<2;j++){school[j]=tape(lessons.getJSONArray(j));curriculum.put(new JSONArray(school[j]));}
         devices=new Devices(p.getJSONArray("crafts"));
         plan=new JSONObject().put("edition",edition).put("rules",out).put("route",new JSONArray(route))
-          .put("crafts",devices.program).put("look",new JSONArray(new int[]{accent,density,order}));
+          .put("school",curriculum).put("crafts",devices.program).put("look",new JSONArray(new int[]{accent,density,order}));
     }
     static byte[] bytes(AssetManager a,String path)throws IOException{
         try(InputStream in=a.open(path);ByteArrayOutputStream data=new ByteArrayOutputStream()){
@@ -54,6 +59,16 @@ final class WorldProject {
     static String sha(byte[] b)throws Exception{
         byte[] v=MessageDigest.getInstance("SHA-256").digest(b);
         StringBuilder s=new StringBuilder();for(byte n:v)s.append(String.format(Locale.ROOT,"%02x",n&255));return s.toString();
+    }
+    String lessons()throws Exception{
+        StringBuilder js=new StringBuilder("'use strict';\n");
+        for(int j=0;j<2;j++){
+            String part=BranchBuilder.source(edition,school[j]);
+            js.append(part.substring(part.indexOf("function score"),part.indexOf("\nconst program"))
+                .replace("function score",j==0?"function ordinary":"function shortage")).append("\n\n");
+        }
+        js.setLength(js.length()-1);
+        return js.append("globalThis.SchoolRules1000=[ordinary,shortage];\n").toString();
     }
     String score(int domain){
         String js=BranchBuilder.source(edition,rules[domain]);
@@ -95,8 +110,8 @@ final class WorldProject {
         }
         String next=optimizer.rewrite(source,ops,inserts);
         if(path.equals("index.html")){
-            next=next.replace("<title>EGO Genesis 900.0</title>","<title>Genesis · Мир "+edition+"</title>\n<script src=\"ui/world800.js\"></script>\n<script src=\"ui/devices900.js\"></script>")
-                .replace("<small class=\"build\">900.0</small>","<small class=\"build\">Мир №"+edition+"</small>");
+            next=next.replace("<title>EGO Genesis 1000.0</title>","<title>Genesis · Мир "+edition+"</title>\n<script src=\"ui/world800.js\"></script>\n<script src=\"ui/devices900.js\"></script>\n<script src=\"ui/school1000.js\"></script>")
+                .replace("<small class=\"build\">1000.0</small>","<small class=\"build\">Мир №"+edition+"</small>");
         }else{
             if(a.length()==0)next+="\n;globalThis.World800?.hit("+index+");\n";
             for(int i=0;i<paths.length;i++)if(path.equals("ui/"+paths[i])){
@@ -137,6 +152,7 @@ final class WorldProject {
             "globalThis.World800={plan,modules,log,hit(i){log[i][0]++},test(i,value){log[i][value?1:2]++;return value}};\n"+
             "document.documentElement.style.setProperty('--world-tone','hsl("+hue+" 56% 75%)');\n})();\n";
         files.put("ui/world800.js",js.getBytes(StandardCharsets.UTF_8));sources++;
+        files.put("ui/school1000.js",lessons().getBytes(StandardCharsets.UTF_8));sources++;
         files.put("ui/devices900.js",devices.source().getBytes(StandardCharsets.UTF_8));sources++;
     }
 }

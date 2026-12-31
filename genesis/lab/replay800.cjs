@@ -2,19 +2,19 @@
 // VM provides separate game globals. It is not a sandbox for unknown downloaded code.
 'use strict';
 const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');
-const scripts='commons trails horizons artels ego-forecast ego-policy ego-kernel ego-sensor ego-route ego-synth ego-born ego-forge ego-city ego ego-dispatch ego-shipyard ego-crafts ego-genome ego-ferry united'.split(' ');
+const scripts='commons trails horizons artels ego-forecast ego-policy ego-kernel ego-sensor ego-route ego-synth ego-born ego-forge ego-city ego ego-dispatch ego-shipyard ego-crafts ego-school ego-genome ego-ferry united'.split(' ');
 function load(root,child=false){
  const g=vm.createContext({document:{documentElement:{style:{setProperty(){}}}}},{codeGeneration:{strings:false,wasm:false}});
  const read=name=>fs.readFileSync(path.join(root,name),'utf8');
  for(const n of fs.readdirSync(path.join(root,'ui')))if(n.endsWith('.js'))new vm.Script(read('ui/'+n),{filename:n});
  new vm.Script(read('index.html').split('<script>')[1].split('</script>')[0],{filename:'index.html'});
- for(const key of child?['world800','devices900',...scripts]:scripts){
+ for(const key of child?['world800','devices900','school1000',...scripts]:scripts){
   vm.runInContext(read('ui/'+key+'.js'),g,{filename:key+'.js',timeout:2500})
  }
  return g
 }
 function stats(w){
- return {uses:w.crafts900?.total||0,spent:w.crafts900?.spent||0,linked:w.crafts900?.linked||0,people:w.people.length,tools:w.totals.made,lessons:w.totals.taught,workshopProducts:w.ego.forge.city.counters.made,missed:w.commons.stats.shortMeals,deathsFromHunger:w.totals.hunger,units:w.ferry.carried}
+ return {school:w.school1000?.lessons||0,proofs:w.school1000?.proofs||0,relays:w.school1000?.relays||0,bonus:w.school1000?.extra.reduce((a,b)=>a+b,0)||0,uses:w.crafts900?.total||0,spent:w.crafts900?.spent||0,linked:w.crafts900?.linked||0,people:w.people.length,tools:w.totals.made,lessons:w.totals.taught,workshopProducts:w.ego.forge.city.counters.made,missed:w.commons.stats.shortMeals,deathsFromHunger:w.totals.hunger,units:w.ferry.carried}
 }
 function replay(root,dir,seeds){
  const app=load(root),test=load(dir,true),A=app.GenesisUnited,B=test.GenesisUnited,G=app.GenesisGenome,p=test.World800.plan;

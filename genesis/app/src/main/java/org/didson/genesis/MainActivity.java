@@ -31,7 +31,7 @@ public class MainActivity extends Activity {
     private final EgoRecall recall = new EgoRecall();
     public void onNativeProgress(byte[] ignored) {}
 
-    private static final int MODEL = 41, EXPORT = 42, IMPORT = 43, WORKSHOP = 44, BRANCH = 45, SOURCE = 46;
+    private static final int MODEL = 41, EXPORT = 42, IMPORT = 43, WORKSHOP = 44, BRANCH = 45, SOURCE = 46, JOURNEY = 47;
     private final AtomicBoolean building = new AtomicBoolean();
     private static final int MAX_WORLD = 2 * 1024 * 1024;
     private static final String START = "file:///android_asset/index.html";
@@ -85,11 +85,12 @@ public class MainActivity extends Activity {
     private void selectFile(int action) {
         runOnUiThread(() -> {
             if (closed) return;
-            Intent i = new Intent(action == EXPORT || action == WORKSHOP || action == BRANCH || action == SOURCE ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
+            Intent i = new Intent(action == EXPORT || action == JOURNEY || action == WORKSHOP || action == BRANCH || action == SOURCE ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
-            i.setType(action == SOURCE ? "application/zip" : action == BRANCH ? "application/vnd.android.package-archive" : action == WORKSHOP ? "text/html" : action == EXPORT ? "application/json" : "*/*");
-            if (action == BRANCH) i.putExtra(Intent.EXTRA_TITLE, "Genesis-900-world.apk");
-            if (action == SOURCE) i.putExtra(Intent.EXTRA_TITLE, "Genesis-900-source.zip");
+            i.setType(action == SOURCE ? "application/zip" : action == BRANCH ? "application/vnd.android.package-archive" : action == WORKSHOP ? "text/html" : (action == EXPORT || action == JOURNEY) ? "application/json" : "*/*");
+            if (action == JOURNEY) i.putExtra(Intent.EXTRA_TITLE, "Genesis-1000-EGO.json");
+            if (action == BRANCH) i.putExtra(Intent.EXTRA_TITLE, "Genesis-1000-world.apk");
+            if (action == SOURCE) i.putExtra(Intent.EXTRA_TITLE, "Genesis-1000-source.zip");
             if (action == WORKSHOP) i.putExtra(Intent.EXTRA_TITLE, "Genesis-" + BuildConfig.VERSION_NAME + "-EGO.html");
             if (action == EXPORT) i.putExtra(Intent.EXTRA_TITLE, "genesis-world-" + BuildConfig.VERSION_NAME + ".json");
             try { startActivityForResult(i, action); }
@@ -118,8 +119,8 @@ public class MainActivity extends Activity {
             return;
         }
         if (req == IMPORT) storage.execute(() -> readWorld(uri));
-        if (req == EXPORT || req == WORKSHOP) {
-            web.evaluateJavascript(req == WORKSHOP ? "window.buildWorkshop && window.buildWorkshop()" : "window.exportWorld && window.exportWorld()", value -> {
+        if (req == EXPORT || req == JOURNEY || req == WORKSHOP) {
+            web.evaluateJavascript(req == JOURNEY ? "window.exportJourney()" : req == WORKSHOP ? "window.buildWorkshop && window.buildWorkshop()" : "window.exportWorld && window.exportWorld()", value -> {
                 if (!closed) storage.execute(() -> writeWorld(uri, value, req == WORKSHOP));
             });
         }
@@ -155,7 +156,7 @@ public class MainActivity extends Activity {
         int split = document.indexOf(mark);
         if (!document.startsWith("<!doctype html>") || split < 0) throw new IOException();
         StringBuilder result = new StringBuilder(document.substring(0, split));
-        final String[] assets = "commons trails horizons artels ego-forecast ego-policy ego-kernel ego-sensor ego-route ego-synth ego-born ego-forge ego-city ego ego-dispatch ego-shipyard ego-ferry united ego-portable ego-village".split(" ");
+        final String[] assets = "commons trails horizons artels ego-forecast ego-policy ego-kernel ego-sensor ego-route ego-synth ego-born ego-forge ego-city ego ego-dispatch ego-shipyard ego-crafts ego-school ego-genome ego-ferry united ego-portable ego-village".split(" ");
         byte[] buf = new byte[16384];
         for (int i = 0; i < assets.length; i++) {
             if (i > 0) result.append("\n;\n");
@@ -258,6 +259,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void exportWorkshop() { selectFile(WORKSHOP); }
+        @JavascriptInterface public void exportJourney() { selectFile(JOURNEY); }
         @JavascriptInterface public void exportBackup() { selectFile(EXPORT); }
         @JavascriptInterface public void importBackup() { selectFile(IMPORT); }
         @JavascriptInterface public void pickModel() {

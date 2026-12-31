@@ -641,6 +641,16 @@
   };
   $('reset').onclick=()=>sheet('reset','Новый мир');
   buttons('new',v=>{if(makeNewWorld(v)){go('home');notify('Новый мир готов')}else notify('Мир не изменён. Проверьте свободное место.')});
+  $('saveEgo').onclick=()=>{
+    try{
+      if(window.Foundry800.state.working){notify('Дождись окончания проверки EGO.');return}
+      if(native?.exportJourney){native.exportJourney();return}
+      const f=new Blob([window.exportJourney()],{type:'application/json'});
+      if(f.size>backupLimit)throw Error();
+      const a=el('a');a.href=URL.createObjectURL(f);a.download='Genesis-1000-EGO-'+s.tick+'.json';a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+    }catch(_){notify('Не удалось сохранить мир с EGO. Проверь размер данных.')}
+  };
   $('export').onclick=()=>{
     if(native){native.exportBackup();return}
     const file=new Blob([window.exportWorld()],{type:'application/json'});
@@ -649,7 +659,8 @@
     setTimeout(()=>URL.revokeObjectURL(a.href),10000);
   };
   $('import').onclick=()=>{
-    if(!confirm('Загрузить мир из файла? Текущий мир заменит предыдущую локальную копию.'))return;
+    if(window.Foundry800?.state.working){notify('Дождись завершения проверки EGO.');return}
+    if(!confirm('Загрузить мир из файла? Если в нём есть EGO, обучение и правила тоже заменятся. Текущий мир займёт место предыдущей копии.'))return;
     if(native)native.importBackup();else $('jsonFile').click();
   };
   $('jsonFile').onchange=async e=>{
@@ -687,6 +698,7 @@
   }
   window.onWorldFrame=render;
   window.onWorldChanged=()=>{
+    $('saveEgo').hidden=$('saveEgoHint').hidden=!(s.united?.v===600&&window.Foundry800?.canArchive);
     closeSheet();window.UnitedView.changed();if(s.united)return;
     meadow.reset();town.reset();thoughts.reset();chronicle.reset();observer.reset();if(solo()&&['town','span','lab'].includes(tab)){tab='home';all('[data-view]').forEach(v=>v.hidden=v.dataset.view!==tab);}
     closeSheet();vocabKey=sceneKey=eventsKey='';$('chart').dataset.key='';

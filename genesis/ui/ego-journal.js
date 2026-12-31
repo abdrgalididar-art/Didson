@@ -129,7 +129,7 @@ function update(w,force=false){
   html('jBody','<h2>Когда срабатывает</h2>'+line('Событие',C.triggers[r[0]])+line('Событий для запуска',r[2])+line('Перерыв',r[3]+' дн.')+
    '<h2>Порядок действий</h2><p>Если действие невозможно, жители пробуют следующее. За один раз выполняется одно действие.</p>'+
    r.slice(4).map((n,j)=>'<div class="jAction"><i>'+(j+1)+'</i>'+C.actions[n]+'</div>').join('')+giving+
-   (test?'<h2>Опыт на 30 дней</h2><p>Сравнение предыдущей и новой версии с той же точки. В проверку входят и другие принятые правила.</p>'+line('Вариантов чертежа',d.count)+line('После отбора',d.finalists)+line('Шагов обучения',d.training)+line('Попыток в мире',d.trials?.length||1)+line('Применений в опыте',test.fired)+line('Жителей',test.before.people+' → '+test.after.people)+line('Пропущено пайков',test.before.miss+' → '+test.after.miss)+line('Уроков',test.before.taught+' → '+test.after.taught)+line('Грузов',test.before.goods+' → '+test.after.goods):''))
+   (test?'<h2>Опыт на '+(test.days||30)+' дней</h2><p>Сравнение предыдущей и новой версии с той же точки. В проверку входят и другие принятые правила.</p>'+line('Вариантов чертежа',d.count)+line('После отбора',d.finalists)+line('Шагов обучения',d.training)+line('Попыток в мире',d.trials?.length||1)+line('Применений в опыте',test.fired)+line('Жителей',test.before.people+' → '+test.after.people)+line('Пропущено пайков',test.before.miss+' → '+test.after.miss)+line('Уроков',test.before.taught+' → '+test.after.taught)+line('Грузов',test.before.goods+' → '+test.after.goods):''))
  }else{
   html('jBody','<h2>devices900.js</h2><p>'+(foundry.web?'Исходный код для этих чертежей. APK создаётся в версии для Android.':'Эти функции выполняются в собранном APK. Основная игра использует те же правила через интерпретатор.')+'</p><pre>'+esc(C.source(available))+'</pre><p>Компилятор принимает только проверенные команды. Импорт мира не исполняет код из сохранения.</p>')
  }
@@ -145,7 +145,7 @@ function open(w,i,give){
  const p=C.program();
  active=p[i]?C.key(p[i]):'';page=0;gift=give;focus=document.activeElement;
  modal=document.createElement('div');modal.id='journal900';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Изобретения');
- modal.innerHTML='<main><header><button id="jBack">‹　К карте</button><strong id="jDay"></strong></header><div id="jList"></div><div id="jOver"></div><h1 id="jTitle"></h1><div id="jArt"></div><div id="jStats"></div><nav id="jTabs"><button data-page="0">В мире</button><button data-page="1">Чертёж</button><button data-page="2">Код</button></nav><div id="jBody"></div><button class="jWide" id="jGift"></button><button class="jWide" id="jSpeed"></button><button class="jWide" id="jAuto"></button><footer>GENESIS　　 /　　 EGO　　 /　　 900.0</footer></main>';
+ modal.innerHTML='<main><header><button id="jBack">‹　К карте</button><strong id="jDay"></strong></header><div id="jList"></div><div id="jOver"></div><h1 id="jTitle"></h1><div id="jArt"></div><div id="jStats"></div><nav id="jTabs"><button data-page="0">В мире</button><button data-page="1">Чертёж</button><button data-page="2">Код</button></nav><div id="jBody"></div><button class="jWide" id="jGift"></button><button class="jWide" id="jSpeed"></button><button class="jWide" id="jAuto"></button><footer>GENESIS　　 /　　 EGO　　 /　　 1000.0</footer></main>';
  document.body.append(modal);document.body.classList.add('journalOpen');
  modal.addEventListener('click',e=>{
   const el=e.target.closest('button');if(!el)return;

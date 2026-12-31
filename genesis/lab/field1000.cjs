@@ -3,7 +3,7 @@
 const path=require('node:path'),fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const R=require('../ui/united.js'),G=require('../ui/ego-genome.js'),C=require('../ui/ego-crafts.js'),Y=require('../ui/ego-shipyard.js');
 const source=fs.readFileSync(path.resolve(__dirname,'../ui/ego-foundry.js'),'utf8');
-function run(seed,cycles=4){
+function run(seed,cycles=4,observe=null){
  const queue=[],alarms=new Map(),memory=new Map();
  let id=0,clock=5000;
  G.install(null);
@@ -40,7 +40,10 @@ function run(seed,cycles=4){
   if(current>former)assert(result.applied&&result.replay.ok&&result.replay.fired>0);
   const before=b.crafts900?.total||0;
   G.withPlan(null,()=>{for(let j=0;j<3600;j++)R.step(a,false)});
-  for(let j=0;j<3600;j++)R.step(b,false);
+  for(let j=0;j<3600;j++){
+   R.step(b,false);
+   if(observe)observe(b,F)
+  }
   R.validateImport(a);R.validateImport(b);
   const info=w=>[w.people.length,w.commons.stats.shortMeals,w.totals.hunger,w.totals.made,w.totals.taught,w.ferry.carried];
   output.push([seed,b.day,current,+(current>former),C.program().map(C.key).join('|')||'-',record.deviceNet.steps,batches,outcomes.length,outcomes.filter(t=>!t.passed).length,
@@ -50,8 +53,11 @@ function run(seed,cycles=4){
  }
  G.install(null);return output
 }
-const labels='people,missed,starved,tools,lessons,cargo'.split(',');
-console.log(['seed','day','version','accepted','modules','trainingSteps','batches','trials','rejected','usesThisCycle','linkedTotal',...labels.map(x=>'base_'+x),...labels,'school','practice','relays','expiry','food','water','raw','chain','neuralSteps','revisions','examples','lateRejects'].join(','));
-for(let i=0;i<Number(process.argv[2]||12);i++){
- for(const line of run(81+701*(i+Number(process.argv[4]||0)),Number(process.argv[3]||4)))console.log(line.join(','))
+if(require.main===module){
+ const labels='people,missed,starved,tools,lessons,cargo'.split(',');
+ console.log(['seed','day','version','accepted','modules','trainingSteps','batches','trials','rejected','usesThisCycle','linkedTotal',...labels.map(x=>'base_'+x),...labels,'school','practice','relays','expiry','food','water','raw','chain','neuralSteps','revisions','examples','lateRejects'].join(','));
+ for(let i=0;i<Number(process.argv[2]||12);i++){
+  for(const line of run(81+701*(i+Number(process.argv[4]||0)),Number(process.argv[3]||4)))console.log(line.join(','))
+ }
 }
+module.exports={run};

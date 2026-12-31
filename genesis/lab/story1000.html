@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09191d">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self' blob:; img-src data: blob:; media-src data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Genesis 1000.0 · Школа мастеров</title>
+<style>
+:root{color-scheme:dark;--mint:#a3ebcc;--ink:#f2f5ee;--gold:#ffdc99;--muted:#afc5c6;--rule:#294348}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 25% 0,#193439 0,transparent 65%),#09191d;color:var(--ink);font:16px/1.48 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;min-height:100svh}
+button,a{font:inherit;color:inherit;border:0;cursor:pointer;background:transparent;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible{outline:3px solid #ffdb8a;outline-offset:3px}
+button:hover,a:hover{filter:brightness(1.12)}
+button:active{transform:translateY(1px)}
+[hidden]{display:none!important}
+#story{max-width:1140px;margin:auto;padding:0 clamp(18px,4vw,46px) 22px}
+header,footer,.top,.legend,.actions,.meta,.sceneTitle,.date,.path,nav,.logo,.meta span{display:flex;align-items:center}
+header,footer,.legend,.meta,.top,.date,nav{justify-content:space-between}
+header{height:84px;border-bottom:1px solid var(--rule);margin-bottom:clamp(32px,7vh,80px)}
+.logo{letter-spacing:.14em;font-weight:750;gap:9px;font-size:16px}
+.logo svg{width:28px;fill:none;stroke:var(--mint);stroke-width:2;stroke-linecap:round}
+.logo small{color:var(--mint);font-size:12px;font-weight:550;letter-spacing:.055em}
+.plate{font-size:13px;font-weight:500;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1.18fr 1fr;gap:clamp(34px,5vw,68px);align-items:center}
+h1,h2,p{margin:0}
+h1{font:500 clamp(39px,4.4vw,58px)/1.04 Georgia,serif;letter-spacing:-.034em;margin-bottom:14px}
+h2{font-size:clamp(23px,2.22vw,30px);line-height:1.18;letter-spacing:-.025em;margin:16px 0 11px;text-wrap:balance}
+.intro{font-size:16px;max-width:480px;line-height:1.5;color:#c7d9d7;text-wrap:pretty}
+.scene{position:relative;margin:25px 0 14px;overflow:hidden;border-radius:22px;background:#123738;box-shadow:0 1px 0 #507772 inset}
+.scene>svg{display:block;width:100%}
+.sceneTitle{position:absolute;top:15px;left:17px;gap:5px;font-size:14px;letter-spacing:.02em;color:#fff8df;font-weight:600}
+.sceneTitle svg{height:17px;fill:none;stroke:currentColor;stroke-width:1.7}
+.meta{font-size:12px;font-weight:500;color:var(--muted);padding:0 1px;gap:10px}
+.meta span{gap:4px}.meta strong{color:#d4eaea;font-variant-numeric:tabular-nums;font-weight:600;font-size:15px}
+.legend,.date{font-size:12px;font-weight:650;letter-spacing:.1em;text-transform:uppercase}
+.legend{color:var(--muted);margin:0 0 12px}.legend span+span{color:var(--mint);letter-spacing:.06em}
+nav{gap:7px;margin-bottom:28px}
+nav button{flex:1;display:grid;place-items:center;gap:2px;padding:9px 2px;border:1px solid #335154;border-radius:12px;color:#b1cccb;background:#142d31;font-size:12px}
+nav b{font-size:20px;font-variant-numeric:tabular-nums;line-height:1.2}
+nav button[aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:#0f2b27}
+.date{color:var(--gold);font-weight:650}
+.date span+span{color:#aacec8;font-weight:500;letter-spacing:.02em;text-transform:none;font-size:13px}
+#body{color:#d0dedc;min-height:4.55em;line-height:1.52;text-wrap:pretty}
+.path{margin:20px 0 8px;gap:5px;min-height:65px}
+.person{display:grid;justify-items:center;gap:5px;position:relative;font-size:13px;color:#c0d6d0;font-weight:650}
+.person svg{width:clamp(35px,3.9vw,46px);height:auto;border-radius:50%;background:#28474a}
+.person:last-child{color:var(--gold)}
+.person:last-child svg{outline:2px solid var(--gold);outline-offset:2px}
+.past svg{filter:grayscale(1);opacity:.63}
+.arr{color:#80acaa;font-size:14px;margin-bottom:24px;flex:1;text-align:center;max-width:30px}
+#past{font-size:12px;color:#9eb8b9;min-height:1.5em}
+.actions{gap:10px;align-items:stretch;margin:25px 0 12px}
+#go{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:14px;background:var(--mint);color:#112d2a;padding:14px 8px;font-weight:700;min-height:53px;font-size:16px}
+#go svg{fill:#0e352f;width:14px;flex:none}
+#file{display:flex;align-items:center;justify-content:center;width:52px;border:1px solid #50706d;border-radius:14px;color:var(--mint)}
+#file svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.tip,#warning{font-size:13px;color:var(--muted);line-height:1.45}
+footer{gap:18px;align-items:flex-start;border-top:1px solid var(--rule);padding-top:19px;margin-top:clamp(25px,6vh,64px);font-size:13px;color:var(--muted)}
+footer b{color:var(--mint);font-weight:600}
+footer p{max-width:620px}
+#play{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;background:#0b151a}
+.top{padding:7px 14px;gap:12px;background:#152d30;border-bottom:1px solid var(--rule);font-size:13px}
+.top button{cursor:pointer;color:var(--mint);font-weight:600;min-height:34px;padding:2px 0}
+.top span{color:#c7d9d7;font-size:12px;text-align:right}
+iframe{display:block;flex:1;width:100%;border:0;min-height:0}
+#loading{margin:auto;position:absolute;inset:0;display:grid;place-items:center;background:#09191d;top:54px;color:var(--mint);pointer-events:none}
+#warning{color:#ffc998}
+.glints{animation:glimmer 3.2s ease-in-out infinite alternate}
+.water{animation:tide 3.6s ease-in-out infinite alternate;transform-origin:center}
+@keyframes tide{to{transform:translateX(5px);opacity:.55}}
+@keyframes glimmer{from{opacity:.5}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:915px){.grid{gap:30px;grid-template-columns:1fr 1fr}.path{gap:2px}.meta{flex-wrap:wrap;justify-content:flex-start}.person svg{width:36px}}
+@media(max-width:750px){
+ #story{max-width:565px}header{height:62px;margin-bottom:22px}.logo{font-size:14px;gap:6px}.logo svg{width:24px}
+ .grid{display:block}h1{font-size:clamp(33px,8.8vw,44px);margin-bottom:9px}.intro{font-size:14px;line-height:1.42}
+ .scene{margin:17px 0 9px;border-radius:17px}.sceneTitle{top:10px;left:13px;font-size:12px}
+ .meta{justify-content:space-between;font-size:12px;gap:4px}.meta strong{font-size:14px}
+ .legend{margin:22px 0 9px;font-size:11px}nav{margin-bottom:18px;gap:6px}nav button{padding:7px 1px;font-size:11px;gap:0}nav b{font-size:18px}
+ h2{font-size:23px;margin:9px 0 7px}#body{min-height:0;font-size:15px}.date{font-size:11px}
+ .path{margin:13px 0 4px;gap:3px}.person svg{width:clamp(32px,9.9vw,46px)}
+ .arr{font-size:12px}.actions{margin:17px 0 9px}.tip{font-size:12px}
+ footer{margin-top:24px;display:block;padding-top:14px}footer>span{display:block;margin-top:9px}
+}
+@media(max-width:355px){#go{font-size:14px;gap:6px}.path{gap:1px}.meta{font-size:10px}.logo small,.plate{font-size:11px}.person{font-size:12px}.top{padding:5px 9px}.top span{font-size:11px}}
+</style>
+</head>
+<body>
+<main id="story">
+<header><div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29V16C7 16 4 11 4 5c7 0 12 3 12 11 0-8 4-12 13-13 0 8-4 13-13 13M6 26q10-7 20 0"/></svg>GENESIS <small>1000.0</small></div><span class="plate">Мир № 81</span></header>
+<div class="grid">
+<section>
+<h1>Школа мастеров</h1>
+<p class="intro">В Роще А научил U2 искать воду. Проследи, как этот навык дошёл до Маяка.</p>
+<div class="scene">
+<svg viewBox="0 0 552 314" role="img" aria-label="Наставник и ученик у воды">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop id="sky0" stop-color="#223754"/><stop offset=".31" stop-color="#6d7999"/><stop id="sky1" offset=".64" stop-color="#fac797"/></linearGradient>
+ <linearGradient id="bay" x2="0" y2="1"><stop stop-color="#74b7b5"/><stop offset=".6" stop-color="#38858b"/><stop offset="1" stop-color="#13444b"/></linearGradient>
+ <linearGradient id="grass" x2="0" y2="1"><stop stop-color="#388674"/><stop offset="1" stop-color="#143d40"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#ffeaa3" stop-opacity=".56"/><stop offset="1" stop-color="#ffc77e" stop-opacity="0"/></radialGradient>
+ <g id="fir"><path d="M-2 1v-45h5V1" fill="#343b3d"/><path fill="currentColor" d="M0-95l-17 36 9-3-18 34 12-5-20 32L0-6 31-1 14-33l11 5L8-62l10 3Z"/><path d="M0-95l-17 36 9-3-18 34 12-5-20 32L-3-6 3-19-8-15l12-29-7 4 7-21Z" fill="#8ad6bc" opacity=".13"/></g>
+ <g id="hut"><path d="M-45 0v-41L0-79l45 38V0" fill="#bf8553"/><path d="M-45-41L0-79l45 38v14L0-64-45-27Z" fill="#81503b"/><path d="M-58-38L0-89l58 51H39L0-70-39-38Z" fill="#543e40"/><path d="M-58-38L0-89l58 51" fill="none" stroke="#e8aa70" stroke-width="4"/><rect x="-10" y="-33" width="20" height="33" rx="3" fill="#49363b"/><path d="M-35-28h15v15h-15zm55 0h15v15H20z" fill="#ffe299"/><circle cy="-52" r="6" fill="#ffd78d"/></g>
+</defs>
+<rect width="552" height="314" fill="url(#sky)"/>
+<circle cx="363" cy="95" r="99" fill="url(#glow)"/><circle cx="363" cy="95" r="38" fill="#ffebbc"/>
+<g class="glints" fill="#fff5d3"><circle cx="75" cy="67" r="1.8"/><circle cx="213" cy="45" r="2"/><circle cx="154" cy="16" r="1.4"/><circle cx="504" cy="27" r="1.9"/><circle cx="318" cy="45" r="1.5"/><path d="M274 16l2 7 6 2-6 2-2 7-2-7-6-2 6-2Z"/></g>
+<path d="M130 53h75m-51 9h65m202-18h50m-32 9h54M285 83h51" stroke="#fbdfcf" stroke-width="4" stroke-linecap="round" opacity=".5"/>
+<path d="M0 116l76-37 34 12 34-23 55 47 68-54 30 22 43 36 45 2 37-23 31 7 99-48v122H0Z" fill="#5a7586"/>
+<path d="M225 95l42-34 30 22-22-8-9 10-7-7zm-104-11 23-16 27 23-24-10-9 6-3-6Z" fill="#f0dac5"/>
+<path d="M0 99l50-10 100 37 48-12 42 17 61-33 48 35 64-12 42-15 47 7 50-22v75H0Z" fill="#3a6570"/>
+<path d="M0 138q39-16 84-14t96 27q54-16 118-6t130-14q77-16 124-3v52H0Z" fill="#265459"/>
+<path d="M0 157h552v157H0z" fill="url(#bay)"/>
+<g class="water" fill="none" stroke-linecap="round"><path d="M280 163h63m-84 9h102m15-8h39m37 17h76M83 185h62m300 23h91m-62 22h36m-45 38h38" stroke="#a2d9ce" opacity=".66" stroke-width="3"/><path d="M353 159h46m-58 6h35m-25 9h55m-41 5h20" stroke="#ffe3b4" opacity=".85" stroke-width="3"/></g>
+<g id="coast">
+<path d="M402 159l39-19 76-14 35 7v35l-115-1Z" fill="#27494d"/><path d="M466 82h24l8 66h-40z" fill="#f5d7b2"/><path d="M463 103h30l2 17h-34Z" fill="#d97659"/><path d="M460 82h36m-18-37v12" stroke="#243841" stroke-width="5"/><path d="M458 66l20-15 20 15Z" fill="#87483c"/><rect x="465" y="66" width="26" height="16" fill="#ffdf89"/><path d="M465 66v16m26-16v16" stroke="#35363a" stroke-width="3"/><circle cx="477" cy="73" r="36" fill="url(#glow)"/><use href="#fir" transform="translate(518 150) scale(.64)" color="#204847"/>
+</g>
+<g id="village"><use href="#fir" transform="translate(444 154) scale(.95)" color="#1e4849"/><use href="#fir" transform="translate(497 150) scale(1.25)" color="#224949"/><use href="#hut" transform="translate(450 174) scale(.84)"/><path d="M366 182q64-32 186-22v28z" fill="#235350"/></g>
+<path d="M0 148q54-15 151 12l45 18-53 17-143 5Z" fill="#244950"/><use href="#fir" transform="translate(54 155) scale(1.17)" color="#1f4546"/><use href="#fir" transform="translate(144 171) scale(.8)" color="#1c4849"/><use href="#hut" transform="translate(91 180) scale(.75)"/>
+<path d="M0 173Q67 151 146 190T291 201Q382 178 418 210T468 262L552 267V314H0Z" fill="url(#grass)"/>
+<path d="M83 176Q167 194 162 223T276 250Q401 231 462 277T465 314H363Q381 267 263 273T131 230Q148 198 83 181" fill="#d0a66a" opacity=".57"/>
+<path d="M0 194q54-12 96 50t112 70H0Zm552 21q-45-2-70 45t-65 54h135Z" fill="#11363b"/>
+<use href="#fir" transform="translate(11 222) scale(1.65)" color="#113639"/><use href="#fir" transform="translate(66 252) scale(1.04)" color="#153d40"/><use href="#fir" transform="translate(536 252) scale(1.2)" color="#123838"/>
+<g class="glints" fill="#ffdf99"><circle cx="423" cy="220" r="3"/><circle cx="445" cy="242" r="1.8"/><circle cx="100" cy="256" r="2.2"/><circle cx="142" cy="242" r="2.6"/><circle cx="131" cy="265" r="1.6"/><circle cx="503" cy="279" r="2.5"/></g>
+<g id="portraits"></g>
+<path d="M240 211q36-19 72 0" stroke="#ffedb0" stroke-width="3" fill="none" stroke-dasharray="4 5"/><path d="M305 200l9 12-15 3" stroke="#ffedb0" stroke-width="3" fill="none"/>
+<circle cx="276" cy="173" r="22" fill="#123c49"/><path d="M276 155Q265 169 265 176a11 11 0 0 0 22 0q0-7-11-21" fill="#8ddcec"/><path d="M270 176q0 5 4 6" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"/>
+<g font-size="17" font-family="system-ui" text-anchor="middle" font-weight="700" fill="#fff2cc"><rect x="168" y="268" width="66" height="30" rx="15" fill="#102d36"/><rect x="318" y="268" width="66" height="30" rx="15" fill="#102d36"/><text id="mentor" x="201" y="289"></text><text id="student" x="351" y="289"></text></g>
+</svg>
+<div class="sceneTitle"><svg viewBox="0 0 20 24"><path d="M10 22S2 14 2 9a8 8 0 0 1 16 0c0 5-8 13-8 13Z"/><circle cx="10" cy="9" r="3"/></svg><span id="place"></span></div>
+</div>
+<div class="meta"><span>Жители <strong id="people"></strong></span><span>Практика <strong id="proofs"></strong></span><span>Эстафеты <strong id="relays"></strong></span></div>
+</section>
+<section>
+<div class="legend"><span>Выбери день</span><span id="pos"></span></div>
+<nav aria-label="Дни передачи навыка"></nav>
+<article aria-live="polite">
+<div class="date"><span id="day"></span><span id="version"></span></div>
+<h2 id="heading"></h2>
+<p id="body"></p>
+<div class="path" id="path"></div>
+<p id="past"></p>
+</article>
+<div class="actions">
+<button id="go"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 1a1 1 0 0 1 1.5-.8l13.1 8a1 1 0 0 1 0 1.6l-13.1 8A1 1 0 0 1 1 17Z"/></svg><span id="jump"></span></button>
+<a id="file" aria-label="Скачать этот момент вместе с обучением EGO в JSON" title="Скачать мир и EGO"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>
+</div>
+<p class="tip">Откроется отдельная копия. Чтобы сохранить продолжение, выбери «Мир» → «Сохранить мир и EGO» до закрытия вкладки.</p>
+<p id="warning" role="alert"></p>
+</section>
+</div>
+<footer><p>Все пять эпизодов произошли в одной симуляции без подарков. Школа засчитывает урок, когда ученик сам добывает ресурс и приносит его домой за десять дней.</p><span><b>Поиск воды</b> · <span id="extra"></span></span></footer>
+</main>
+<section id="play" hidden><div class="top"><button id="back">‹ К истории</button><span id="state">Отдельная копия</span></div><div id="loading">Открываю поселение…</div></section>
+<script>
+'use strict';
+/*STORY_DATA*/
+const $=id=>document.getElementById(id);
+const titles=['U2 приносит воду','Ученик стал наставником','Новый дом для старого навыка','От U15 к U41','Когда мастера уже нет'];
+const details=[
+ 'На 20-й день А показал U2, как искать воду. На следующий день U2 сам принёс её домой. Только тогда школа засчитала урок.',
+ 'U2 показал приём U1. К вечеру ученик уже принёс воду. На карте начинается следующий, 31-й день.',
+ 'А умер от старости на 58-й день. В Маяке U1 показал его приём жителю U15. Через два дня U15 вернулся с водой.',
+ 'Прошло три дня с тех пор, как U15 сам принёс воду после урока. Сегодня он научил этому U41. В тот же день U41 вернулся с добычей.',
+ 'А умер на 58-й день, U1 — на 86-й. Сегодня U41 показал приём U47, и тот сам принёс воду в Маяк. Так в цепочке появилось шестое имя.'
+];
+let selected=4,running=-1,frame=null,url=null,timeout;
+const nav=document.querySelector('nav');
+points.forEach((p,i)=>{
+ const b=document.createElement('button');b.innerHTML='<b>'+p.date+'</b>день';b.setAttribute('aria-label','День '+p.date);
+ b.onclick=()=>render(i);nav.append(b)
+});
+function render(i){
+ selected=i;
+ const p=points[i];
+ for(const [j,b] of Array.from(nav.children).entries())b.setAttribute('aria-pressed',String(i===j));
+ for(const key of ['place','people','proofs','relays'])$(key).textContent=p[key];
+ $('pos').textContent=(i+1)+' из '+points.length;
+ $('day').textContent='День '+p.date;
+ $('version').textContent='Правила EGO № '+p.edition;
+ $('heading').textContent=titles[i];$('body').textContent=details[i];
+ $('mentor').textContent=p.from;$('student').textContent=p.to;
+ $('portraits').innerHTML=p.portraits;
+ $('coast').style.display=i>=2?'':'none';$('village').style.display=i<2?'':'none';
+ $('sky0').setAttribute('stop-color',['#285470','#386086','#5c476f','#365075','#203756'][i]);
+ $('sky1').setAttribute('stop-color',['#ffdb9d','#f6e8c3','#ffa784','#ffc092','#fac797'][i]);
+ $('path').innerHTML=p.path.map(a=>'<div class="person '+(a.living?'':'past')+'"><svg viewBox="0 0 60 64" aria-hidden="true">'+a.pic+'</svg>'+a.id+'</div>').join('<span class="arr" aria-hidden="true">→</span>');
+ $('path').setAttribute('aria-label','Навык передали '+p.chain.join(' → '));
+ $('past').textContent=p.path.some(a=>!a.living)?'Серым отмечены те, кто остался в истории.':'Золотая рамка отмечает нового ученика.';
+ $('extra').textContent='благодаря школе +'+p.water+' ед. воды';
+ $('jump').textContent=running===i?'Вернуться в мир':'Продолжить с '+p.start+'-го дня';
+ if(url)URL.revokeObjectURL(url);
+ url=URL.createObjectURL(new Blob([saves[i]],{type:'application/json'}));
+ $('file').href=url;$('file').download='Genesis1000-81-day'+p.start+'.json'
+}
+function showGame(on){
+ $('play').hidden=!on;$('story').hidden=on;
+ if(on){$('back').focus();$('state').textContent='Мир № 81 · старт в день '+points[running].start}
+ else{render(selected);$('go').focus({preventScroll:true})}
+}
+$('go').onclick=()=>{
+ if(frame&&running===selected){showGame(true);frame.contentWindow.postMessage('resume','*');return}
+ if(frame&&!confirm('Открыть другой день? Ты потеряешь несохранённые изменения в этой копии.'))return;
+ if(frame)frame.remove();
+ running=selected;$('warning').textContent='';$('loading').hidden=false;
+ clearTimeout(timeout);
+ frame=document.createElement('iframe');frame.setAttribute('title','Genesis 1000.0 · Единый мир');
+ frame.setAttribute('sandbox','allow-scripts allow-modals allow-downloads');
+ frame.srcdoc=game.replace('DAY_RECORD',()=>JSON.stringify(saves[running]).replaceAll('<','\\u003c'));
+ $('play').append(frame);showGame(true);
+ timeout=setTimeout(()=>{if(!$('loading').hidden)failed()},16000)
+};
+$('back').onclick=()=>{
+ if(frame)frame.contentWindow.postMessage('hold','*');
+ showGame(false)
+};
+function failed(){
+ clearTimeout(timeout);frame?.remove();frame=null;running=-1;showGame(false);
+ $('warning').textContent='Не удалось запустить копию. Открой файл в Chrome или скачай выбранный день для импорта в Genesis 1000.0.'
+}
+addEventListener('message',e=>{
+ if(!frame||e.source!==frame.contentWindow)return;
+ if(e.data==='story-failed')failed();
+ if(e.data==='story-ready'){clearTimeout(timeout);$('loading').hidden=true;if($('play').hidden)frame.contentWindow.postMessage('hold','*')}
+});
+render(4);
+</script>
+</body>
+</html>

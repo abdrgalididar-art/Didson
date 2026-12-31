@@ -42,13 +42,14 @@ public final class BuildStore {
         File slot=slot(c,id);
         discard(slot);
         project.create(c);
+        ProjectCheck.verify(c,project);
         PhoneCompiler.assemble(c,slot,id,project.accent,project.density,project.order,project.files);
         File apk=new File(slot,"world.apk"),src=new File(slot,"source.zip");
         String sha=BranchBuilder.hash(apk),srcSha=BranchBuilder.hash(src),dex=BranchBuilder.hash(new File(slot,"classes.dex"));
         if(previous>0&&dex.equals(new JSONObject(record(slot(c,previous))).getString("dex")))throw new IOException("DEX unchanged");
         JSONObject result=new JSONObject().put("plan",project.plan).put("dex",dex).put("sha",sha).put("source",srcSha)
              .put("size",apk.length()).put("sources",project.sources+2).put("sites",project.sites).put("conditions",project.conditions)
-             .put("saved",false).put("zip",false);
+             .put("checked",true).put("saved",false).put("zip",false);
         File info=new File(slot,"receipt.json");
         Files.write(info.toPath(),result.toString().getBytes(StandardCharsets.UTF_8));
         if(!prefs(c).edit().putInt("active",id).commit())throw new IOException("Could not commit");

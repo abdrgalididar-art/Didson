@@ -69,6 +69,8 @@ function run(options){
      execute('gradle',['-p',dest,':app:assembleRelease','-PgenesisUnsigned=1','--max-workers=2']);
      const apk=path.join(dest,'app/build/outputs/apk/release/app-release-unsigned.apk');
      assert.equal(execute('unzip',['-p',apk,'assets/'+js],{stdio:'pipe',encoding:'utf8'}).stdout,src);
+     const map=JSON.parse(execute('unzip',['-p',apk,'assets/compiler/sites.json'],{stdio:'pipe',encoding:'utf8'}).stdout);
+     for(const asset of [js,hist])assert.equal(map[asset].sha,hash(read(path.join(dest,asset))));
      const file='Genesis-'+v.revision+'-unsigned.apk';
      fs.copyFileSync(apk,path.join(out,file));
      record.apk=file;record.unsignedSHA=hash(fs.readFileSync(apk));

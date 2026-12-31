@@ -1,6 +1,6 @@
 (function(g){
 'use strict';
-const Y=g.GenesisYard,installed=g.GenesisDispatch,history=g.GenesisLineage||[];
+const Y=g.GenesisYard,history=g.GenesisLineage||[];let installed=g.GenesisDispatch;
 const markup=`<main>
 <header><div class="brand"><i></i>Genesis <em>800.0</em></div><button id="back">К миру</button></header>
 <div class="head"><div><small>РАЗРАБОТЧИК EGO</small><h1>Переправа</h1></div><span id="badge"></span></div>
@@ -242,6 +242,9 @@ function mount(doc,world){
 }
 function open(){
  if(host||!s.united||protectedStorage||spanJob)return;
+ const active=g.GenesisGenome?.current;
+ installed=active?{revision:active.edition+2,tape:active.route,score:x=>Y.run(active.route,x)}:g.GenesisDispatch;
+ comparison=null;
  spanLocks.add('dock700');host=document.createElement('div');host.id='dock700';
  const doc=host.attachShadow({mode:'open'});doc.innerHTML='<style>'+css+'</style>'+markup;
  document.body.appendChild(host);document.body.classList.add('dockOpen');

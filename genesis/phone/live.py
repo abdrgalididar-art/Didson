@@ -52,7 +52,7 @@ def start_app(name):
  print('START',shell('am','start','-W','-n',name+'/.MainActivity')[-190:],flush=True)
  time.sleep(7)
 def wait_download(edition):
- for i in range(55):
+ for i in range(95 if edition==2 else 60):
   try:
    if 'Genesis-800-source.zip' in shell('ls','/sdcard/Download/Genesis/'):
     for filename,ext in [('Genesis-800-world.apk','apk'),('Genesis-800-source.zip','zip')]:
@@ -104,7 +104,11 @@ def drive():
  tap('Автосборка EGO',swipe=True)
  find('APK №1 готов')
  screenshot('source')
- tap('Собрать следующую версию',swipe=True)
+ if signed:
+  tap('К миру')
+  tap('60×')
+  print('PHONE_WAIT_NEXT_WITHOUT_BUILD_BUTTON',flush=True)
+ else:tap('Собрать следующую версию',swipe=True)
  wait_download(2)
  screenshot('second')
  second=check(2)
@@ -133,5 +137,5 @@ except Exception:
  try:
   print('VISIBLE',[(n.get('text') or n.get('content-desc') or '')[:76] for n in capture().iter('node') if n.get('text') or n.get('content-desc')][:42])
  except Exception:pass
- print(adb('logcat','-d','-s','GenesisBuild:E','AndroidRuntime:E','chromium:W')[-3000:])
+ print(adb('logcat','-d','-s','GenesisBuild:V','AndroidRuntime:E','chromium:W')[-3000:])
  raise

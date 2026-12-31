@@ -15,7 +15,7 @@ final class ManifestWriter {
         if(edition<1||edition>900000||accent<0||accent>255)throw new IllegalArgumentException();
         return "<manifest xmlns:android=\""+NS+"\" package=\""+PKG+"\" android:versionCode=\""+(80000+edition)+"\" android:versionName=\"800.0."+edition+"\">\n"+
             "  <uses-sdk android:minSdkVersion=\"26\" android:targetSdkVersion=\"34\"/>\n"+
-            "  <application android:label=\"Genesis · Мир "+edition+"\" android:allowBackup=\"false\" android:usesCleartextTraffic=\"false\" android:icon=\"@"+(accent%2==0?R.drawable.ic_menu_compass:R.drawable.ic_menu_mapmode)+"\" android:theme=\"@"+R.style.Theme_Material_NoActionBar+"\">\n"+
+            "  <application android:label=\"Genesis · Мир "+edition+"\" android:allowBackup=\"false\" android:usesCleartextTraffic=\"false\" android:theme=\"@"+R.style.Theme_Material_NoActionBar+"\">\n"+
             "    <activity android:name=\""+PKG+".MainActivity\" android:exported=\"true\">\n"+
             "      <intent-filter>\n        <action android:name=\"android.intent.action.MAIN\"/>\n"+
             "        <category android:name=\"android.intent.category.LAUNCHER\"/>\n      </intent-filter>\n"+

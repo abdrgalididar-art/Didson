@@ -47,7 +47,7 @@ function utility(i,x,p){
 function cases(index,seed,n,p,memory){
  let state=seed>>>0;
  const next=u=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return Math.floor(u*state/4294967296)};
- return rows(n,(_,unused)=>rows(4,j=>{
+ return rows(n,()=>rows(4,()=>{
   const a=memory.length&&next(3)===0?memory[next(memory.length)]:null;
   let v;
   if(a)v=a.map(x=>Math.round(x*8)/8);
@@ -72,7 +72,7 @@ function loss(t,list){
 }
 function trial(parent=seedPlan(),profile=Y.profile(),counter=0,prior=null,mem=observed,learning=true){
  if(!valid(parent)||profile.length!==12||!profile.every(Number.isSafeInteger)||!Number.isSafeInteger(counter)||counter<0)throw Error('Параметры сети');
- const seed=8101+counter;
+ const seed=8101+counter;mem=mem.map(a=>a.map(v=>v.slice()));
  const net=prior&&Y.validNet(prior)?clone(prior):Y.network(0x4201f3^seed),start=clone(net);
  const next=clone(parent);next.edition++;
  const report={seed,candidates:0,loss:[],accepted:[],route:false,profile:profile.slice(),examples:mem.map(a=>a.length)};

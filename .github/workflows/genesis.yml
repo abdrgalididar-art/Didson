@@ -223,3 +223,41 @@ jobs:
           name: Genesis-800.0
           path: EGO-Genesis-800.0.apk
           if-no-files-found: error
+
+  phone-release:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    env:
+      GENESIS_SIGNED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Genesis-800.0
+          path: ${{ runner.temp }}/release/
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build, verify and start a child app on API 35
+        env:
+          GENESIS_FULL: '1'
+        run: bash genesis/phone/emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Genesis-800-signed-check
+          retention-days: 1
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/simulation/*.png
+            ${{ runner.temp }}/simulation/*.zip
+            ${{ runner.temp }}/simulation/*.apk

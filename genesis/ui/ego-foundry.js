@@ -36,7 +36,7 @@ function finish(ok,text){
  }
  if(ok){failures=0;notice=text;error=''}else{failures++;error=text;notice=''}
  memory.day=world?.day||0;last=Date.now();stage=null;pending=null;save();render();
- if(!ok&&native&&memory.enabled&&!receipt&&failures<3)queue(15000)
+ if(!ok&&native&&memory.enabled&&failures<3)queue(15000)
 }
 function compiled(raw){
  if(!stage||!pending||!stage.wait)return;
@@ -57,7 +57,17 @@ function begin(){
  const task=G.trial(parent,profile,memory.counter,memory.net);
  const edition=parent.edition+1;
  stage={edition,n:0,label:'Обучение сети',wait:false};render();
- let test=null;
+ let test=null,days=30,origin=null,reduce=[],cut=0;
+ function retry(){
+  if(cut>=reduce.length)return false;
+  const keep=reduce[cut++];
+  const next=copy(pending.plan);
+  for(let k=0;k<5;k++)if(!keep.includes(k))next.rules[k]=parent.rules[k];
+  if(!keep.includes(5))next.route=parent.route;
+  pending.candidate=next;pending.keep=keep;stage.n=11;
+  stage.label='Повторная проверка · '+cut;
+  test=G.rehearsal(g.GenesisUnited,origin,parent,next,days);return true
+ }
  function loop(){
   try{
    if(!stage)return;
@@ -68,14 +78,26 @@ function begin(){
     pending={parent,plan:result.plan,report:result.report,day:world?.day||0,applied:false};
     if(!result.report.ok){finish(false,'Ни одно изменение не улучшило контрольный результат. Действующий мир сохранён.');return}
     if(world){
-     test=G.rehearsal(g.GenesisUnited,world,parent,result.plan);stage.label='Два мира · 6 дней';stage.n=11
+     origin=copy(world);
+     const offered=result.report.accepted.concat(result.report.route?[5]:[]);
+     if(offered.length>1){
+      const m=Math.ceil(offered.length/2);reduce=[offered.slice(0,m),offered.slice(m)]
+     }
+     test=G.rehearsal(g.GenesisUnited,origin,parent,result.plan,days);stage.label='Два мира · 30 дней';stage.n=11
     }
    }
    if(test){
-    test.step();stage.n++;render();
+    for(let j=0;j<5;j++)test.step();stage.n++;render();
     if(stage.n<23){requestAnimationFrame(loop);return}
     const report=test.finish();pending.replay=report;
+    if(!report.ok&&retry()){requestAnimationFrame(loop);return}
     if(!report.ok){finish(false,'В копии мира ухудшились условия жизни. Сборка отменена.');return}
+   }
+   if(pending.keep){
+    const {candidate,keep,report}=pending;
+    pending.plan=candidate;delete pending.candidate;delete pending.keep;
+    report.accepted=keep.filter(k=>k!==5);report.route=keep.includes(5);
+    report.loss.forEach((x,i)=>{if(!keep.includes(i))x[2]=x[0]});report.retries=cut
    }
    if(demo){finish(true,'Готов новый исходник. Для компиляции APK нужна игра на Android.');return}
    stage.label='Компиляция DEX и подпись';stage.wait=true;stage.n=24;render();
@@ -123,7 +145,7 @@ const markup=`<main>
 <section><div class="over" id="hint"></div><h2 id="title"></h2><p id="outcome"></p>
 <nav id="tabs"></nav><div id="snippet"><b id="sourceName"></b><p id="reason"></p><pre id="code"></pre><button id="file">Скачать функцию</button></div>
 </section>
-<section id="record"><div class="over">Проверка на копиях</div><h2>Один мир, два варианта</h2><div id="result"></div></section>
+<section id="record"><div class="over">Проверка на копиях</div><h2>Два варианта · 30 дней</h2><div id="result"></div></section>
 <section id="chart"><div class="over">История</div><div id="history"></div></section>
 <section id="probes"><div class="over">Исполнение</div><h2>Какие файлы работают</h2><div id="counts"></div></section>
 <section><div class="over">Как это устроено</div><p id="explainer"></p><p>Сеть выбирает выражения из ограниченного набора операций. После отбора она сравнивает две копии мира. Новая версия не должна увеличить число голодных смертей и пропущенных пайков или сократить население.</p><p id="scope"></p></section>
@@ -182,14 +204,14 @@ function mount(doc){
   for(const k of ['apk','zip','run','reset'])$(k).disabled=!!stage;
   say('toggle',memory.enabled?'Приостановить авторазработку':'Включить авторазработку');
   say('reset',memory.baseline?'Применить последние правила':'Вернуть исходные правила игры');
-  if(receipt)say('signature','APK · '+readable(receipt.size)+' байт\nИзмеряемых функций · '+receipt.sites+'\nУсловий под наблюдением · '+receipt.conditions+'\nАрхив исходников · '+(receipt.zip?'Download/Genesis':'в игре')+'\n\nSHA-256 · APK\n'+receipt.sha+'\n\nSHA-256 · classes.dex\n'+receipt.dex+'\n\nSHA-256 · ZIP\n'+receipt.source);
+  if(receipt)say('signature','APK · '+readable(receipt.size)+' байт\nТест движка · 720 тактов\nИзмеряемых функций · '+receipt.sites+'\nУсловий под наблюдением · '+receipt.conditions+'\nАрхив исходников · '+(receipt.zip?'Download/Genesis':'в игре')+'\n\nSHA-256 · APK\n'+receipt.sha+'\n\nSHA-256 · classes.dex\n'+receipt.dex+'\n\nSHA-256 · ZIP\n'+receipt.source);
   say('hint',child?'Правила этого мира':r?'После отбора':'До отбора');
   say('title',r?r.applied?'Принято правил · '+(r.report.accepted.length+Number(r.report.route)):'Изменения отклонены':'Шесть решений');
   say('outcome',r?'Проверено '+r.report.candidates+' вариантов. Изменено '+r.report.changed+' из 509 параметров сети.':'Выбери решение, чтобы увидеть код, который определяет его результат.');
   $('tabs').innerHTML=G.labels.map((name,i)=>'<button aria-pressed="'+(i===at)+'" data-i="'+i+'">'+name+'</button>').join('');
   const t=at===5?p.route:p.rules[at];
   say('sourceName',G.files[at]);const q=r?.report.loss?.[at];
-  say('reason',at===5?(r?'Пропуски на контрольных картах · '+r.report.ferry.join(' → '):'Чем выше оценка рейса, тем раньше отправится груз.'):(q?'Потери в 64 проверках · '+q[0]+' → '+q[2]+'. Меньше лучше. ':'')+['Оценка прочности, объёма и массы детали.','Учитываются опыт, энергия, доверие и расстояние.','Выбор между водосбором, огородом и кухней.','Выбор деталей для цистерны.','Влияет на выбор модели и её деталей.'][at]);
+  say('reason',at===5?(r?'Пропуски на контрольных картах · '+r.report.ferry.join(' → '):'Чем выше оценка рейса, тем раньше отправится груз.'):(q?'Ошибка в 64 задачах · '+q[0]+' → '+q[2]+'. Чем меньше, тем лучше. ':'')+['Оценка прочности, объёма и массы детали.','Учитываются опыт, энергия, доверие и расстояние.','Выбор между водосбором, огородом и кухней.','Выбор деталей для цистерны.','Влияет на выбор модели и её деталей.'][at]);
   const js=Y.source({revision:p.edition+2,tape:t});
   say('code',js.slice(js.indexOf('function score'),js.indexOf('const program')));
   hide('file',!demo);

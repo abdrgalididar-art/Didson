@@ -27,16 +27,17 @@ android {
 
 apply from: rootProject.file('phone/setup.gradle')
 
+// One task owns gameAssets. Sync must see both the changed scripts and the new AST index.
+tasks.register('sourcePositions',Exec) {
+    workingDir rootProject.projectDir
+    inputs.files(rootProject.fileTree('.') { include 'ui/*.js', 'index.html', 'lab/sites800.cjs' })
+    outputs.file "${rootProject.buildDir}/generatedMap/compiler/sites.json"
+    commandLine 'node','lab/sites800.cjs', "${rootProject.buildDir}/generatedMap/compiler/sites.json"
+}
 tasks.register('copyGame', Sync) {
+    dependsOn 'sourcePositions'
     from(rootProject.projectDir) { include 'index.html', 'ui/**' }
+    from("${rootProject.buildDir}/generatedMap") { include 'compiler/sites.json' }
     into "${rootProject.buildDir}/gameAssets"
 }
 tasks.named('preBuild').configure { dependsOn 'copyGame' }
-
-// Index the original sources once. Android still decides which locations to rewrite.
-tasks.register('sourcePositions',Exec) {
-    dependsOn 'copyGame'
-    workingDir rootProject.projectDir
-    commandLine 'node','lab/sites800.cjs', "${rootProject.buildDir}/gameAssets/compiler/sites.json"
-}
-tasks.named('preBuild').configure { dependsOn 'sourcePositions' }

@@ -1050,6 +1050,21 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     await trTap('#diff');await trTap('#java');
     assert.ok(await evaluate("document.querySelector('#code').innerText.includes('REVISION = 3')"));
     console.log('GENESIS_700_OK Node and mobile Chrome, new Java and JS source after local training');
+    const foundry=path.join(profile,'foundry.html');
+    fs.writeFileSync(foundry,require('../lab/preview800.cjs').preview());
+    await send('Page.navigate',{url:pathToFileURL(foundry).href});
+    await until("document.body?.dataset.ready==='yes'&&!!document.querySelector('#run')");
+    for(const [width,height] of [[320,640],[1024,780],[384,840]]){
+     await metrics(width,height);await sleep(200);
+     assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"),'Foundry overflow at '+width)
+    }
+    await trTap('#run');
+    await until("document.querySelector('#phase')?.textContent.includes('Код №1')");
+    assert.ok(await evaluate("document.querySelector('#outcome').textContent.includes('310')"));
+    await trTap('[data-i="1"]');
+    assert.ok(await evaluate("document.querySelector('#sourceName').textContent.includes('horizons')&&document.querySelector('#code').textContent.includes('function score')"));
+    assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"));
+    console.log('GENESIS_800_OK Training and function selection at phone size');
 
   }
   assert.deepEqual(errors,[]);

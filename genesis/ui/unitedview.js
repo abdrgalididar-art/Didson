@@ -106,8 +106,8 @@ function paint(w,now){
   const count=w.people.filter(a=>a.home===i).length;
   const name=h.name+(count?' · '+count:'');
   const width=19+name.length*6.2;
-  plate(x-width/2,y-43,width,16,h.closed>w.day?'#873e2f':active?'#133838f5':'#26443db3',6);
-  txt(x,y-34,name,active?'#fff4d7':'#c6dfce',10);
+  plate(x-width/2,y-60,width,16,h.closed>w.day?'#873e2f':active?'#133838f5':'#26443db3',6);
+  txt(x,y-51,name,active?'#fff4d7':'#c6dfce',10);
  }
  for(const g of w.loose){oval(g.x,g.y,4,4,['#f36b49','#3ebee4','#946434'][g.item.k],'#ffedb2',1.4)}
  hits=[];const occupancy=[0,0,0,0],poses=[];
@@ -116,6 +116,15 @@ function paint(w,now){
   if(Math.hypot(x-h.x,y-h.y)<10){
    const n=occupancy[h.i]++,r=n>=7?33:23,angle=.25+(n%7)*.91;
    x=h.x+Math.cos(angle)*r;y=h.y+Math.sin(angle)*r*.75+3
+  }
+  // Fan out residents sharing an exact work site so each one can be selected.
+  if(poses.some(p=>Math.hypot(p.x-x,p.y-y)<9)){
+   const xx=x,yy=y;
+   for(let j=0;j<16;j++){
+    const r=j<6?12:23,u=j*2.4;
+    x=Math.max(9,Math.min(351,xx+Math.cos(u)*r));y=Math.max(12,Math.min(269,yy+Math.sin(u)*r));
+    if(!poses.some(p=>Math.hypot(p.x-x,p.y-y)<10))break
+   }
   }
   const focus=a.id===chosen;
   if(focus&&a.work){
@@ -159,7 +168,7 @@ function craft(w){
   for(const x of h.tools){
    const v=R.physical(x.parts);
    out+=box('№'+x.n+' · '+R.goods[x.k]+' · '+(x.hp?x.proved?'проверен':'ждёт проверки':'изношен'),R.toolName(x)+' · масса '+v.mass+' · запас прочности '+x.hp+' / '+v.life,
-     x.parts.map((p,i)=>'№'+p.n+' от '+p.by+' → '+x.authors[i]).join(' · ')+' · ремонтов '+x.repairs)
+     x.parts.map((p,i)=>'№'+p.n+' ('+(p.originalName||p.by)+') → '+x.authors[i]).join(' · ')+' · ремонтов '+x.repairs)
   }
   if(!h.tools.length&&!p)out+='<p>Жители пока обходятся без инструмента.</p>'
  }
@@ -174,6 +183,7 @@ function homes(w){
   out+=box(h.name+' · '+(n?n+' жит.':h.building?'в пути '+h.building:h.ruin?'оставлен':'свободно')+(h.closed>w.day?' · дорога закрыта до дня '+h.closed:''),
    h.bin.map((v,k)=>R.goods[k]+' '+v.length).join(' · '),n?('Ведёт '+(h.chief||'совет не выбран')+' · '+R.rules[h.rule]+' · '+(h.proposal||'ожидают голосования')+'. Местные слова для еды, воды и сырья — '+h.lex.join(', ')+'.'):'');
  }
+ if(w.structures?.length)out+=sub('Наследие поляны',w.structures.map(b=>box(({well:'Колодец',garden:'Сад',hearth:'Очаг',outpost:'Пост '+b.id})[b.kind]||'Постройка',w.homes[b.home].name+' · '+b.by,b.extra?'Мест на складе +'+b.extra+' · исходные детали '+b.parts.join(', '):'Перенесённые запасы учтены в доме')).join(''));
  const transporting=w.people.filter(a=>a.work?.load?.length);
  out+=sub('Сейчас в пути',transporting.map(a=>box(R.label(a)+' · '+a.job,a.work.load.map(x=>'№'+x.n+' '+R.goods[x.k]).join(', '),a.why)).join('')||'<p>Грузов в пути нет.</p>');
  out+=sub('Поставки и переезды',w.trips.map(x=>box(w.homes[x.from].name+' → '+w.homes[x.to].name+' · '+x.status,'День '+x.day+' · '+x.by+' · '+x.why,
@@ -182,14 +192,14 @@ function homes(w){
 }
 function history(w){
  const t=w.totals;
- return box('День '+w.day+' · '+w.people.length+' жит.','Родилось '+t.births+' · умерло '+t.deaths+' · поколений '+w.depth,'Пришли на старте · '+(w.initial+t.arrivals)+' · подарков '+t.gifts+' · дней дефицита по всем домам '+t.shortages)+
+ return box('День '+(w.day+1)+' · '+w.people.length+' жит.','Родилось '+t.births+' · умерло '+t.deaths+' · поколений '+w.depth,'Пришли на старте · '+(w.initial+t.arrivals)+' · подарков '+t.gifts+' · дней дефицита по всем домам '+t.shortages)+
  (w.migrated?box('Переход из прежнего мира','Такт '+w.originTick+' · жителей '+w.initial+' · единиц имущества '+t.imported,'В общей истории отсчёт дней начался заново.'):'')+
  sub('Семьи и события',lines(w.events.slice(0,25)))+
  sub('Кризисы',w.crisisLog.map(e=>box('День '+e.day+' · '+w.homes[e.home].name,e.result||'Идёт наблюдение',e.victim?'Потерян мастер '+e.victim:'')).join('')||'<p>Кризисов ещё не было.</p>')+
  sub('Вехи мира',lines(w.landmarks))+sub('Память об ушедших',lines(w.graves.map(a=>({day:a.day,text:a.id+' · '+a.cause+' · поколение '+a.gen+(a.parent?' · родитель '+a.parent:'')}))))
 }
 function save(w){
- return box('Единый мир · 80.0','День '+w.day+' · такт '+w.tick+' · '+(paused?'на паузе':'идёт расчёт'),'Решения и ответы жителей рассчитываются на устройстве. GGUF доступна на классической поляне.')+
+ return box('Единый мир · 80.0','День '+(w.day+1)+' · такт '+w.tick+' · '+(paused?'на паузе':'идёт расчёт'),'Решения и ответы жителей рассчитываются на устройстве. GGUF доступна на классической поляне.')+
  sub('Пока меня нет','<p>При возвращении считаем один день за 10 минут отсутствия, до '+spanMax+' дней. Пауза останавливает расчёт.</p>'+
  control('away',spanEnabled?'Отключить расчёт в отсутствие':'Включить расчёт в отсутствие')+
  control('advance','Прожить 10 дней без вмешательства')+
@@ -258,7 +268,7 @@ canvas.onclick=e=>{
  }
  const near=hits.slice().reverse().sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
  if(near&&Math.hypot(near.x-x,near.y-y)<18){chosen=near.id;put('uAnswer','');show('people');return}
- if(s.united.homes.some(h=>Math.hypot(h.x-x,h.y-30-y)<19))show('homes')
+ if(s.united.homes.some(h=>Math.hypot(h.x-x,h.y-51-y)<19))show('homes')
 };
 $('uQuestion').onsubmit=e=>{e.preventDefault();put('uAnswer',R.answer(s.united,chosen,$('uAsk').value));$('uAsk').value=''};
 $('uFocus').onclick=()=>show(s.united.ended?'history':'people');

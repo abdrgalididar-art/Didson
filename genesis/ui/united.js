@@ -211,6 +211,7 @@ function arrival(w,a){
   if(j.load?.length){
    for(const x of j.load){x.owner=h.i;h.bin[x.k].push(x)}
    if(j.cancelled)manifest(w,a,j,'возврат');
+   else if(j.load[0].ref?.startsWith('haul-'))manifest(w,a,j,'доставлен');
   }
   const msg=j.msg||'Вернулся домой';
   finish(w,a,msg);return
@@ -659,7 +660,10 @@ function migrate(old,types=[]){
   const prev=r?.people[k],profile=v.population?.vocations?.profiles[k];
   if(c){a.x=clamp(c.x,6,354);a.y=clamp(c.y,6,274);a.health=clamp(Math.ceil((c.health??100)*.07),1,7)}
   if(prev){a.trust=prev.score;a.custom=prev.custom??i}
-  if(profile)a.skill=['gardening','hauling','crafting','research','building'].map(key=>Math.min(5000,Math.floor(profile.skills[key]?.experience||0)));
+  if(profile){
+   const xp=key=>Math.min(5000,Math.floor(profile.skills[key]?.experience||0));
+   a.skill=[Math.max(xp('gardening'),xp('cooking')),xp('hauling'),Math.max(xp('crafting'),xp('building')),xp('research'),0];
+  }
   role(a);return a
  };
  const elder=Math.min(49,12+Math.floor(old.tick/120));
@@ -707,6 +711,36 @@ function migrate(old,types=[]){
   for(const [k,n] of d.stock.entries())for(let j=0;j<n;j++)insert(h,unit(w,k,2,'Исток',choose(w,4),'I'+k+'.'+j));
   w.legacy=d.proofs||[];
  }
+ // Stage "bring" has already removed one ration from its source. In contrast,
+ // production and logistics carry a UID which is still present in old.objects.
+ for(const [id,j] of [...Object.entries(v.haul||{}),...Object.entries(v.population.community?.jobs||{})]){
+  if(!(j?.phase==='bring'||j?.stage==='bring')||!['food','water','farm'].includes(j.kind))continue;
+  const a=person(w,id);if(!a)throw Error('Нет перевозчика');
+  const h=w.homes[a.home],k=j.kind==='food'?0:1,u=unit(w,k,h.i,id,0,'haul-'+id);
+  if(a.work)a.bag.push(u);
+  else{
+   act(w,a,'gather',h,'Возвращается с запасом','Продолжает доставку с поляны',{k,returning:true,load:[u],msg:'Доставил запас с поляны'});
+   manifest(w,a,a.work,'перенесён');
+  }
+ }
+ // Renewing sources stay in the landscape, distinct from collected goods.
+ const glade=w.homes[0];
+ if(v.grove)glade.wild[0]=(v.grove.supply||0)+(r?.homes[0]?.patch||0);
+ if(v.spring)glade.wild[1]=v.spring.supply||0;
+ if(v.production?.stock)glade.wild[2]=Object.values(v.production.stock).reduce((n,x)=>n+x,0);
+ w.structures=[];
+ for(const site of old.town?.sites||[]){
+  const h=w.homes[person(w,site.by)?.home||0],k=site.kind==='well'?1:0;
+  for(let n=0;n<site.stock;n++)insert(h,unit(w,k,h.i,site.by,0,site.kind+'-'+n));
+  w.structures.push({kind:site.kind,home:h.i,by:site.by,day:site.built,parts:[]})
+ }
+ for(const b of v.population.territories?.outposts||[]){
+  // Old building inputs were consumed on completion. Store their provenance
+  // in the structure rather than issuing those materials again.
+  const h=w.homes[person(w,b.creator)?.home||0];
+  h.limit+=b.capacity||0;
+  w.structures.push({kind:'outpost',id:b.id,home:h.i,by:b.creator,day:b.built,parts:b.parts.slice(),extra:b.capacity||0})
+ }
  for(const b of [v.stock,v.population.community?.stock])for(const k of [0,1]){
   for(const id of b?.[k?'water':'food']||[]){
    const i=person(w,id)?.home||0;insert(w.homes[i],unit(w,k,i,id));
@@ -714,14 +748,17 @@ function migrate(old,types=[]){
  }
  for(const x of v.population.exchange?.tokens||[]){
   const a=person(w,x.owner),i=a?.home||0,u=unit(w,x.kind==='water'?1:0,i,x.gatherer,0,x.id);
-  if(a)a.bag.push(u);else insert(w.homes[i],u);
+  if(a)a.bag.push(u);
+  else if(w.loose.length+old.objects.length<80)w.loose.push({item:u,x:x.x,y:x.y,name:goods[u.k],claim:''});
+  else insert(w.homes[i],u);
  }
  for(let n=0;n<(v.materials?.grain?.stock||0);n++)insert(w.homes[0],unit(w,0,0,'урожай'));
  for(const [index,o] of old.objects.entries()){
   const t=types[o.i]||[],k=t[2]==='water'?1:t[2]==='food'?0:2;
   const i=w.homes.filter(b=>b.active).sort((a,b)=>range(o,a)-range(o,b))[0].i;
-  const item=unit(w,k,i,'поляна',o.i%matter.length,'O'+(o.uid??'x'+index));
-  item.type=o.i;item.provenance=o.provenanceId||'';
+  const materialType=/ткан|нит|волок|шерст/i.test(t[0])?5:/дерев|ветк|доск|полен/i.test(t[0])?3:/глин|камень|керамик/i.test(t[0])?4:/трост|солом/i.test(t[0])?2:/кора/i.test(t[0])?1:/лоз|верёв/i.test(t[0])?0:o.i%matter.length;
+  const item=unit(w,k,i,'поляна',materialType,'O'+(o.uid??'x'+index));
+  item.type=o.i;item.originalName=t[0]||'Предмет '+o.i;item.provenance=o.provenanceId||'';
   w.loose.push({item,x:clamp(o.x,6,354),y:clamp(o.y,6,274),name:t[0]||'Предмет '+o.i,claim:''});
  }
  w.initial=w.people.length;w.totals.imported=w.issued;
@@ -764,6 +801,7 @@ function validateImport(w){
   need(fields(h,'records tools projects')&&h.records.every(x=>plan(x.plan))&&h.projects.every(x=>Array.isArray(x.declined)));
   need(h.tools.every(t=>t.authors.length===3&&Number.isSafeInteger(t.hp)&&t.hp>=0));
  }
+ need(!w.structures||Array.isArray(w.structures)&&w.structures.every(b=>w.homes[b.home]&&Array.isArray(b.parts)));
  need(w.loose.every(g=>point(g))&&w.proof.every(e=>plan(e.plan)&&w.homes[e.home]&&trio(e.steps)));
  need(w.trips.every(e=>w.homes[e.to]&&w.homes[e.from]&&e.items.every(u=>w.homes[u.source]&&w.homes[u.owner])));
  need(w.crisisLog.every(e=>!!w.homes[e.home])&&[...w.events,...w.graves,...w.landmarks].every(e=>e&&typeof e==='object'));

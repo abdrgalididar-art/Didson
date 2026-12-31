@@ -69,3 +69,15 @@ test('80 · rejected imports cannot displace the current world',()=>{
    assert.equal(f('exportWorld()'),original);
  }
 });
+test('71 · count carried rations exactly once, keep stock and old building references',()=>{
+ const base=JSON.parse(game()('exportWorld()')).world;
+ base.life.haul.A={stage:'get',kind:'water'};
+ const first=R.migrate(base);
+ base.life.haul.A.stage='bring';
+ base.town.sites=[{kind:'garden',by:'A',stock:1}];
+ const w=R.migrate(base);assert.equal(w.issued-first.issued,2);assert.equal(w.structures.length,1);
+ const a=w.people[0],token=a.work.load[0];assert.equal(token.k,1);
+ const x=clone(w);run(x,a.work.end);
+ assert.equal(x.homes[0].bin[1].filter(t=>t.n===token.n).length,1);
+ assert.equal(x.trips[0].status,'доставлен');assert.equal(x.people[0].work,null)
+});

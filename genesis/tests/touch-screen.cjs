@@ -667,6 +667,13 @@ placeObject(s,0,180,147);placeObject(s,25,175,153);lifeObjectKeys(s);GenesisFood
     await send('Page.reload',{ignoreCache:true});await sleep(600);
     await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
     assert.equal(await evaluate('exportWorld()'),before);
+    // This test owns a private, temporary Chrome profile. Simulate the native bridge on first launch.
+    await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.removeItem("genesis01");localStorage.removeItem("genesis.previous.v1");window.GenesisAI={ready:()=>false,hasModel:()=>false,isModelEnabled:()=>false}'});
+    await send('Page.reload',{ignoreCache:true});await sleep(500);
+    await until("document.readyState==='complete'&&document.body.classList.contains('united80')");
+    assert.equal(await evaluate('JSON.parse(exportWorld()).world.united.people.length'),1);
+    await tap(center('#uPause'));await until("paused===true");
+    await screenshot('united-first');
     console.log('GENESIS_UNITED_OK');
   }
   assert.deepEqual(errors,[]);

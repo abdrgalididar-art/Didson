@@ -25,7 +25,7 @@ jobs:
       - name: Test simulation, autonomy, chronicle, settlement, language, mutual aid, intentions, decisions, dialogue and world recovery
         run: |
           node --check genesis/ui/united.js
-          node --check genesis/ui/united-view.js
+          node --check genesis/ui/unitedview.js
           node --check genesis/ui/craft.js
           node --check genesis/ui/population.js
           node --check genesis/ui/personality.js
@@ -138,7 +138,7 @@ jobs:
           grep -F "package: name='org.didson.genesis' versionCode='8000' versionName='80.0'" "$RUNNER_TEMP/genesis-badging"
           grep -F "native-code: 'arm64-v8a'" "$RUNNER_TEMP/genesis-badging"
           if grep -E 'application-debuggable|android.permission.INTERNET' "$RUNNER_TEMP/genesis-badging"; then exit 1; fi
-          for asset in index.html ui/united.js ui/united-view.js ui/united.css ui/realms.js ui/valley.js ui/fieldwork.js ui/learning.js ui/character.js ui/portraits.js ui/thoughts.js ui/experiments.js ui/yearbook.js ui/continuity.js ui/legacy.js ui/memory.js ui/pacts.js ui/discoveries.js ui/collection.js ui/conflict.js ui/parley.js ui/supper.js ui/kitchen.js ui/meeting.js ui/greeting.js ui/behavior.js ui/moments.js ui/clink.ogg ui/glade.js ui/meadow.js ui/meadow.ogg ui/origin.js ui/evolution.js ui/healthcheck.js ui/regionalculture.js ui/lifeplans.js ui/chains.js ui/governance.js ui/logistics.js ui/territories.js ui/history.js ui/ecology.js ui/workshopevolution.js ui/exchange.js ui/apprentice.js ui/materials.js ui/technology.js ui/vocations.js ui/provenance.js ui/food.js ui/craft.js ui/population.js ui/personality.js ui/invention.js ui/society.js ui/culture.js ui/adaptation.js ui/lifeboard.js ui/economy.js ui/civilization.js ui/observer.js ui/chronicle.js ui/settlement.js ui/scene.js ui/mind.js ui/dialogue.js ui/shell.js ui/theme.css; do
+          for asset in index.html ui/united.js ui/unitedview.js ui/united.css ui/realms.js ui/valley.js ui/fieldwork.js ui/learning.js ui/character.js ui/portraits.js ui/thoughts.js ui/experiments.js ui/yearbook.js ui/continuity.js ui/legacy.js ui/memory.js ui/pacts.js ui/discoveries.js ui/collection.js ui/conflict.js ui/parley.js ui/supper.js ui/kitchen.js ui/meeting.js ui/greeting.js ui/behavior.js ui/moments.js ui/clink.ogg ui/glade.js ui/meadow.js ui/meadow.ogg ui/origin.js ui/evolution.js ui/healthcheck.js ui/regionalculture.js ui/lifeplans.js ui/chains.js ui/governance.js ui/logistics.js ui/territories.js ui/history.js ui/ecology.js ui/workshopevolution.js ui/exchange.js ui/apprentice.js ui/materials.js ui/technology.js ui/vocations.js ui/provenance.js ui/food.js ui/craft.js ui/population.js ui/personality.js ui/invention.js ui/society.js ui/culture.js ui/adaptation.js ui/lifeboard.js ui/economy.js ui/civilization.js ui/observer.js ui/chronicle.js ui/settlement.js ui/scene.js ui/mind.js ui/dialogue.js ui/shell.js ui/theme.css; do
             unzip -p "$APK" "assets/$asset" | cmp - "genesis/$asset"
           done
           unzip -t "$APK" > /dev/null

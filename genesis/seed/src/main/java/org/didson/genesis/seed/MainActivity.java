@@ -24,7 +24,7 @@ public final class MainActivity extends Activity {
         });
         web.setWebChromeClient(new WebChromeClient());
         setContentView(web);
-        web.loadUrl("file:///android_asset/index.html");
+        web.loadUrl("file:///android_asset/index.html#branch");
     }
     @Override public void onBackPressed() {
         web.evaluateJavascript("window.goBackGenesis && window.goBackGenesis()", value -> {

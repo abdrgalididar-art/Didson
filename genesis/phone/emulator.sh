@@ -22,6 +22,11 @@ for i in {1..90}; do
  sleep 2
 done
 adb shell input keyevent 82
+if [[ "${GENESIS_FULL:-0}" == 1 ]];then
+  adb logcat -c
+  python3 genesis/phone/live.py
+  exit 0
+fi
 adb install -t genesis/probe/build/outputs/apk/debug/probe-debug.apk
 adb logcat -c
 adb shell am start -W -n org.didson.genesis.probe/.MainActivity

@@ -12,6 +12,10 @@ permissions:
 jobs:
   phone:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [app, probe]
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
@@ -26,11 +30,22 @@ jobs:
           gradle-version: '8.9'
           cache-disabled: true
       - name: Compile offline Android builder
-        run: gradle -p genesis :probe:assembleDebug --no-daemon
+        run: gradle -p genesis :${{ matrix.project }}:assembleDebug --no-daemon
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Build, verify and start a child app on API 35
+        env:
+          GENESIS_FULL: ${{ matrix.project == 'app' && '1' || '0' }}
         run: bash genesis/phone/emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.project == 'app'
+        with:
+          name: Genesis-700-device-views
+          retention-days: 1
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/simulation/*.png
+            ${{ runner.temp }}/simulation/*.js

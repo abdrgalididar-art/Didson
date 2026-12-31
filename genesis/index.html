@@ -5704,7 +5704,7 @@ function bootWorld(){
   s=fresh();migrate();society();
   if(!saved&&document.documentElement?.dataset?.start==='garden')seedHabitat(s);
   if(!saved&&document.documentElement?.dataset?.start==='origin'&&globalThis.GenesisOrigin){seedOrigin(s);initLife(s);startOrigin(s);}
-  if(!saved&&observerBuild&&window.GenesisAI&&globalThis.GenesisUnited){
+  if(!saved&&observerBuild&&(window.GenesisAI||globalThis.location?.hash==='#branch')&&globalThis.GenesisUnited){
     s=wrapUnited(GenesisUnited.start700(Math.random()*4294967296>>>0));spanEnabled=true;
   }
 }

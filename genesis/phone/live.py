@@ -1,0 +1,83 @@
+"""End-to-end test for the short-lived API 35 emulator in GitHub Actions only."""
+import json, os, pathlib, re, subprocess as sp, sys, time, xml.etree.ElementTree as ET, zipfile
+assert os.environ.get('GITHUB_ACTIONS')=='true'
+def adb(*args):
+ return sp.check_output(['adb',*args],timeout=60).decode('utf8','replace').strip()
+def shell(*args):
+ return adb('shell',*args)
+assert shell('getprop','ro.kernel.qemu')=='1'
+out=pathlib.Path(os.environ['RUNNER_TEMP'])/'simulation'
+out.mkdir(exist_ok=True)
+def screenshot(n):
+ (out/(n+'.png')).write_bytes(sp.check_output(['adb','exec-out','screencap','-p']))
+def capture():
+ shell('uiautomator','dump','/sdcard/g7.xml')
+ return ET.fromstring(shell('cat','/sdcard/g7.xml'))
+def find(text,swipe=False,tries=6):
+ for i in range(tries):
+  try:
+   tree=capture()
+  except ET.ParseError:
+   time.sleep(1)
+   continue
+  for n in tree.iter('node'):
+   t=n.get('text','')+' '+n.get('content-desc','')
+   if text.lower() in t.lower() and n.get('enabled')=='true':
+    a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds')))
+    if d<=b or c<=a:continue
+    print('FOUND',text,t[:80],flush=True)
+    return str((a+c)//2),str((b+d)//2)
+  if swipe and i in [1,3,5]:shell('input','swipe','485','1670','485','760','360')
+  time.sleep(.5)
+ raise RuntimeError('Not visible: '+text)
+def tap(text,**opts):
+ x,y=find(text,**opts)
+ shell('input','tap',x,y)
+ time.sleep(.85)
+def launch(name,kind):
+ print('START',shell('am','start','-W','-n',name+'/.MainActivity')[-190:])
+ time.sleep(5)
+ screenshot(kind+'-main')
+ tap('Верфь EGO',swipe=True)
+ time.sleep(.8)
+ screenshot(kind+'-dock')
+def drive():
+ print('CPU',shell('getprop','ro.product.cpu.abilist'))
+ shell('wm','size','1080x2160');shell('wm','density','380');shell('input','keyevent','82')
+ print(adb('install','-t','genesis/app/build/outputs/apk/debug/app-debug.apk'))
+ launch('org.didson.genesis','android')
+ find('В игре №2')
+ tap('Запустить EGO',swipe=True)
+ time.sleep(3);screenshot('compile')
+ find('Сохранить APK',swipe=True,tries=9)
+ screenshot('signed')
+ apk=out/'local.apk'
+ apk.write_bytes(sp.check_output(['adb','exec-out','run-as','org.didson.genesis','cat','files/branch.apk']))
+ buildtools=pathlib.Path(os.environ['ANDROID_HOME'])/'build-tools'/'35.0.0'
+ sp.run([buildtools/'apksigner','verify','--verbose',apk],check=True)
+ with zipfile.ZipFile(apk) as z:
+  assert not z.testzip()
+  data=z.read('assets/ui/ego-dispatch.js')
+  assert b'revision:3,' in data
+  assert 'assets/shell.bin' not in z.namelist()
+  for item in z.namelist():
+   if item.startswith('assets/') and item!='assets/ui/ego-dispatch.js':
+    assert z.read(item)==(pathlib.Path('genesis')/item[7:]).read_bytes(),item
+  (out/'phone-dispatch.js').write_bytes(data)
+ sp.run(['node','-e',"""const assert=require("node:assert/strict"),Y=require('./genesis/ui/ego-shipyard.js'),p=require('./genesis/ui/ego-dispatch.js');
+  const out=Y.evolve(p,Y.profile(),7001).report;
+  assert(out.accepted);assert.equal(require('fs').readFileSync(process.argv[1],'utf8'),Y.source(out.next));""",out/'phone-dispatch.js'],check=True)
+ print('PHONE_NEURAL_SOURCE_MATCH')
+ print(adb('install',str(apk)))
+ launch('org.didson.genesis.seed','branch')
+ find('В игре №3')
+ print('PHONE_GENESIS_CHILD_RUNNING')
+ apk.unlink()
+try:drive()
+except Exception:
+ screenshot('error')
+ try:
+  print('VISIBLE',[(n.get('text') or n.get('content-desc') or '')[:76] for n in capture().iter('node') if n.get('text') or n.get('content-desc')][:42])
+ except Exception:pass
+ print(adb('logcat','-d','-s','GenesisBuild:E','AndroidRuntime:E','chromium:W')[-3000:])
+ raise

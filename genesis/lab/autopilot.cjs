@@ -31,17 +31,51 @@ function publish(w,dir){
    previous:r.old,code:r.code,trialDays:r.days,old:r.a,new:r.b,generated:!r.kit,contents}
 }
 function page(report){
- // All names here come from the numeric compiler. Never interpolate save text.
- const links=report.releases.map(v=>{
+ // Show the differences between scripts even when several share one label.
+ // Use labels from the numeric program only. No save strings become markup.
+ const esc=text=>String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ const line=r=>r?esc(S.line(r))+'<small>На панели · '+esc(S.widget[r[5]])+'</small>':'Нет команды';
+ function difference(v){
+  const old=v.previous||[],now=v.code,rows=[];
+  for(let i=0;i<Math.max(old.length,now.length);i++){
+   const a=old[i],b=now[i];
+   if(JSON.stringify(a)===JSON.stringify(b))continue;
+   rows.push('<li><b>Команда '+(i+1)+'</b>'+(a?'<p class="old">'+line(a)+'</p>':'')+'<p class="new">'+line(b)+'</p></li>')
+  }
+  return '<details><summary>'+(old.length?'Изменения в программе':'Первая программа')+' · '+rows.length+'</summary><ol>'+rows.join('')+'</ol></details>'
+ }
+ const nav=report.releases.map(v=>'<a href="#r'+v.revision+'"><b>№'+v.revision+'</b><small>День '+v.day+'</small></a>').join('');
+ const all=report.releases.map(v=>{
   const a=v.old,b=v.new;
-  return '<article><small>ДЕНЬ '+v.day+'　 /　 ПРОЕКТ '+v.revision+'</small><h2>'+v.name+'</h2><p>Жителей · '+v.people+'　 Команд · '+v.lines+'　 Обновлений весов · '+v.steps+'</p>'+
-   '<p>Испытание за '+v.trialDays+' д. Дефицит запаса '+a.stress+' → '+b.stress+'. Выгодные походы '+a.won+' → '+b.won+'. Разные находки '+a.discover+' → '+b.discover+'.</p>'+
-   '<a href="'+v.contents[0].file+'">Запустить</a> <a download href="'+v.contents[1].file+'">Мир JSON</a> <a download href="'+v.contents[2].file+'">Модуль JS</a></article>'
+  const row=(name,k)=>'<tr><td>'+name+'</td><td>'+a[k]+'</td><td>'+b[k]+'</td></tr>';
+  const file='EGO-'+String(v.revision).padStart(3,'0');
+  return '<article id="r'+v.revision+'"><div class="over">День '+v.day+'　/　Проект '+v.revision+'</div><h2>'+esc(v.name)+'</h2>'+
+   '<p class="info">Жителей · '+v.people+'　 Команд · '+v.lines+'　 Обновлений весов · '+v.steps+'</p>'+
+   '<a class="go" href="'+file+'.html">Открыть приложение №'+v.revision+' →</a>'+
+   '<table><thead><tr><th>Проверка за '+v.trialDays+' д.</th><th>Было</th><th>Стало</th></tr></thead><tbody>'+
+   row('Дефицит запаса','stress')+row('Перемещено единиц','moved')+row('Пропущено пайков','miss')+
+   row('Выгодные походы','won')+row('Разные находки','discover')+row('Жителей к концу','people')+'</tbody></table>'+
+   difference(v)+'<footer><a download href="'+file+'.json">Мир JSON</a><a download href="'+file+'.js">Код JS</a><a href="#top">К списку ↑</a></footer></article>'
  }).join('');
- return '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Genesis 500.0 · Приложения EGO</title>'+
-  '<style>body{margin:0 auto;max-width:680px;padding:20px;background:#0b171f;color:#f1f5f4;font:16px/1.55 system-ui}article{border-radius:18px;padding:18px;background:#142b33;border:1px solid #274652;margin:18px 0}h1,h2{letter-spacing:-.03em;line-height:1.2;margin:10px 0}p{color:#b7ced2}small{letter-spacing:1.7px;color:#97e1c9}a{display:inline-block;padding:10px 13px;color:#a7e8cf;background:#1f414a;border-radius:12px;text-decoration:none;margin:2px 0}a:first-of-type{background:#a7e8cf;color:#15322c}</style>'+
-  '<small>GENESIS　 /　 500.0</small><h1>Приложения одного мира</h1><p>За '+report.elapsed+' д. EGO проверил проектов · '+report.drafts+'. Принято · '+report.releases.length+'. Каждая версия запускается отдельно. Внутри остались жители, запасы, веса сети и действующая программа на момент её принятия.</p>'+
-  '<p>Для сравнения откройте два выпуска. Внизу страницы можно посмотреть код каждой программы и сохранить продолжение для Android. Показатели испытания относятся к пробным копиям в день отбора.</p>'+links+'</html>'
+ return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genesis 500.0 · Приложения EGO</title><style>
+*{box-sizing:border-box}body{margin:auto;max-width:740px;padding:26px clamp(12px,4vw,28px) 50px;background:#0b171f;color:#f0f5f4;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+:root{color-scheme:dark}h1,h2{letter-spacing:-.04em;line-height:1.16;margin:9px 0 12px}h1{font-size:clamp(30px,6vw,44px)}h2{font-size:clamp(23px,4.6vw,31px)}
+.over{font-size:12px;font-weight:750;text-transform:uppercase;letter-spacing:1.6px;color:#ffd393}p{color:#c8d8da;margin:7px 0 14px}
+nav,footer{display:flex;flex-wrap:wrap;gap:6px;align-items:center}nav{margin:19px 0}nav a{flex:1;min-width:84px;text-align:center}small{display:block;color:#b7ced2}
+a,summary{display:inline-block;padding:11px 13px;color:#adf1db;background:#213f47;border-radius:12px;text-decoration:none;cursor:pointer;font-weight:640}
+.go{background:#a7e8cf;color:#12372e;text-align:center}a:focus-visible,a:hover,summary:hover{outline:2px solid #ffd393;outline-offset:2px}
+article{background:#132932;border:1px solid #2b494f;border-radius:21px;padding:clamp(15px,3.7vw,27px);margin:18px 0;scroll-margin:12px}
+article:target{border-color:#a7e8cf}.info{font-size:14px}table{width:100%;border-collapse:collapse;margin:18px 0;font-size:15px}
+td,th{text-align:right;border-bottom:1px solid #2b4950;padding:7px 0 7px 6px}th{color:#ffd393}td:last-child{font-weight:bold}td:first-child,th:first-child{padding-left:0;text-align:left}
+td:first-child{color:#c8d8da}summary{display:list-item;font-size:15px}ol{list-style:none;padding:0}li{margin:20px 0}li b{font-size:14px;color:#ffd393}
+li p{border-left:3px solid #739294;padding:4px 0 4px 10px;margin:6px 0;font-size:15px}li p.new{color:#acedd7;border-color:#78d5b4}
+.old:before{content:'Было · '}.new:before{content:'Стало · '}footer{margin-top:14px;font-size:14px}footer a{background:transparent;text-decoration:underline;text-underline-offset:3px;padding:9px 4px}footer a:last-child{margin-left:auto}
+</style></head><body id="top"><div class="over">Genesis　/　500.0</div><h1>Как EGO менял поселение</h1>
+<p>Прошло игровых дней · ${report.elapsed}. EGO проверил проектов · ${report.drafts}. Принято · ${report.releases.length}. Каждое приложение можно открыть без интернета и продолжить с момента, когда EGO принял проект.</p>
+<nav>${nav}</nav><p>Каждая таблица сравнивает две копии на день отбора. В первой остаются прежние правила, во второй работает новый проект. Дефицит показывает, сколько единиц суммарно не хватило после ужина до запаса на завтра.</p>
+<p>Названия устройств могут совпадать. Раскройте изменения под таблицей, чтобы сравнить команды и показатели экрана.</p>
+${all}<a download href="world.json">Итоговый мир JSON</a> <a download href="releases.json">Журнал отбора</a></body></html>`
 }
 function run(args){
  const value=k=>args.includes(k)?args[args.indexOf(k)+1]:null;

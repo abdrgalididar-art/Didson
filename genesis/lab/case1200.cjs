@@ -1,28 +1,39 @@
-// Recreate the same resident at a fork. Four real, importable histories.
+// Recreate the same resident at a fork. Four branches and a later migration in the same seeded world.
 // No network, Android credentials, personal saves or edits to agent memory.
 'use strict';
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
 const G=require('../ui/ego-genome.js'),R=require('../ui/united.js'),{build}=require('./play900.cjs');
-const files=['sign','response','place','silence'];
+const files=['sign','response','place','silence','move'];
 function capture(){
  const res=[];
- for(const mode of [0,1,2,3]){
+ for(const mode of [0,1,2,3,4]){
   G.install(null);G.observed.forEach(x=>x.length=0);G.counts.fill(0);
-  const w=R.start700(81),home=w.homes[0],a=w.people[0];
+  const w=R.start700(81),home=w.homes[0];
   const advance=n=>{for(let i=0;i<n;i++)R.step(w);R.validateImport(w)};
-  const leave=loc=>{assert(R.contact.sees(a,loc));assert(R.gift(w,0,loc.x,loc.y))};
+  if(mode===4)advance(2400);
+  const leave=loc=>{assert(R.gift(w,0,loc.x,loc.y))};
   leave(home);advance(120);leave(home);advance(60);
   assert(w.contact1200.sign.lit);
+  const a=w.people.find(t=>t.id===w.contact1200.host);
+  assert(a);
   if(mode){
    for(let k=0;k<2;k++){
     const s=w.contact1200.sign;assert(s.lit);
     leave(mode===2?s.old:s);
     if(!k){for(let i=0;i<15&&!w.contact1200.sign?.lit;i++)advance(60)}
    }
+   if(mode===4){
+    assert.equal(a.home,0);
+    for(let i=0;i<24&&!w.contact1200.sign?.lit;i++)advance(60);
+    assert.equal(a.home,2);assert.equal(a.id,'U2');assert.equal(w.totals.gifts,4);
+    assert(w.contact1200.moved&&w.contact1200.sign?.lit&&w.contact1200.log.some(x=>x.event===12));
+    assert(R.contact.sees(a,w.contact1200.sign));
+    assert.equal(w.contact1200.sign.old.x,w.homes[2].x)
+   }
    if(mode===3)for(let i=0;i<32&&w.contact1200.host;i++)advance(60)
   }
-  assert.deepEqual(a.inquiry.results,[[],[1,1],[2,2],[1,1,3,3]][mode]);
-  assert.equal(R.contact.belief(a.inquiry),[1,3,5,6][mode]);
+  assert.deepEqual(a.inquiry.results,[[],[1,1],[2,2],[1,1,3,3],[1,1]][mode]);
+  assert.equal(R.contact.belief(a.inquiry),[1,3,5,6,3][mode]);
   R.validateImport(w);
   const developer={v:1,plan:G.seedPlan(),counter:0,enabled:false,baseline:false,day:0,net:null,deviceNet:null,history:[],samples:{observed:G.observed,counts:G.counts}};
   res.push(JSON.stringify({format:'genesis-journey-1000',world:{tick:w.tick,united:w},developer}))
@@ -35,8 +46,8 @@ function make(raw){
  const start=[
   '<script>','addEventListener("DOMContentLoaded",()=>{',
   'const records='+JSON.stringify(raw).replaceAll('<','\\u003c')+';',
-  'window.demo1200={current:0,labels:["С начала","Ответ","Место","Тишина"],load(i){',
-  'if(!Number.isInteger(i)||i<0||i>=4)return;',
+  'window.demo1200={current:0,labels:["Знак","Ответ","Место","Тишина","Переезд"],load(i){',
+  'if(!Number.isInteger(i)||i<0||i>=records.length)return;',
   'if(!window.importWorld(records[i]))throw Error("Ошибка загрузки истории");',
   'this.current=i;clockSpeed=8;paused=true;UnitedView.frame();document.getElementById("uContact").click();',
   '}};demo1200.load(0);','},{once:true});<\/script>'

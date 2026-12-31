@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'genesis/phone/**'
+      - 'genesis/lab/case1200.cjs'
       - 'genesis/probe/**'
       - 'genesis/seed/**'
       - '.github/workflows/genesis-phone.yml'
@@ -36,6 +37,7 @@ jobs:
           if-no-files-found: warn
           path: ${{ runner.temp }}/genesis-demo/*.png
   phone:
+    if: "${{ !contains(github.event.head_commit.message, '[demo check]') }}"
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

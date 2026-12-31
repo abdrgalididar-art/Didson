@@ -70,3 +70,24 @@ test('1200 · future trials do not consume or create personal observations in th
  assert.equal(JSON.stringify(w),before);
  gift(w,w.contact1200.sign);assert.deepEqual(read(w),[1])
 });
+test('1200 · resident follows their family and tests the same idea by the new home before any new input',()=>{
+ const w=move(R.start700(81),2400);gift(w);move(w,120);gift(w);move(w,60);
+ const c=w.contact1200,a=w.people.find(t=>t.id===c.host);assert.equal(a.id,'U2');
+ const original={...a.inquiry.place};gift(w,c.sign);move(w,120);gift(w,c.sign);
+ assert.deepEqual(a.inquiry.results,[1,1]);assert.equal(a.home,0);
+ move(w,60);assert.equal(a.home,2);assert(c.moved&&!c.sign);
+ const copy=JSON.parse(JSON.stringify(w));move(w,120);move(copy,120);assert.deepEqual(copy,w);
+ assert(c.sign.lit);assert.equal(c.attempt,3);assert.equal(w.totals.gifts,4);
+ assert.deepEqual(a.inquiry.place,original);
+ assert.deepEqual(c.sign.old,{x:w.homes[2].x,y:w.homes[2].y});
+ assert(K.sees(a,c.sign)&&!K.sees(a,original));gift(w,original);
+ assert.deepEqual(a.inquiry.results,[1,1]);gift(w,c.sign);assert.deepEqual(a.inquiry.results,[1,1,1])
+});
+test('1200 · too little time in sight is inconclusive, no fabricated negative evidence',()=>{
+ const w=move(pair(),60),c=w.contact1200,a=w.people[0],k=K.engine({});
+ a.x=520;
+ while(c.host){w.tick++;k.tick(w)}
+ assert.deepEqual(a.inquiry.results,[]);assert.equal(c.log[0].event,14);
+ const untouched=move(pair(),60);untouched.contact1200.sign.watched=900;
+ assert.throws(()=>R.validateImport(untouched))
+});

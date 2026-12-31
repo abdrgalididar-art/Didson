@@ -5,7 +5,7 @@
 const R=g.GenesisUnited,K=g.GenesisContact,near=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stages=['Встреча','Первая находка','Совпадение','Возможный ответ','Сомнение','Важнее место','Поиски прекращены'];
-const events=['Увидел, как появилась вещь','Снова на том же месте','Оставил знак в стороне','Нашёл вещь у знака','Находка на прежнем месте','Четыре дня без ответа','Сначала позаботился о доме','Понадобился отдых','Услышал об опыте соседа','Закончил проверку','Домашние дела заняли всё время','История жителя завершилась'];
+const events=['Увидел, как появилась вещь','Снова на том же месте','Оставил знак в стороне','Нашёл вещь у знака','Находка на прежнем месте','Четыре дня без ответа','Сначала позаботился о доме','Понадобился отдых','Услышал об опыте соседа','Закончил проверку','Домашние дела заняли всё время','История жителя завершилась','Переехал и решил повторить опыт','Место осталось слишком далеко','Не успел проследить за знаком'];
 const outcomes=['','У знака','Как раньше','Тишина'];
 let panel=null,prior=null,watch=null;
 function subject(w,id){
@@ -15,7 +15,7 @@ function subject(w,id){
 function brief(w){
  const c=w.contact1200,s=c?.sign,a=subject(w);
  if(!a)return 'Остались только записи';
- if(s?.lit)return R.label(a)+' оставил знак · '+Math.ceil((s.end-w.tick)/120)+' дн. на ответ';
+ if(s?.lit)return R.label(a)+(c.moved?' · знак у нового дома · ':' оставил знак · ')+Math.ceil((s.end-w.tick)/120)+' дн. на ответ';
  if(c?.host)return R.label(a)+(s?' выбирает место для знака':' обдумывает новую проверку');
  const p=a.inquiry;
  return p?.results.length?R.label(a)+' · '+stages[K.belief(p)]:p?.seen?'Появится ли вещь на том же месте?':'Оставь подарок на глазах у жителя'
@@ -86,11 +86,15 @@ function open(w,id,go){
   const d=original(w,a),soon=p?.place&&w.tick-p.last<60,expired=p?.place&&w.tick-p.last>960;
   const next=s?.lit?K.sees(a,s):K.sees(a,d),prev=s?.lit&&K.sees(a,s.old);
   const trial=own?'Проверка '+Math.min(4,c.attempt+(s?.lit?0:1))+' из 4':p?.heard&&!p.seen?'Рассказ соседа':stages[b];
-  const main=own&&!s?.lit&&(!p.results.length||p.last!==-1&&p.wait===p.last)?'Дважды в одном месте. Что, если я оставлю знак в стороне?':s?.lit&&!p.results.length?'Я сменил место. Вещь появится у моего знака или там, где лежали первые две?':K.thought(a);
+  const moved=!!(own&&c.moved);
+  const change=a.memory.some(e=>e.verb==='Догоняет семью')?'Я ушёл за семьёй.':'Я сменил дом.';
+  const main=moved&&b===3?change+' Мне ответили дважды. Найдут ли меня и здесь?':own&&!s?.lit&&(!p.results.length||p.last!==-1&&p.wait===p.last)?'Дважды в одном месте. Что, если я оставлю знак в стороне?':s?.lit&&!p.results.length?'Я сменил место. Вещь появится у моего знака или там, где лежали первые две?':K.thought(a);
   let hint=expired?'Прошло больше восьми дней. Можно начать с новой находки.':soon?'Дай жителю хотя бы полдня. Две вещи, оставленные сразу, он запомнит как одну находку.':p?.place?'Положи яблоко на прежнее место в течение восьми дней. Житель может решить проверить догадку.':'Оставь яблоко рядом с жителем. Если он увидит вторую находку там же, у него появится повод для проверки.';
   if(other)hint='Сейчас знак исследует другой житель. Здесь показаны только личные наблюдения.';
-  else if(own)hint=s?.lit?'Золотой круг отмечает знак, пунктир — первое место. До конца ожидания '+Math.ceil((s.end-w.tick)/12)/10+' дн.'+(!prev||!next?' Житель отошёл. Он заметит только то, что видит.':''):s?'Житель идёт к выбранному месту. Знак появится, когда он дойдёт.':p.aim===1?'Дома нужны запасы. Проверка подождёт.':p.aim===2?'Сначала нужно восстановить силы.':'Житель сам решит, когда отложить дела и выложить знак.';
+  else if(own)hint=s?.lit?(moved?'Золотой круг отмечает знак, пунктир — новый дом. ':'Золотой круг отмечает знак, пунктир — первое место. ')+'До конца ожидания '+(Math.ceil((s.end-w.tick)/12)/10).toLocaleString('ru-RU')+' дн.'+(!prev||!next?' Житель отошёл. Он заметит только то, что видит.':''):s?'Житель идёт к выбранному месту. Знак появится, когда он дойдёт.':p.aim===1?'Дома нужны запасы. Проверка подождёт.':p.aim===2?'Сначала нужно восстановить силы.':'Житель сам решит, когда отложить дела и выложить знак.';
   else if(!soon&&!next)hint='Житель отошёл от места находки. Можно подождать его возвращения.';
+  if(!own&&!other&&!p?.place&&p?.results.length)hint='Опыт завершён. Две новые находки в одном месте могут снова заинтересовать жителя.';
+  if(a.age<3)hint='Пока житель слишком мал для собственных проверок. Он сможет начать с трёх лет.';
   const btn=(id,text,enabled=true)=>'<button type="button" id="'+id+'"'+(enabled?'':' disabled')+'>'+text+'</button>';
   const log=(c?.log||[]).filter(x=>x.id===a.id).slice(0,10);
   const motive=['Любопытство','Забота о доме','Безопасность'][m.choice];
@@ -100,12 +104,12 @@ function open(w,id,go){
    '<h1 id="wHeading">Кто здесь?</h1><div class="wKicker">Житель '+esc(R.label(a))+'　·　'+esc(w.homes[a.home].name)+'　·　'+trial+'</div>'+
    scene(a,s,p)+'<blockquote id="wThought">«'+esc(main)+'»</blockquote>'+
    '<div class="wHint">'+hint+'</div><div id="wActions">'+
-   (other?btn('wHost','Перейти к автору знака'):s?.lit?btn('wApple','Яблоко у знака',next)+btn('wOld','На старом месте',prev):own?'':btn('wApple',p?.place&&!expired?'Яблоко там же':'Оставить яблоко',next&&!soon))+
+   (other?btn('wHost','Перейти к автору знака'):s?.lit?btn('wApple','Яблоко у знака',next)+btn('wOld',moved?'У нового дома':'На старом месте',prev):own?'':btn('wApple',p?.place&&!expired?'Яблоко там же':'Оставить яблоко',a.age>=3&&next&&!soon))+
    (!other&&(own||p?.place&&!expired)?btn('wNext',s?.lit&&prev&&next?'Ждать без подарка · 8×':'Наблюдать · 8×'):'')+'</div>'+
    '<div id="wStatus" role="status">'+esc(status)+'</div>'+
-   (p?.results.length?'<div class="wTrail">'+p.results.map((x,i)=>'<span data-result="'+x+'">'+(i+1)+'　'+outcomes[x]+'</span>').join('')+'</div>':'')+
+   (p?.results.length?'<div class="wTrail">'+p.results.map((x,i)=>'<span data-result="'+x+'">'+(i+1)+'　'+(x===2?'У ориентира':outcomes[x])+'</span>').join('')+'</div>':'')+
    '<section><h2>Что сейчас важнее</h2><b>'+motive+'</b><p>'+['Есть силы и время, чтобы проверить догадку.','Житель учитывает запасы и тех, о ком заботится.','Усталость или плохое самочувствие мешают выйти на поиски.'][m.choice]+'</p>'+
-   '<div class="wData"><span>Запасы еды и воды<br><strong>'+m.low+' на '+m.n+'</strong></span><span>Силы<br><strong>'+Math.floor(a.energy)+'</strong></span><span>От соседей<br><strong>'+ (p?.heard||0)+'</strong></span></div></section>'+
+   '<div class="wData"><span>Порций с водой<br><strong>'+m.low+' на '+m.n+'</strong></span><span>Силы<br><strong>'+Math.floor(a.energy)+'</strong></span><span>От соседей<br><strong>'+ (p?.heard||0)+'</strong></span></div></section>'+
    (log.length?'<h2>Что запомнил житель</h2>'+log.map(x=>'<div class="wEntry"><span>День '+(1+Math.floor(x.at/120))+'</span>'+events[x.event]+'</div>').join(''):'')+
    '<p class="wNote">Другие предметы можно оставить через «Дать» на карте. Житель видит лишь то, что происходит рядом. Рассказ соседа остаётся слухом.</p>'+
    (demo?'<p class="wNote">Демо · Мир № 81. Кнопки вверху заново открывают сохранённый момент. Твои действия хранятся в этой вкладке.</p>':'')+'</main>';

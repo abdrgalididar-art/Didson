@@ -54,7 +54,8 @@ function engine({act,finish,note,label,gather}){
  }
  function end(w,a){
   const c=w.contact1200;
-  if(c?.host===a.id){c.sign=null;c.host='';c.attempt=0;c.until=0}
+  if(c?.host===a.id){c.sign=null;c.host='';c.attempt=0;c.until=0;c.moved=false;
+   a.inquiry.last=-1;a.inquiry.place=null;a.inquiry.aim=0}
  }
  function settle(w,code,item){
   const c=w.contact1200,s=c.sign,a=w.people.find(v=>v.id===c.host);
@@ -76,7 +77,6 @@ function engine({act,finish,note,label,gather}){
   c.sign=null;p.aim=0;p.wait=w.tick+cycle;
   if(c.attempt>=4||belief(p)>=5){
    write(w,a,9,s);end(w,a);
-   p.last=-1;p.place=null
   }
  }
  function see(w,obj){
@@ -94,12 +94,12 @@ function engine({act,finish,note,label,gather}){
   }
   const witnesses=w.people.filter(a=>a.age>=3&&sees(a,v));
   if(!witnesses.length)return;
-  const ledger=w.contact1200??={host:'',attempt:0,until:0,sign:null,log:[]};
+  const ledger=w.contact1200??={host:'',attempt:0,until:0,moved:false,sign:null,log:[]};
   const ready=[];
   for(const a of witnesses){
    const p=a.inquiry??=initial();
    if(p.last>=0&&w.tick-p.last<cycle)continue;
-   const repeat=p.place&&w.tick-p.last<=960&&near(p.place,v)<=26;
+   const repeat=p.place&&sameBank(v,p.place)&&w.tick-p.last<=960&&near(p.place,v)<=26;
    p.seen++;p.last=w.tick;p.place=v;
    if(repeat)ready.push(a)
   }
@@ -117,8 +117,24 @@ function engine({act,finish,note,label,gather}){
    if(a&&!ledger.log.some(r=>r.at===w.tick&&r.event===0))write(w,a,0,v,serial)
   }
  }
+ // A relocation interrupts an observation. Absence from the old village
+ // cannot refute a prediction. Two witnessed replies justify trying in a
+ // new settlement with the house as the new comparison point.
+ function relocate(w,a,h){
+  const c=w.contact1200;if(c?.host!==a.id)return;
+  if(c.sign?.lit)c.attempt--;
+  c.sign=null;
+  const p=a.inquiry;
+  if(c.attempt<2||p.results.slice(-c.attempt).filter(t=>t===1).length<2){
+   write(w,a,13,h);end(w,a);return
+  }
+  c.moved=true;c.until=w.tick+960;p.wait=w.tick;p.aim=0;
+  write(w,a,12,h);
+  note(w,'contact',label(a)+' · Теперь мой дом — '+h.name+'. Если меня видят, откликнутся ли здесь?',a.id,h.i)
+ }
+ const anchor=(w,a,c)=>c.moved?w.homes[a.home]:a.inquiry.place;
  function location(w,a,c){
-  const v=a.inquiry.place,h=w.homes[a.home],offset=v.x>=360?360:0;
+  const v=anchor(w,a,c),h=w.homes[a.home],offset=v.x>=360?360:0;
   const sites=[],past=c.log.filter(x=>x.event===2&&x.id===a.id).slice(0,3);
   for(let i=0;i<16;i++){
    const angle=(i*2+c.attempt*3+a.resolve)*Math.PI/16;
@@ -133,7 +149,8 @@ function engine({act,finish,note,label,gather}){
  function plan(w,a,h,urgent){
   const c=w.contact1200;if(!c||c.host!==a.id||c.sign)return false;
   const p=a.inquiry;if(!p||w.tick<p.wait)return false;
-  if(!sameBank(h,p.place)||near(h,p.place)>125){end(w,a);return false}
+  const origin=anchor(w,a,c);
+  if(!sameBank(h,origin)||near(h,origin)>125){write(w,a,13,h);end(w,a);return false}
   const m=motives(w,a);
   if(urgent||m.choice===1){
    if(p.aim!==1)write(w,a,6,h);p.aim=1;
@@ -141,7 +158,7 @@ function engine({act,finish,note,label,gather}){
    if(!urgent&&m.low<2*m.n&&h.wild[m.need]&&h.bin[m.need].length<h.limit){
     gather(w,h,a,m.need,'Сначала пополню запас дома. Проверка знака подождёт.');return true
    }
-   if(urgent||m.low<m.n||m.low<2*m.n)return false
+   if(urgent||m.low<2*m.n)return false
   }
   if(m.choice===2){
    if(p.aim!==2)write(w,a,7,a);p.aim=2;
@@ -150,8 +167,8 @@ function engine({act,finish,note,label,gather}){
   }
   if(m.choice===1&&p.aim===1&&w.tick-p.wait<120)return false;
   const b=location(w,a,c);if(!b){end(w,a);return false}
-  c.sign={...b,old:point(p.place),lit:0,end:0,after:0};p.aim=3;
-  act(w,a,'inquiry1200',b,'Выкладывает знак','Хочу узнать, появится ли вещь возле меня или вернётся на прежнее место.');
+  c.sign={...b,old:point(origin),lit:0,end:0,after:0,watched:0};p.aim=3;
+  act(w,a,'inquiry1200',b,'Выкладывает знак',c.moved?'Если меня видят, меня найдут и в новом доме.':'Хочу узнать, появится ли вещь возле меня или вернётся на прежнее место.');
   return true
  }
  function arrive(w,a){
@@ -165,10 +182,18 @@ function engine({act,finish,note,label,gather}){
  function tick(w){
   const c=w.contact1200;
   if(!c?.host)return;
-  if(c.sign?.lit&&w.tick>=c.sign.end)settle(w,3,null);
+  const s=c.sign;
+  if(s?.lit){
+   const a=w.people.find(x=>x.id===c.host);
+   if(a&&sees(a,s)&&sees(a,s.old))s.watched++;
+   if(w.tick>=s.end){
+    if(a&&s.watched<cycle){write(w,a,14,s);end(w,a);return}
+    settle(w,3,null)
+   }
+  }
   if(c.host&&!c.sign&&w.tick>=c.until){
    const a=w.people.find(x=>x.id===c.host);
-   if(a){write(w,a,10,a);end(w,a);a.inquiry.last=-1;a.inquiry.place=null;a.inquiry.aim=0}
+   if(a){write(w,a,10,a);end(w,a)}
   }
  }
  function death(w,a){if(w.contact1200?.host===a.id){write(w,a,11,a);end(w,a)}}
@@ -190,18 +215,19 @@ function engine({act,finish,note,label,gather}){
     (p.last===-1?p.place===null:num(p.last,w.tick)&&xy(p.place)&&p.seen>0)&&Array.isArray(p.results)&&p.results.length<=6&&p.results.every(x=>[1,2,3].includes(x)),'personal evidence')
   }
   if(c===undefined)return;
-  check(w.v===600&&fields(c,'host attempt until sign log')&&num(c.attempt,4)&&num(c.until,w.tick+1440)&&Array.isArray(c.log)&&c.log.length<=40&&
-   c.log.every((x,i)=>fields(x,'at id event where serial')&&num(x.at,w.tick)&&(!i||x.at<=c.log[i-1].at)&&id(x.id)&&num(x.event,11)&&xy(x.where)&&num(x.serial,w.issued)),'contact history');
-  if(c.host===''){check(!moving&&!c.attempt&&!c.until&&c.sign===null,'idle sign');return}
+  check(w.v===600&&fields(c,'host attempt until moved sign log')&&typeof c.moved==='boolean'&&num(c.attempt,4)&&num(c.until,w.tick+1440)&&Array.isArray(c.log)&&c.log.length<=40&&
+   c.log.every((x,i)=>fields(x,'at id event where serial')&&num(x.at,w.tick)&&(!i||x.at<=c.log[i-1].at)&&id(x.id)&&num(x.event,14)&&xy(x.where)&&num(x.serial,w.issued)),'contact history');
+  if(c.host===''){check(!moving&&!c.attempt&&!c.until&&!c.moved&&c.sign===null,'idle sign');return}
   const a=w.people.find(b=>b.id===c.host);
   check(a&&a.inquiry?.seen>=2&&a.inquiry.place&&id(c.host)&&c.until>0,'witness');
   const s=c.sign;
+  if(c.moved)check(c.attempt>=2&&a.inquiry.results.slice(-c.attempt).filter(t=>t===1).length>=2,'remembered move');
   if(s===null){check(!moving&&c.attempt<4,'pending sign');return}
-  check(fields(s,'x y old lit end after')&&validPoint(s)&&xy(s.old)&&near(s.old,a.inquiry.place)===0&&sameBank(s,s.old)&&near(s.old,s)>2*radius&&
+  check(fields(s,'x y old lit end after watched')&&num(s.watched,s.lit?w.tick-s.lit:0)&&validPoint(s)&&xy(s.old)&&near(s.old,point(anchor(w,a,c)))===0&&sameBank(s,s.old)&&near(s.old,s)>2*radius&&
    num(s.after,w.issued)&&num(s.lit,w.tick)&&num(s.end,w.tick+windowTicks)&&
    (s.lit?(!moving&&c.attempt>0&&s.end===s.lit+windowTicks&&s.end>w.tick&&c.until===s.end+960):(moving===1&&!s.end&&!s.after)),'test window')
  }
- return {see,plan,arrive,tick,death,validate}
+ return {see,plan,arrive,tick,death,relocate,validate}
 }
 const api={engine,belief,thought,motives,windowTicks,radius,sees};
 g.GenesisContact=api;

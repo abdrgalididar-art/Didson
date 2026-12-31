@@ -207,7 +207,7 @@ function communicate(w,a,h){
 function moveHome(w,a,h){
  const old=w.homes[a.home];if(old.chief===a.id){old.chief='';old.votes=0}
  a.home=h.i;a.lastMove=w.day;a.misheard=0;a.idea=null;for(const x of a.bag)x.owner=h.i;
- w.totals.moves++;communicate(w,a,h)
+ w.totals.moves++;communicate(w,a,h);if(w.contact1200)contact.relocate(w,a,h)
 }
 function examine(w,h,a){
  const options=w.homes.filter(b=>b.i!==h.i&&!b.active&&!b.building&&openRoad(w,h.i,b.i));

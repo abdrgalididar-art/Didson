@@ -81,6 +81,11 @@ async function main(){
    await until('document.querySelector("#wApple")&&paused&&s.united.contact1200.attempt===2',400);
    await press('#wApple');await until('document.querySelector("#wThought").textContent.includes("Кто-то меня видит")');
    await screenshot('two-answers');
+   await press('[data-case="4"]');
+   await until('s.united.contact1200.moved&&s.united.totals.gifts===4&&document.querySelector("#wThought").textContent.includes("семьёй")');
+   await screenshot('moved');
+   await press('#wApple');
+   await until('s.united.people.find(x=>x.id==="U2").inquiry.results.join("")==="111"');
    for(const [n,outcome] of [[3,'1133'],[2,'22'],[1,'11'],[0,'']]){
     await press('[data-case="'+n+'"]');await until('s.united.people[0].inquiry.results.join("")==="'+outcome+'"&&paused');
     await screenshot('history-'+n);

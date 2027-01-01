@@ -110,7 +110,7 @@ function restore(){
   if(memory.imported&&(!G.valid(memory.imported)||memory.localEdition!==(receipt?.plan.edition||0))){delete memory.imported;delete memory.localEdition}
   if(memory.imported){if(!memory.baseline&&memory.imported.edition)G.install(memory.imported);notice='Перенесённые знания EGO. Следующая сборка получит номер этого устройства.'}
   else if(receipt&&!memory.baseline)G.install(receipt.plan);
-  if(receipt&&!memory.imported&&!receipt.plan.school)notice='Установлена версия 1200.1. Готовлю школу наставников.' 
+  if(receipt&&!memory.imported&&!receipt.plan.school)notice='Установлена версия 1200.2. Готовлю школу наставников.' 
  }
 }
 function save(){
@@ -272,7 +272,7 @@ function status(){
  return 'Автосборка включена  ·  На телефоне'
 }
 const markup=`<main>
-<header><div class="word"><i></i>Genesis <b>1200.1</b></div><button id="close">К миру</button></header>
+<header><div class="word"><i></i>Genesis <b>1200.2</b></div><button id="close">К миру</button></header>
 <div class="over" id="over"></div>
 <h1 id="name">Автосборка EGO</h1>
 <div class="poster" id="art"></div>
@@ -293,7 +293,7 @@ const markup=`<main>
 <section id="chart"><div class="over">История</div><div id="history"></div></section>
 <section id="probes"><div class="over">Исполнение</div><h2>Какие файлы работают</h2><div id="counts"></div></section>
 <section><div class="over">Как это устроено</div><p id="explainer"></p><p>Сеть выбирает выражения из ограниченного набора операций. В приложении EGO сравнивает две копии мира. Новая версия не должна увеличить число голодных смертей и пропущенных пайков или сократить население.</p><p id="scope"></p></section>
-<footer>GENESIS　 /　 EGO　 /　 1200.1</footer></main>`;
+<footer>GENESIS　 /　 EGO　 /　 1200.2</footer></main>`;
 const css=`*{box-sizing:border-box}body,:host{display:block;margin:0;color:#fff7df;background:#0d2027;font:15px/1.45 system-ui,sans-serif;color-scheme:dark;font-variant-numeric:tabular-nums;letter-spacing:normal;min-height:100%}main{max-width:624px;padding:16px 16px 48px;margin:auto;text-align:left}
 header,.line,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .word{display:flex;gap:8px;align-items:center;font-size:23px;font-weight:800;letter-spacing:-1px}.word b{font-size:13px;color:#a8c8c5;letter-spacing:0}
@@ -340,7 +340,7 @@ function mount(doc){
   say('over',child?'Самостоятельная игра':demo||web?'Опыт в браузере':memory.enabled?'На телефоне · автоматически':'На телефоне · пауза');
   say('name',web?'Эволюция мира':child?'Мир №'+p.edition:'Автосборка EGO');
   say('phase',stage?stage.label:child?'Работает новая программа':(demo||web)?p.edition?'Код №'+p.edition+' готов':'Исходная программа':memory.imported?'Код №'+p.edition+' из копии':receipt?'APK №'+p.edition+' готов':'Первая версия');
-  say('pct',stage?Math.round(l*4)+'%':child?'1200.1.'+p.edition:memory.imported?'Перенос':receipt?readable(receipt.sources)+' файлов':web?'Без APK':demo?'310 вариантов':memory.enabled?'Ожидание':'Пауза');
+  say('pct',stage?Math.round(l*4)+'%':child?'1200.2.'+p.edition:memory.imported?'Перенос':receipt?readable(receipt.sources)+' файлов':web?'Без APK':demo?'310 вариантов':memory.enabled?'Ожидание':'Пауза');
   $('track').querySelector('i').style.width=(stage?Math.max(3,l*4):p.edition?100:4)+'%';
   say('status',stage?'Идёт проверка версии №'+stage.edition+'. Твой мир продолжает жить.':error||notice||(web?'Игра работает локально в браузере. Сборка APK доступна на Android.':child?'Эта игра собрана на Android. Посмотри, какие правила она использует.':demo?'Запусти обучение. Можно сравнить программы и сохранить одну из функций.':receipt?(receipt.saved?'Готовый APK в папке Download/Genesis.':'Рабочая копия хранится в игре.'):'EGO сам создаст и проверит игру. Оставь приложение открытым.'));
   hide('release',!receipt||!!memory.imported);hide('run',!!child||memory.baseline);hide('toggle',demo||child);hide('reset',!receipt&&!memory.webPlan&&!memory.imported);hide('close',demo);

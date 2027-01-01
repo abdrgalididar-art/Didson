@@ -89,7 +89,7 @@ public class MainActivity extends Activity {
             Intent i = new Intent(action == EXPORT || action == JOURNEY || action == WORKSHOP || action == BRANCH || action == SOURCE ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
             i.setType(action == SOURCE ? "application/zip" : action == BRANCH ? "application/vnd.android.package-archive" : action == WORKSHOP ? "text/html" : (action == EXPORT || action == JOURNEY) ? "application/json" : "*/*");
-            if (action == JOURNEY) i.putExtra(Intent.EXTRA_TITLE, "Genesis-1200.1-EGO.json");
+            if (action == JOURNEY) i.putExtra(Intent.EXTRA_TITLE, "Genesis-1200.2-EGO.json");
             if (action == BRANCH) i.putExtra(Intent.EXTRA_TITLE, "Genesis-1200-world.apk");
             if (action == SOURCE) i.putExtra(Intent.EXTRA_TITLE, "Genesis-1200-source.zip");
             if (action == WORKSHOP) i.putExtra(Intent.EXTRA_TITLE, "Genesis-" + BuildConfig.VERSION_NAME + "-EGO.html");

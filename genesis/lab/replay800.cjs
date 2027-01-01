@@ -2,7 +2,7 @@
 // VM provides separate game globals. It is not a sandbox for unknown downloaded code.
 'use strict';
 const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');
-const scripts='commons trails horizons artels ego-forecast ego-policy ego-kernel ego-sensor ego-route ego-synth ego-born ego-forge ego-city ego ego-dispatch ego-shipyard ego-crafts ego-school ego-genome ego-ferry ego-contact united'.split(' ');
+const scripts='commons trails horizons artels ego-forecast ego-policy ego-kernel ego-sensor ego-route ego-synth ego-born ego-forge ego-city ego-purpose ego-experience ego-research ego ego-dispatch ego-shipyard ego-crafts ego-school ego-genome ego-ferry ego-contact united'.split(' ');
 function load(root,child=false){
  const g=vm.createContext(vm.constants?.DONT_CONTEXTIFY||{},{codeGeneration:{strings:false,wasm:false}});
  g.document={documentElement:{style:{setProperty(){}}}};

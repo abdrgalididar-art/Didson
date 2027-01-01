@@ -174,6 +174,12 @@ async function main(){
   await tapq('#uEgo');
   await until('!!document.querySelector("#egScene")');
   assert(await evaluate('window.EgoField.enabled && document.querySelector(".egLearn").scrollWidth <= document.documentElement.clientWidth'));
+  await until('document.querySelector(".egLabel") && !!s.united.ego.purpose && document.querySelector(".egLearn .egLabel").textContent.includes("Цель")');
+  for(const [width,height] of [[320,680],[384,840]]){
+   await metrics(width,height);await sleep(200);
+   assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));
+   await screenshot('initiative'+width)
+  }
   await sleep(250);await screenshot('learning');
   await tapq('[data-brain="research"]');
   await until('!window.EgoField.enabled');

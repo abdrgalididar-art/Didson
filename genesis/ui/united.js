@@ -214,8 +214,10 @@ function examine(w,h,a){
  return options.sort((b,c)=>prospect(w,c,h)-prospect(w,b,h))[0];
 }
 function prospect(w,b,h){return Math.min(...b.wild.slice(0,2))*2+Math.max(...b.wild.slice(0,2))-range(b,h)/8-(b.i===3?6:0)}
+const purpose=()=>root.EgoPurpose||(typeof require==='function'&&require('./ego-purpose.js'));
 function arrival(w,a){
  const j=a.work,h=w.homes[j.origin],d=w.homes[j.dest],k=j.k,s=w.totals;
+ if(j.kind==='prototype'){purpose().arrive(w,h,a,j,finish,note,remember);return}
  if(j.kind==='inquiry1200'){contact.arrive(w,a);return}
  if(j.kind==='city600'){D.arrive(w,h,a,j);return}
  if(j.kind==='assemble500'){F.assemble(w,h,a,j);return}
@@ -438,6 +440,7 @@ function plan(w,a){
    act(w,a,'scout',b,'Разведывает · '+b.name,'В доме '+n+' жителей. Сравню запасы и расстояние.',{dest:b.i});return
   }
  }
+ if(!urgent&&w.ego?.purpose&&purpose().start(w,h,a,n,act))return;
  if(!urgent&&F.build(w,h,a,peers))return;
  if(!urgent&&D.attempt(w,h,a,n,peers))return;
  if(!urgent&&E.tryWork(w,h,a,n,peers))return;
@@ -599,6 +602,7 @@ function sunset(w){
    note(w,'extinct',h.name+' пустует. Запасы остались на месте.','',i);continue
   }
   craft900.fire(w,h,0,null);
+  if(w.ego?.purpose)purpose().serve(w,h,group,unit,remember,note);
   H.reserve(w,h,group.length);C.observe(w,h,group.length);F.pulse(w,h,group.length);D.reserve(w,h,group.length,[food-32,water-32]);
   const turn=choose(w,group.length),queue=group.slice(turn).concat(group.slice(0,turn)).sort((a,b)=>a.health-b.health);
   for(const k of [0,1]){
@@ -653,6 +657,7 @@ function sunset(w){
   note(w,'first','Б пришёл в Рощу · стартовое событие.',a.id,0)
  }
  G.end(w);H.end(w);C.record(w);
+ if(w.ego?.purpose)purpose().decide(w,note);
  if(w.day%10===0||w.ended)push(w.history,{day:w.day,alive:w.people.length,depth:w.depth,
   homes:w.homes.filter(h=>h.active).length,methods:w.recipes.length,short:s.shortages,work:s.shifts,food:s.harvest},90)
 }
@@ -704,6 +709,7 @@ function invariant(w){
  if(w.v>=200)H.validate(w,check,units);
  if(w.v>=300)G.validate(w,check,units);
  if(w.v>=400){E.validate(w,check,units);D.validate(w,check,units)}else check(w.ego===undefined,"future data");
+ if(w.ego?.purpose!==undefined||w.people.some(a=>a.work?.kind==='prototype'))purpose().valid(w,check,units);
  if(w.ferry!==undefined)J.validate(w,check,units);
  if(w.crafts900!==undefined)craft900.validate(w,check);
  if(w.school1000!==undefined)School.validate(w,check);
@@ -873,7 +879,7 @@ function validateImport(w){
   need(!a.idea||!!w.homes[a.idea.dst]);
   const j=a.work;
   if(j){
-   need([...(w.v===600?['city600','inquiry1200']:[]),...(w.v>=500?['assemble500']:[]),...(w.v>=400?['egoTest']:[]),...(w.v>=300?G.types:[]),...(w.v>=200?H.types:[]),...(w.v>=120?T.types:[]),'community','scout','share','rest','move','settle','trade','aid','gather','gift','study','build','show','read','propose','repair','inspect','listen','signal'].includes(j.kind));
+   need([...(w.v===600?['city600','inquiry1200','prototype']:[]),...(w.v>=500?['assemble500']:[]),...(w.v>=400?['egoTest']:[]),...(w.v>=300?G.types:[]),...(w.v>=200?H.types:[]),...(w.v>=120?T.types:[]),'community','scout','share','rest','move','settle','trade','aid','gather','gift','study','build','show','read','propose','repair','inspect','listen','signal'].includes(j.kind));
    if(['scout','settle','aid','trade','move'].includes(j.kind))need(!!w.homes[j.dest]);
    if(j.kind==='gather')need([0,1,2].includes(j.k)&&(!j.returning||Array.isArray(j.load)));
    need(!j.record||plan(j.record.plan))

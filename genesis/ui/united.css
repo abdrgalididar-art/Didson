@@ -424,3 +424,14 @@ body.journalOpen>#union80,body.journalOpen>header{visibility:hidden}
 #union80 .egLearn .uBox{overflow-wrap:anywhere}
 #union80 .egLearn .egAction{width:100%;min-height:43px}
 #egScene{width:100%;height:auto;display:block;border-radius:12px;aspect-ratio:1160/600}
+
+#union80 .egLearn .egLabel{color:#94e5be;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin:1px 0 5px}
+#union80 .egLearn .egAim{padding:12px 0 7px}
+#union80 .egLearn .egAim>div{display:flex;align-items:center;gap:7px;justify-content:space-between;color:#fff2d5;font-size:16px;line-height:1.2}
+#union80 .egAim span{font-size:11px;color:#a9f3cc;background:#254d3c;padding:6px 8px;border-radius:10px;flex-shrink:0}
+#union80 .egAim strong{color:#97edc1;display:block;font-size:15px}
+#union80 .egAim p{font-size:14px;line-height:1.4;margin:9px 0;color:#d3e4dd}
+#union80 .egPast{padding:0 0 10px;font-size:13px;line-height:1.4}
+#union80 .egPast>div{padding:9px 0;border-top:1px solid #36504d}
+#union80 .egPast small{display:block;margin:2px 0 0}
+#union80 .egLearn small+h2{margin-top:20px}

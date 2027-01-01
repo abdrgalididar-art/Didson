@@ -18,7 +18,10 @@ import javax.net.ssl.HttpsURLConnection;
 final class ResearchClient {
     private static final String[][] TERMS = {
         {"корзина", "переноска продуктов", "плетёная корзина"},
-        {"сосуд для воды", "кувшин", "переноска воды"}
+        {"сосуд для воды", "кувшин", "переноска воды"},
+        {"лесопилка", "столярный верстак", "пилорама"},
+        {"гамак", "навес", "скамья"},
+        {"грифельная доска", "берестяные грамоты", "школьная доска"}
     };
     private static final String[] MATERIALS = {"лозы", "коры", "тростника", "дерева", "глины", "ткани"};
     private static final int LIMIT = 100000;
@@ -33,7 +36,7 @@ final class ResearchClient {
 
     static String query(int task, int variant, int material) {
         if (task < 0 || task >= TERMS.length || variant < 0 || variant >= TERMS[task].length ||
-                material < -1 || material >= MATERIALS.length) return null;
+                material < -1 || material >= MATERIALS.length || (task >= 2 && material != -1)) return null;
         return TERMS[task][variant] + (material < 0 ? "" : " из " + MATERIALS[material]);
     }
     synchronized boolean start(int ticket, int task, int variant, int material) {

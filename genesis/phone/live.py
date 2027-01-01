@@ -65,7 +65,7 @@ def wait_download(edition):
     for filename,ext in [('Genesis-1200-world.apk','apk'),('Genesis-1200-source.zip','zip')]:
      adb('pull','/sdcard/Download/Genesis/'+filename,str(out/('world'+str(edition)+'.'+ext)))
     with zipfile.ZipFile(out/('world'+str(edition)+'.zip')) as src:
-     if ('android:versionName="1200.1.'+str(edition)+'"').encode() in src.read('AndroidManifest.xml'):return
+     if ('android:versionName="1200.2.'+str(edition)+'"').encode() in src.read('AndroidManifest.xml'):return
   except (sp.CalledProcessError,zipfile.BadZipFile,KeyError):pass
   if i in [5,21,40]:
    screenshot('progress'+str(i))
@@ -81,7 +81,7 @@ def check(edition):
  sp.run([tools/'apksigner','verify','--verbose',apk],check=True)
  badging=sp.check_output([tools/'aapt','dump','badging',apk]).decode()
  print(badging.splitlines()[0],flush=True)
- assert "name='org.didson.genesis.orbit'" in badging and "versionCode='"+str(120001+edition)+"'" in badging and 'uses-permission:' not in badging
+ assert "name='org.didson.genesis.orbit'" in badging and "versionCode='"+str(120002+edition)+"'" in badging and 'uses-permission:' not in badging
  with zipfile.ZipFile(apk) as z,zipfile.ZipFile(code) as src:
   assert not z.testzip() and not src.testzip()
   ai={x for x in z.namelist() if x.startswith('assets/')}
@@ -187,7 +187,7 @@ def drive():
  print('CPU',shell('getprop','ro.product.cpu.abilist'),flush=True)
  time.sleep(10);shell('wm','size','1080x2160');shell('wm','density','380');shell('input','keyevent','82');time.sleep(6)
  signed=os.environ.get('GENESIS_SIGNED')=='1'
- path=out.parent/'release/EGO-Genesis-1200.1.apk' if signed else 'genesis/app/build/outputs/apk/debug/app-debug.apk'
+ path=out.parent/'release/EGO-Genesis-1200.2.apk' if signed else 'genesis/app/build/outputs/apk/debug/app-debug.apk'
  print(adb('install','-t',str(path)),flush=True)
  start_app('org.didson.genesis')
  if os.environ.get('GENESIS_PLAY')=='1':return play_contact()
@@ -201,13 +201,15 @@ def drive():
  tap('Пауза',swipe=True)
  print('PHONE_FREEZE_FOR_INSPECTION',flush=True)
  tap('Разум EGO',swipe=True)
- find('Обучение на походах',swipe=True)
- screenshot('learning')
+ find('Цель EGO',swipe=True)
+ screenshot('initiative')
  tap('Выключить поиск',swipe=True)
  find('Включить поиск',swipe=True)
  tap('Включить поиск',swipe=True)
  find('Выключить поиск',swipe=True)
  print('PHONE_LEARNING_TOGGLE_OK',flush=True)
+ find('Обучение на походах',swipe=True)
+ screenshot('learning')
  tap('Карта',swipe=True)
  tap('Изобретения',swipe=True)
  journal()

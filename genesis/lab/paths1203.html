@@ -42,6 +42,16 @@ footer{font-size:12.5px;color:#94b4ac;margin:11px 0}
 @media(max-width:835px){main{max-width:595px;padding:16px 16px 24px}.grid{display:block}.top{margin:15px 0;gap:13px}nav{width:100%}nav button{flex:1;font-size:14px;padding:0 5px;min-height:38px}header{padding-bottom:12px}section{margin-top:16px}.scene{border-radius:16px}.brand{font-size:17px}.brand i{width:16px;height:16px}h2{font-size:23px}.pick{padding:11px 13px}.pick .label{margin-bottom:2px}.pick b{font-size:15px}.description{font-size:14px;margin-bottom:9px}.meter{margin:7px 0 4px}.time{padding:6px 12px 6px 6px}.note{margin-top:10px;font-size:14px}}
 @media(max-width:460px){main{padding:11px 12px 17px}.top{margin:12px 0;gap:10px}h1{font-size:26px;letter-spacing:-.9px}header{font-size:12px;padding-bottom:10px}nav button{font-size:13px;padding:0 4px;min-height:36px}nav{padding:3px}header span{font-size:12px}.time{gap:10px;margin-top:7px}#run{min-width:103px;min-height:39px;font-size:14px;padding:0 8px}.clock{left:9px;top:9px;font-size:12px;padding:6px 9px}section{margin-top:12px}.eyebrow{font-size:11px}h2{font-size:22px;margin:4px 0}.description{font-size:13px}.pick{padding:9px 11px;margin:7px 0;border-radius:13px}.pick .label,.line i,.pick small{font-size:12px}.measure{font-size:13px}}
 @media(max-width:355px){main{padding:10px 9px 16px}nav button{font-size:12px}h1{font-size:23px}header span{font-size:11px}.line{gap:3px}.pick b{font-size:14px}}
+.curves{max-width:640px;padding:0 0 8px}
+#read .graphrow{display:grid;grid-template-columns:minmax(58px,.75fr) 1fr 1fr;gap:10px;align-items:center;margin-top:7px;font-size:13px}
+#read .graphrow>b{font-size:12px;color:var(--dim);font-weight:580}
+#read .graphrow i{height:7px;display:block;border-radius:5px;background:var(--mint);margin:2px 0}
+#read .graphrow span:last-child i{background:var(--sand)}
+#read .graphrow:first-child{font-weight:700;color:var(--mint);line-height:1.15}
+#read .graphrow:first-child span:last-child{color:var(--sand)}
+#read .graphrow span{font-style:normal;display:block;font-variant-numeric:tabular-nums}
+#read summary{font-size:15px}
+@media(min-width:900px){#read[open] .research{display:grid;grid-template-columns:minmax(0,1.36fr) minmax(355px,1fr);gap:26px;align-items:start}}
 </style></head>
 <body><main>
 <header><div class="brand"><i></i><b>EGO</b>Genesis</div><span>1200.3　 /　 Истории мира</span></header>
@@ -58,9 +68,21 @@ footer{font-size:12.5px;color:#94b4ac;margin:11px 0}
 <div id="choices"></div>
 <p class="note" id="note"></p>
 </section></div>
+<details id="read"><summary>Чему сеть научилась за 500 дней?</summary>
+<div class="research"><div>
+<p>В 12 других мирах EGO предсказывала, пройдут ли жители по участку хотя бы три раза за следующие шесть дней. Для сравнения брали долю таких случаев по всем путям этого мира.</p>
+<p><b>Ошибка прогноза</b> · чем короче полоса, тем точнее.</p>
+<div class="curves" role="table" aria-label="Средняя квадратичная ошибка вероятности">
+<div class="graphrow" role="row"><b>Дни</b><span>Сеть EGO</span><span>Частота</span></div>
+</div></div>
+<div>
+<p id="learning"></p><p id="frozen"></p>
+<p>При выборе места сеть изменила 207 решений. За 500 дней жители оставили 1 065 построек, а в копиях миров без влияния прогноза — 1 019. Построили по 1 710. В девяти мирах с прогнозом приняли больше построек, в трёх — меньше.</p>
+<p>Это результаты серии игр без интернета. У них разные начальные условия. В твоём мире цифры будут другими.</p>
+</div></div></details>
 <details><summary>Как устроена проверка</summary>
 <p id="explain"></p>
-<p>Карта показывает запись игры с шагом в три такта. Жители, их перемещения и результаты взяты из симуляции. Золотая линия указывает на участок опыта. Сплошная дорога со знаком появляется после постройки. Если жители её разобрали, остаётся только пунктир.</p>
+<p>Карта показывает запись игры с шагом в три такта. Жители, их перемещения и результаты взяты из симуляции. Светлые подписи выделяют начало и конец выбранной дороги. Сплошная дорога со знаком появляется после постройки. Если жители её разобрали, остаётся только пунктир.</p>
 <p>Сэкономленное время — разница между длительностью прохода по правилам игры до улучшения пути и после него. Нагрузка зависит от длины участка и груза. Один игровой день длится 120 тактов.</p>
 <p>Примеры подобраны для наглядности. Прогноз иногда ошибается. Это отдельный просмотр без интернета, сохранение твоей игры остаётся прежним.</p>
 </details>
@@ -69,6 +91,7 @@ footer{font-size:12.5px;color:#94b4ac;margin:11px 0}
 (function(){
 'use strict';
 const data=/*RECORDS*/null;
+const stats=/*TRAFFIC*/null;
 const el=q=>document.querySelector(q),tabs=[...document.querySelectorAll('nav button')],c=el('canvas').getContext('2d');
 const TAU=2*Math.PI,ink='#243e34',light='#ffefc3';
 let episode=0,branch=0,frame=240,playing=false,clock=0,id=0;
@@ -208,7 +231,7 @@ function draw(t,f){
 }
 const names=['Выбор сети','Две цели','Разборка'],scenes=['Один мир, два решения','Успеть и сберечь силы','Одного такта не хватило'];
 const explanations=[
- 'EGO заметила две дороги с одинаковыми потерями. В каждой копии мира жители использовали одинаковый запас дерева. Выбери вариант и сравни результат за шесть дней.',
+ 'EGO заметила две дороги с одинаковыми потерями. На каждый настил нужна одна деревянная деталь. Выбери вариант и сравни результат за шесть дней.',
  'У жителей Ключа путь к воде отнимал и время, и силы. EGO объединила обе потери в одном опыте. Для успеха нужно достичь двух целей.',
  'Жители Рощи четыре раза прошли по дороге к мастерской. EGO решила испытать настил. Если дорога не окупится, дерево вернётся на склад.'
 ];
@@ -274,6 +297,23 @@ el('#run').onclick=()=>{
  render()
 };
 el('#time').oninput=e=>{playing=false;cancelAnimationFrame(id);frame=Number(e.target.value);render()};
+function evidence(){
+ const rows=stats.periods,fmt=v=>v.toFixed(4).replace('.',','),sum=(k,start=0)=>rows.slice(start).reduce((n,row)=>n+row[k],0);
+ function bar(x){
+  const a=document.createElement('span'),b=document.createElement('i');a.textContent=fmt(x);
+  b.style.width=Math.min(100,500*x)+'%';a.append(b);return a
+ }
+ rows.forEach((row,i)=>{
+  const line=document.createElement('div'),period=document.createElement('b');
+  line.className='graphrow';line.setAttribute('role','row');
+  period.textContent=(100*i+1)+'–'+(100*i+100);
+  line.append(period,bar(row.net/row.n),bar(row.base/row.n));el('.curves').append(line)
+ });
+ const pct=(k,d,from)=>Math.round(100*(1-sum(k,from)/sum(d,from)));
+ write('#learning','В первые 100 дней общая частота была чуть точнее сети. За следующие 400 дней у сети средняя квадратичная ошибка оказалась на '+pct('net','base',1)+'% ниже, чем у частоты.');
+ write('#frozen','Что даёт дальнейшее обучение? Состояние сети после 100 дней сохранили и дали обеим версиям одни и те же новые задачи. На '+sum('paired').toLocaleString('ru-RU')+' прогнозах ошибка обучавшейся сети составила '+fmt(sum('continuing')/sum('paired'))+', у копии с прежними весами — '+fmt(sum('stationary')/sum('paired'))+'.')
+}
+evidence();
 pick(0);
 })();
 </script></body></html>

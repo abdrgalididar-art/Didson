@@ -141,6 +141,15 @@ async function main(){
    await press('nav button:nth-child(1)');await press('#run');
    await until('document.querySelector("#run").textContent==="Повторить"',400);
    assert.deepEqual(await results(),['44 / 42','36 / 42']);
+   await press('#read summary');
+   await until('document.querySelector("#read").open && document.querySelectorAll(".graphrow").length===6');
+   await evaluate('document.querySelector("#read").scrollIntoView()');
+   for(const width of [320,384,1024]){
+    await metrics(width,870);await sleep(180);
+    assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));
+    await screenshot('learning-curve-'+width)
+   }
+   await metrics(384,840);
    console.log('PATHS_1203_REPLAY_OK');
    const actual=path.join(profile,'genesis1200-3.html');
    fs.writeFileSync(actual,require('../lab/play900.cjs').build());

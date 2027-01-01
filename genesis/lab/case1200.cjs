@@ -68,7 +68,11 @@ if(require.main===module){
 module.exports={capture,make,files};
 // The paired research example runs separately from the contact demo.
 module.exports.compareGoals=()=>require('./choice1202.cjs').build();
-module.exports.paths=()=>require('./paths1203.cjs').build();
+module.exports.paths=()=>{
+ const html=require('./paths1203.cjs').build();
+ assert(!html.includes('/*TRAFFIC*/'));
+ return html
+};
 // Synthetic world from the actual live controller for a mobile import check.
 module.exports.pathWorld=()=>{
  const {load}=require('../tests/harness.cjs');

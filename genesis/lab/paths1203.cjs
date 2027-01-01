@@ -55,7 +55,11 @@ function build(){
  assert.deepEqual(scenarios.flatMap(g=>g.trials.map(t=>[t.frames.at(-1).phase,t.frames.at(-1).score[t.p.k]])),[[2,44],[3,36],[2,33],[3,8]]);
  assert.equal(scenarios[1].trials[0].p.also[1],16);
  const payload=JSON.stringify(scenarios).replaceAll('<','\\u003c');
- const html=fs.readFileSync(path.join(__dirname,'paths1203.html'),'utf8').replace('/*RECORDS*/null',()=>payload);
+ const stats=require('./traffic1203.json');
+ assert.equal(stats.runs,12);assert.equal(stats.periods.length,5);
+ assert.equal(stats.periods.reduce((n,r)=>n+r.n,0),27408);
+ assert.equal(stats.periods.reduce((n,r)=>n+r.changed,0),207);
+ const html=fs.readFileSync(path.join(__dirname,'paths1203.html'),'utf8').replace('/*RECORDS*/null',()=>payload).replace('/*TRAFFIC*/null',()=>JSON.stringify(stats));
  assert(!html.includes('/*RECORDS*/')&&!html.includes('localStorage')&&!html.includes('fetch('));
  new vm.Script(html.split('<script>')[1].split('</script>')[0]);
  return html

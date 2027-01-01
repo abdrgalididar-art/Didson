@@ -98,7 +98,7 @@ function open(){
  if(panel||!F.canArchive)return;
  prior=document.activeElement;
  panel=document.createElement('div');panel.id='futures1100';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','Цена решения');
- panel.innerHTML='<main><div class="fTop"><button id="fBack">‹　К карте</button><b>GENESIS　/　1200.0</b></div><h1>Цена решения</h1><div id="fStatus"></div><div id="fDetail"></div><button id="fForge">'+(F.web?'Эволюция EGO':'Автосборка EGO')+'　→</button></main>';
+ panel.innerHTML='<main><div class="fTop"><button id="fBack">‹　К карте</button><b>GENESIS　/　1200.1</b></div><h1>Цена решения</h1><div id="fStatus"></div><div id="fDetail"></div><button id="fForge">'+(F.web?'Эволюция EGO':'Автосборка EGO')+'　→</button></main>';
  document.body.append(panel);document.body.classList.add('journalOpen');
  panel.addEventListener('change',e=>{
   if(e.target.id==='fHistory'){const item=log()[+e.target.value];if(item){choose(item);update()}}

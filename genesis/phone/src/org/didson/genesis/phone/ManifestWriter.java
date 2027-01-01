@@ -13,7 +13,7 @@ final class ManifestWriter {
     static final String PKG="org.didson.genesis.orbit";
     static String source(int edition,int accent) {
         if(edition<1||edition>900000||accent<0||accent>255)throw new IllegalArgumentException();
-        return "<manifest xmlns:android=\""+NS+"\" package=\""+PKG+"\" android:versionCode=\""+(120000+edition)+"\" android:versionName=\"1200.0."+edition+"\">\n"+
+        return "<manifest xmlns:android=\""+NS+"\" package=\""+PKG+"\" android:versionCode=\""+(120001+edition)+"\" android:versionName=\"1200.1."+edition+"\">\n"+
             "  <uses-sdk android:minSdkVersion=\"26\" android:targetSdkVersion=\"34\"/>\n"+
             "  <application android:label=\"Genesis · Мир "+edition+"\" android:allowBackup=\"false\" android:usesCleartextTraffic=\"false\" android:theme=\"@"+R.style.Theme_Material_NoActionBar+"\">\n"+
             "    <activity android:name=\""+PKG+".MainActivity\" android:exported=\"true\">\n"+

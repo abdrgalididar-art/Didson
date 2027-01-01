@@ -7,6 +7,7 @@ const forecast=root.GenesisForecast||(typeof require==='function'&&require('./eg
 const K=root.GenesisKernel||(typeof require==='function'&&require('./ego-kernel.js'));
 const built=root.GenesisPolicy||(typeof require==='function'&&require('./ego-policy.js'));
 const Route=root.GenesisRoute||(typeof require==='function'&&require('./ego-route.js'));
+const brain=()=>root.EgoExperience||(typeof require==='function'&&require('./ego-experience.js'));
 const joins=['обвязка','вкладыш','полозья'];
 const giftNames={book:'книга',rope:'верёвка',chair:'стул',spoon:'ложка',pan:'сковорода',hoe:'мотыга',jar:'кувшин'};
 const gear={chair:[3,7,1,5],rope:[1,6,0,1],pan:[3,4,6,5],spoon:[1,3,2,1],book:[2,1,1,3],jar:[3,2,6,6],hoe:[3,6,1,2]};
@@ -71,6 +72,7 @@ function prospects(w,h,a,n,peers){
  const fx=e.program===built.program?built.score:K.compile(e.program);
  const hint=e.advice&&e.advice.id===a.id&&e.advice.at===a.home&&w.day<=e.advice.until?e.advice:null;
  const r=e.route;let previous=null;
+ const options=e.experience&&e.learn?[]:null;
  let top=null,plain=null,avoid=null,count=0;
  for(let k=0;k<2;k++){
   const room=h.limit-h.bin[k].length;
@@ -95,12 +97,17 @@ function prospects(w,h,a,n,peers){
     if(!previous||base>previous.base)previous={base,key,chance,ctx};
     const score=base+(r&&!silent.has(r)?2.6*(chance-.5):0);
     if(value>(plain?.value??-Infinity))plain={value,key,penalty};
-    if(score>(top?.score??-Infinity))top={p,q,a:x,b:y,op,k,key,score,model,ctx,chance,liked:!!liked,teacher:known?.ok?known.by:'',predicted:K.round(predicted)};
+    if(options||score>(top?.score??-Infinity)){
+     const proposal={p,q,a:x,b:y,op,k,key,score,model,ctx,chance,liked:!!liked,teacher:known?.ok?known.by:'',predicted:K.round(predicted)};
+     if(options)options.push(proposal);
+     if(score>(top?.score??-Infinity))top=proposal;
+    }
     count++
    }
   }
  }
  if(!top)return null;
+ if(options)top=brain().choose(w,a,top,options);
  if(plain.penalty&&plain.key!==top.key)avoid=plain.key;
  if(r&&top.key!==previous.key&&top.chance>previous.chance){
   top.alt=previous.key;top.other=previous.chance;top.otherBooked=previous.ctx[0]
@@ -147,6 +154,7 @@ function tryWork(w,h,a,n,peers){
  const j=a.work;
  if(e.route)Route.record(w,j,design,plan||{ctx:Route.context(h,k,a,peers,range)});
  j.normal=(j.end-j.begin)+Math.max(2,Math.ceil(range(h,h.spots[k])/4));
+ if(e.experience&&e.learn)brain().before(w,a,j,plan?.ctx||Route.context(h,k,a,peers,range),!!tool);
  j.end+=tool?0:4;
  return true
 }
@@ -172,6 +180,7 @@ function arrive(w,h,a,j){
   result.before=change.before;result.after=change.after;S.updates++;
   push(e.archive,{f:d.f,reward},48)
  }
+ if(e.experience&&e.learn)brain().after(w,a,j,result);
  Route.observe(w,j,result);
  S.estimates++;if(ok===d.forecast)S.right++;
  S.tried++;S.bonus+=Math.max(0,extra);
@@ -342,6 +351,7 @@ function validate(w,check,units){
   list(e.weights,46)&&e.weights.length===46&&e.weights.every(x=>finite(x)&&Math.abs(x)<=4)&&
   list(e.archive,48)&&e.archive.every(x=>features(x.f)&&finite(x.reward))&&
   list(e.diary,14)&&list(e.receipts,8)&&list(e.forecasts,10)&&list(e.board,10)&&(!e.checkpoint||K.valid(e.checkpoint)),'ego data');
+ if(e.experience!==undefined)check(brain().valid(e.experience,w),'invalid learning state');
  if(w.v>=500)F.validate(w,check,units);else check(e.forge===undefined,'future program');
  if(w.v>=401)Route.validate(e,check,key,id,day);else check(e.route===undefined,'future route data');
  let trials=0;
@@ -357,6 +367,7 @@ function validate(w,check,units){
  for(const a of w.people){
   const j=a.work;
   if(j?.kind!=='egoTest')continue;
+  if(j.inquiry!==undefined)check(e.experience&&brain().tripOK(j.inquiry,j.k),'invalid prediction');
   trials++;verify(j.design,j.load.slice(0,2),a.home);
   const d=j.design,x=measure(...j.load.slice(0,2),d.op,d.k,d.f[5]);
   if(j.route!==undefined)check(e.route&&Route.trace(j.route,d,key)&&j.route.extra[2]===j.capacity/10,'route outbound');

@@ -110,8 +110,8 @@ final class WorldProject {
         }
         String next=optimizer.rewrite(source,ops,inserts);
         if(path.equals("index.html")){
-            next=next.replace("<title>EGO Genesis 1200.0</title>","<title>Genesis · Мир "+edition+"</title>\n<script src=\"ui/world800.js\"></script>\n<script src=\"ui/devices900.js\"></script>\n<script src=\"ui/school1000.js\"></script>")
-                .replace("<small class=\"build\">1200.0</small>","<small class=\"build\">Мир №"+edition+"</small>");
+            next=next.replace("<title>EGO Genesis 1200.1</title>","<title>Genesis · Мир "+edition+"</title>\n<script src=\"ui/world800.js\"></script>\n<script src=\"ui/devices900.js\"></script>\n<script src=\"ui/school1000.js\"></script>")
+                .replace("<small class=\"build\">1200.1</small>","<small class=\"build\">Мир №"+edition+"</small>");
         }else{
             if(a.length()==0)next+="\n;globalThis.World800?.hit("+index+");\n";
             for(int i=0;i<paths.length;i++)if(path.equals("ui/"+paths[i])){

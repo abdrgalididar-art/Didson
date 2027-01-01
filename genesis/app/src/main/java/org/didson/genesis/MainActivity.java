@@ -42,6 +42,7 @@ public class MainActivity extends Activity {
     private volatile String runningChat;
     private volatile boolean closed, enabled, importing;
     private WebView web;
+    private final ResearchClient research = new ResearchClient(this::evaluate);
 
     private File model() { return new File(getFilesDir(), "model.gguf"); }
 
@@ -88,7 +89,7 @@ public class MainActivity extends Activity {
             Intent i = new Intent(action == EXPORT || action == JOURNEY || action == WORKSHOP || action == BRANCH || action == SOURCE ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
             i.setType(action == SOURCE ? "application/zip" : action == BRANCH ? "application/vnd.android.package-archive" : action == WORKSHOP ? "text/html" : (action == EXPORT || action == JOURNEY) ? "application/json" : "*/*");
-            if (action == JOURNEY) i.putExtra(Intent.EXTRA_TITLE, "Genesis-1200-EGO.json");
+            if (action == JOURNEY) i.putExtra(Intent.EXTRA_TITLE, "Genesis-1200.1-EGO.json");
             if (action == BRANCH) i.putExtra(Intent.EXTRA_TITLE, "Genesis-1200-world.apk");
             if (action == SOURCE) i.putExtra(Intent.EXTRA_TITLE, "Genesis-1200-source.zip");
             if (action == WORKSHOP) i.putExtra(Intent.EXTRA_TITLE, "Genesis-" + BuildConfig.VERSION_NAME + "-EGO.html");
@@ -222,6 +223,10 @@ public class MainActivity extends Activity {
     }
 
     public class Bridge {
+        @JavascriptInterface public boolean materialSearch(int ticket, int task, int variant, int mat) {
+            return research.start(ticket, task, variant, mat);
+        }
+        @JavascriptInterface public void cancelMaterialSearch() { research.cancel(); }
         @JavascriptInterface public int route700(String raw) {
             if (raw == null || raw.length() > 24000) return -1;
             try {
@@ -396,12 +401,14 @@ public class MainActivity extends Activity {
     }
     @Override protected void onPause() {
         evaluate("window.spanLeave ? window.spanLeave('android') : window.persistWorld && window.persistWorld()");
+        research.pause();
         web.onPause();
         web.pauseTimers();
         super.onPause();
     }
     @Override protected void onResume() {
         super.onResume();
+        research.resume();
         web.onResume();
         web.resumeTimers();
         evaluate("window.spanReturn && window.spanReturn('android')");
@@ -409,6 +416,7 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         closed = true;
         nativeStop();
+        research.close();
         worker.shutdown();
         storage.shutdown();
         web.removeJavascriptInterface("GenesisAI");

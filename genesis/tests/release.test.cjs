@@ -13,7 +13,15 @@ test('Android asset bundle includes unique controls and a matching bridge for th
   for(const asset of ['ui/shell.js','ui/scene.js','ui/theme.css']){
     assert.ok(index.includes(asset));assert.ok(readText(asset).length);
   }
-  assert.ok(!readText('app/src/main/AndroidManifest.xml').includes('android.permission.INTERNET'));
+  const manifest=readText('app/src/main/AndroidManifest.xml');
+  const client=readText('app/src/main/java/org/didson/genesis/ResearchClient.java');
+  assert.deepEqual([...manifest.matchAll(/<uses-permission\s+android:name="([^"]+)"/g)].map(m=>m[1]),['android.permission.INTERNET']);
+  assert.ok(manifest.includes('android:usesCleartextTraffic="false"'));
+  assert.ok(java.includes('setBlockNetworkLoads(true)'));
+  assert.ok(java.includes('materialSearch(int ticket, int task, int variant, int mat)'));
+  assert.ok(client.includes('setInstanceFollowRedirects(false)'));
+  assert.ok(client.includes('https://ru.wikipedia.org/w/api.php?'));
+  assert.ok(client.includes('buf.size() + size > LIMIT'));
 });
 test('teaching on a paused world works in Russian and Kazakh, followed by a real two-stop journey',()=>{
   const {run}=load();

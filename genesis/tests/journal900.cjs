@@ -171,6 +171,15 @@ async function main(){
   await tapq('#uContact');await until('!!document.querySelector("#wBack")&&spanLocks.has("watch1200")');
   await screenshot('contact');await tapq('#wBack');
   await until('!document.querySelector("#watch1200")&&!spanLocks.has("watch1200")');
+  await tapq('#uEgo');
+  await until('!!document.querySelector("#egScene")');
+  assert(await evaluate('window.EgoField.enabled && document.querySelector(".egLearn").scrollWidth <= document.documentElement.clientWidth'));
+  await sleep(250);await screenshot('learning');
+  await tapq('[data-brain="research"]');
+  await until('!window.EgoField.enabled');
+  await tapq('[data-brain="research"]');
+  await until('window.EgoField.enabled');
+  await tapq('[data-pane="map"]');
   await tapq('#uBuild800');await sleep(350);await screenshot('browser-build');
   assert.deepEqual(errors,[]);console.log('GENESIS_1200_BROWSER_OK')
 }

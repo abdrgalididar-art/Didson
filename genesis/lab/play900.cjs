@@ -1,4 +1,4 @@
-// Standalone, offline edition. The Android bridge and signing do not exist in a browser.
+// Standalone edition with optional public lookups. The Android bridge and signing do not exist in a browser.
 'use strict';
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
 function build(root=path.resolve(__dirname,'..')){
@@ -15,7 +15,7 @@ function build(root=path.resolve(__dirname,'..')){
  // Insert scripts before the closing body using a callback. No $ substitutions.
  html=html.replace(/<\/body><\/html>\s*$/,()=>deferred.join('\n')+'\n</body></html>');
  html=html.replace(/src="(ui\/[\w.-]+\.ogg)"/g,(s,k)=>'src="data:audio/ogg;base64,'+fs.readFileSync(path.join(root,k)).toString('base64')+'"');
- html=html.replace('<head>',()=>'<head>\n<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; img-src data: blob:; media-src data: blob:; base-uri \'none\'; form-action \'none\'">');
+ html=html.replace('<head>',()=>'<head>\n<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; connect-src https://ru.wikipedia.org/w/api.php; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; img-src data: blob:; media-src data: blob:; base-uri \'none\'; form-action \'none\'">');
  assert(!/<(?:script|link|audio) [^>]*?(?:src|href)="ui\//i.test(html));
  assert(deferred.length>=1&&html.includes('g.Journal900='));
  const blocks=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];

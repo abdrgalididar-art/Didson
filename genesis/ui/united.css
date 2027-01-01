@@ -414,3 +414,13 @@ body.journalOpen>#union80,body.journalOpen>header{visibility:hidden}
 #watch1200 .wEntry{display:grid;grid-template-columns:24% 76%;padding:9px 0;border-bottom:1px solid #2a384d;font-size:14px}
 #watch1200 .wEntry span,#watch1200 .wNote{font-size:13px;color:#a1b6d4}
 #watch1200 .wNote{margin:15px 0}
+
+#union80 #uEgo{margin:9px 0;border:1px solid #426960;background:#133730;color:#f2fcf7}
+#union80 #uEgo small{color:#b4e6d6;min-width:0;overflow-wrap:anywhere}
+#union80 #uEgo .egOrb{color:#ffc56a}
+#union80 .egLearn{padding:12px;margin:10px 0 18px;background:#112d2c;border-radius:18px;border:1px solid #39605a}
+#union80 .egLearn h2{margin:0 0 10px;color:#ffe0a0;font-size:17px}
+#union80 .egLearn small{display:block;line-height:1.46;color:#bfdbcf;font-size:13px;margin:7px 0;overflow-wrap:anywhere}
+#union80 .egLearn .uBox{overflow-wrap:anywhere}
+#union80 .egLearn .egAction{width:100%;min-height:43px}
+#egScene{width:100%;height:auto;display:block;border-radius:12px;aspect-ratio:1160/600}

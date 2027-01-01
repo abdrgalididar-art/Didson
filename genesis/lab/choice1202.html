@@ -1,0 +1,149 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0b191b">
+<title>Выбор EGO · Genesis 1200.2</title>
+<style>
+:root{color-scheme:dark;--bg:#0b191b;--line:#2e4546;--text:#f0f2e9;--dim:#aec5c1;--mint:#8fe6c9;--sun:#ffda92}
+*{box-sizing:border-box}html{background:var(--bg);font:16px/1.4 system-ui,sans-serif;color:var(--text);font-variant-numeric:tabular-nums}
+body{margin:0;background:radial-gradient(ellipse 80% 50% at 30% 0%,#15313266,transparent);min-height:100vh}
+main{max-width:1070px;margin:auto;padding:26px 34px 40px}
+header,.row,.unit,.label,nav,footer,.play,.timeline{display:flex;align-items:center;gap:8px}header,.row,.label,footer{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;font-size:14px;color:var(--dim)}
+.brand{font-size:19px;display:flex;align-items:center;letter-spacing:-.4px;color:var(--text)}
+.brand b{margin-right:5px}.mark{width:20px;height:20px;background:var(--mint);border-radius:100%;display:inline-block;margin:0 18px 2px 0;box-shadow:12px 8px 0 -3px var(--sun)}
+h1,h2,p{margin:0}h1{font-size:clamp(29px,4.2vw,48px);font-weight:660;line-height:1.1;letter-spacing:-1.8px;margin:26px 0 10px}
+.lead{font-size:17px;max-width:69ch;color:#c6d8d3;text-wrap:pretty}
+.context{margin:26px 0 13px;gap:10px;flex-wrap:wrap}.meta{font-size:14px;color:var(--dim)}
+button{border:none;color:inherit;cursor:pointer;font:inherit;font-weight:590;border-radius:10px;min-height:42px;padding:0 16px;background:transparent;touch-action:manipulation;white-space:nowrap}
+button:hover{background:#2d4849}button:focus-visible,summary:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+nav{background:#17292b;border-radius:13px;padding:4px;gap:1px;color:#bdd2ce}
+nav [aria-pressed=true]{background:#36514e;color:#f8fcf4}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article{--accent:var(--mint);color:var(--text);border-radius:20px;overflow:hidden;background:#142d2c;border:1px solid #385b52;min-width:0}
+article+article{--accent:var(--sun);background:#202a2b;border-color:#465050}
+.head,.info{padding:16px 20px}.label{color:var(--accent);font-size:14px;font-weight:650}
+.status{color:var(--dim);font-size:13px;font-weight:460}.info{display:grid;gap:7px}.build{font-weight:630;font-size:17px}
+h2{font-size:clamp(20px,2.3vw,27px);line-height:1.17;margin-top:7px;letter-spacing:-.6px}
+canvas{display:block;width:100%;aspect-ratio:580/300;background:#9bc8c1;height:auto}
+.parts{color:var(--dim);font-size:14px}.yield{font-size:19px;line-height:1.2;font-weight:700;letter-spacing:-.3px;color:var(--accent)}
+.timeline{background:#122326;gap:14px;border-radius:16px;padding:10px;margin:14px 0;position:sticky;bottom:max(8px,env(safe-area-inset-bottom));box-shadow:0 4px 18px #03141580;border:1px solid var(--line)}
+.play{color:#0a3024;justify-content:center;background:var(--mint);min-width:148px}.play:hover{background:#a6f2d8}
+.timeline>span{color:var(--dim);margin-left:auto;font-size:14px}
+.days{display:flex;gap:3px}.days button{padding:0 14px;min-width:44px;color:#b9d1ca}
+.days [aria-pressed=true]{background:#34524f;color:#fff}
+details{margin-top:14px;color:#b3c9c4}summary{font-size:15px;font-weight:530;color:var(--mint);cursor:pointer;min-height:38px;padding:7px 0}
+details p{margin:9px 0;max-width:82ch;font-size:15px}
+footer{margin-top:16px;color:#94aca7;font-size:13px}
+@media(max-width:780px){main{padding:18px 18px 28px}.pair{gap:10px}.timeline>span{display:none}.timeline{justify-content:space-between}.build{font-size:15px}.head,.info{padding:12px 14px}.label{font-size:13px}.status{font-size:12px}.parts{font-size:13px}}
+@media(max-width:640px){
+main{padding:13px 12px 26px}header{padding:0 3px 11px;font-size:12px}.brand{font-size:16px}.mark{width:16px;height:16px;margin-right:15px}
+h1{margin:15px 0 6px;font-size:clamp(23px,7.4vw,31px);letter-spacing:-1px}.lead{font-size:14px;line-height:1.35}
+.context{margin:12px 0 9px;gap:7px}nav{width:100%;font-size:14px;padding:3px}nav button{min-height:35px;flex:1;padding:0 8px}.meta{font-size:12px;padding-left:2px}
+.pair{grid-template-columns:minmax(0,1fr)}article{border-radius:15px}.head{padding:9px 12px}.info{padding:9px 12px 11px;gap:3px}
+h2{font-size:20px;margin-top:3px}canvas{max-height:clamp(114px,36vw,190px);object-fit:cover;object-position:50% 54%}
+.yield{font-size:15px;line-height:1.25}.parts{font-size:12px}.info .row{display:block}
+.timeline{border-radius:13px;margin:10px 0;padding:6px;gap:2px}.play{min-width:0;padding:0 10px}.days button{min-width:34px;padding:0 6px}.timeline button{font-size:14px;min-height:41px}.days{gap:1px}
+footer{flex-wrap:wrap;font-size:12px}details p{font-size:14px}
+}
+@media(max-width:360px){.timeline button{font-size:13px;padding:0 6px}.days button{min-width:28px}.parts{font-size:11px}.lead{font-size:13px}}
+</style></head><body>
+<main>
+<header><div class="brand"><i class="mark"></i><b>EGO</b>Genesis</div><span>Версия 1200.2</span></header>
+<h1>Один мир, два решения</h1>
+<p class="lead">У жителей одинаковые запасы и опыт. Посмотрите, что они построят, если при выборе проекта учесть прогноз сети или убрать его.</p>
+<div class="row context">
+<nav aria-label="Поселение"><button>Ключ</button><button>Остров</button><button>Заря</button></nav>
+<div class="meta" id="info"></div></div>
+<div class="pair" id="panels"></div>
+<div class="timeline">
+<button class="play" id="play">Запустить</button><span>Испытания</span>
+<div class="days" aria-label="Ход проекта"><button>Старт</button><button aria-label="Первое испытание">1</button><button aria-label="Второе испытание">2</button><button aria-label="Третье испытание">3</button><button aria-label="Четвёртое испытание">4</button></div>
+</div>
+<details><summary>Как сравниваются решения</summary>
+<p>Каждая вкладка открывает один из трёх сохранённых моментов игры. Обе копии начинают за один шаг до решения. При первом выборе во второй копии вклад нейросети в оценку проектов равен нулю. Дальше в обеих копиях действуют обычные правила Genesis.</p>
+<p id="reason"></p>
+<p>Игра считает результат прямо на устройстве. Урок прибавляет ученику один пункт мастерства. Еду, воду и сырьё жители собирают из местных запасов. Прибавка сил уменьшает усталость. В счёт идёт только работа показанного устройства.</p>
+<p>Для сравнения выбраны случаи, где меняется цель, а оба устройства проходят испытания. Нельзя по этим примерам судить, какой выбор всегда лучше. Основная игра и её сохранения здесь не меняются.</p>
+</details>
+<footer><span>Работает без интернета</span><span id="seed"></span></footer>
+<noscript>Для запуска откройте этот файл в браузере с JavaScript.</noscript>
+</main>
+<!--ENGINE-->
+<script>
+(function(){
+'use strict';
+const samples=/*SAMPLES*/null;
+const P=EgoPurpose,R=GenesisUnited,Q=EgoResearch,F=EgoField;
+const $=t=>document.querySelector(t),buttons=s=>[...document.querySelectorAll(s)];
+const tabs=buttons('nav button'),days=buttons('.days button');
+const goals=['Сберечь еду','Создать запас воды','Добыть сырьё','Вернуть силы','Передать опыт'];
+const variants=n=>n%10===1&&n%100!==11?'вариант':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'варианта':'вариантов';
+let key=0,tick=0,pair,playing=false,id=0,frame;
+$('#panels').innerHTML=[0,1].map(i=>'<article><div class="head"><div class="label">'+(i?'Без прогноза':'С прогнозом EGO')+'<span class="status"></span></div><h2></h2></div><canvas width="1160" height="600" aria-label="Поселение и устройство"></canvas><div class="info"><div class="build"></div><div class="parts"></div><div class="yield"></div></div></article>').join('');
+const boxes=buttons('article');
+function step(w){
+ if(w.tick%8===0){const q=Q.question(w);if(q)Q.resolve(w,q,null,R.ego.measure,'disabled')}
+ R.step(w)
+}
+function branch(first){
+ const w=JSON.parse(JSON.stringify(samples[key].world)),saved=P.decide;
+ R.validateImport(w);
+ if(!first)P.decide=(w,note)=>{
+  const b=w.ego.purpose,n=b.steps;
+  try{b.steps=0;saved(w,note)}finally{b.steps=n}
+ };
+ try{step(w)}finally{P.decide=saved}
+ return {w,p:w.ego.purpose.plan}
+}
+function reset(){
+ pair=[branch(true),branch(false)];tick=0;
+ const {w,p}=pair[0],alt=pair[1].p;
+ if(alt.d.join()!==p.original.join()||alt.i!==p.town||alt.d[0]===p.d[0]||alt.i!==p.i)throw Error('Проверка выбора');
+ const stepCount=w.ego.purpose.steps;
+ $('#reason').textContent='К моменту выбора сеть обновила веса '+stepCount+' раз. Перед сборкой EGO сравнила '+p.count+' '+variants(p.count)+'. '+(p.origin>=0?'Жители взяли за основу чертёж из поселения «'+w.homes[p.origin].name+'» и проверили его на месте.':'Для сборки жители подбирают материалы, доступные в своём поселении.');
+ $('#seed').textContent='Мир '+samples[key].key.split('-')[0]+' · день '+(p.day+1);
+ tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===key));
+}
+const qty=(n,i)=>i===4?n+' '+(n===1?'урок':n<5?'урока':'уроков'):['Еда','Вода','Сырьё','Силы'][i]+' +'+n;
+function update(){
+ const {p,w}=pair[0];
+ $('#info').textContent='День '+(w.day+1)+'  ·  '+w.homes[p.i].name+'  ·  '+p.count+' '+variants(p.count);
+ for(let i=0;i<2;i++){
+  const {p,w}=pair[i],v=w.ego.purpose.sites[p.i].active;
+  const box=boxes[i],put=(k,value)=>box.querySelector(k).textContent=value;
+  const [k,l,a,b,j]=p.d;
+  F.selected=p.i;F.paint(w,box.querySelector('canvas'));
+  put('h2',goals[k]);
+  put('.build',P.title(p.d));
+  put('.parts',R.names[a]+' + '+R.names[b]+'  ·  '+P.joints[j]);
+  put('.status',v?.kept?'Оставили':v?'Испытания '+v.rounds+'/4':'Проект');
+  put('.yield',v?.uses?v.output.map((q,m)=>q?qty(q,m):'').filter(Boolean).join('  ·  '):!v?'Идёт сборка':v.rounds?'Пока нет результата':'Готово к испытаниям');
+ }
+ days.forEach((b,i)=>b.setAttribute('aria-pressed',i===Math.floor(tick/120)));
+ $('#play').textContent=playing?'Пауза':tick===480?'Сначала':tick>72?'Продолжить':'Запустить';
+}
+function seek(t){
+ if(t<tick)reset();
+ for(;tick<t;tick++)pair.forEach(x=>step(x.w));
+ if(t===480){playing=false;pair.forEach(x=>R.validateImport(x.w))}
+ update()
+}
+function stop(){playing=false;cancelAnimationFrame(id)}
+function animate(now){
+ if(!playing)return;
+ const next=Math.min(480,tick+Math.min(6,Math.floor((now-frame)/19)));
+ if(next!==tick){frame+=19*(next-tick);seek(next)}
+ if(playing)id=requestAnimationFrame(animate)
+}
+$('#play').onclick=()=>{
+ if(playing){stop();update();return}
+ if(tick===480)seek(0);
+ playing=true;frame=performance.now();update();id=requestAnimationFrame(animate)
+};
+days.forEach((b,i)=>b.onclick=()=>{stop();seek(i*120)});
+tabs.forEach((b,i)=>b.onclick=()=>{stop();key=i;reset();seek(72)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();update()}});
+reset();seek(72)
+})();
+</script></body></html>

@@ -92,6 +92,33 @@ async function main(){
    }
    await press('#wOld');await until('s.united.people[0].inquiry.results.join("")==="2"');
    await press('#wBack');await press('#uPause');await until('s.united.tick>180&&!paused');
+   // Use the exact release modules and compare the same decisions made in
+   // two copies of a world, with the network ranking withheld only once.
+   const fork=path.join(profile,'research.html');
+   fs.writeFileSync(fork,require('../lab/case1200.cjs').compareGoals());
+   console.log('GOALS_HTML',require('node:crypto').createHash('sha256').update(fs.readFileSync(fork)).digest('hex'));
+   await send('Page.navigate',{url:pathToFileURL(fork).href});
+   await until('document.querySelector(".yield")?.textContent.length>0');
+   for(const width of [320,384,1024]){
+    await metrics(width,840);await sleep(200);
+    assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));
+    await screenshot('goals-'+width)
+   }
+   await metrics(384,840);
+   const expected=[['4 урока','Еда +4  ·  1 урок'],['Вода +1  ·  Силы +20','Вода +5  ·  Силы +4'],['Сырьё +8','Вода +4  ·  Сырьё +1']];
+   for(let i=0;i<3;i++){
+    await press('nav button:nth-child('+(i+1)+')');
+    await until('document.querySelectorAll("nav button")['+i+'].ariaPressed==="true"');
+    for(const k of [1,2,3,4]){
+     await press('.days button:nth-child('+(k+1)+')');
+     await until('document.querySelectorAll(".days button")['+k+'].ariaPressed==="true"')
+    }
+    assert.deepEqual(await evaluate('Array.from(document.querySelectorAll(".yield"),x=>x.textContent)'),expected[i]);
+    await screenshot('decision-'+i)
+   }
+   await press('#play');await until('document.querySelector("#play").textContent==="Пауза"');
+   await press('#play');await until('document.querySelector("#play").textContent!=="Пауза"');
+   console.log('CHOICE_1202_REPLAY_OK');
    assert.deepEqual(errors,[]);console.log('GENESIS_1200_DEMO_OK');return
   }
   if(process.argv.includes('--decision')){

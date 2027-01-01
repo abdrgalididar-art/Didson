@@ -65,3 +65,5 @@ if(require.main===module){
  console.log('CONTACT_REPLAY_OK',raw.map(s=>JSON.parse(s).world.tick))
 }
 module.exports={capture,make,files};
+// The paired research example runs separately from the contact demo.
+module.exports.compareGoals=()=>require('./choice1202.cjs').build();

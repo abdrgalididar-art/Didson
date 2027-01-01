@@ -13,7 +13,7 @@ permissions:
   actions: read
 jobs:
   contact:
-    if: "${{ !contains(github.event.head_commit.message, '[play 1200.0]') && !contains(github.event.head_commit.message, '[verify 1200.0]') }}"
+    if: "${{ !contains(github.event.head_commit.message, '[play field]') && !contains(github.event.head_commit.message, '[verify field]') }}"
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -46,8 +46,8 @@ jobs:
         project: [app]
     timeout-minutes: 18
     env:
-      GENESIS_SIGNED: ${{ (contains(github.event.head_commit.message, '[play 1200.0]') || contains(github.event.head_commit.message, '[verify 1200.0]')) && '1' || '0' }}
-      GENESIS_PLAY: ${{ contains(github.event.head_commit.message, '[play 1200.0]') && '1' || '0' }}
+      GENESIS_SIGNED: ${{ (contains(github.event.head_commit.message, '[play field]') || contains(github.event.head_commit.message, '[verify field]')) && '1' || '0' }}
+      GENESIS_PLAY: ${{ contains(github.event.head_commit.message, '[play field]') && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -61,14 +61,14 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 53035517049
-          name: Genesis-1200.0
+          run-id: 53103600578
+          name: Genesis-Field-Android
           path: ${{ runner.temp }}/release/
       - name: Match the release checksum
         if: env.GENESIS_SIGNED == '1'
         run: |
           cd "$RUNNER_TEMP/release"
-          echo '32247b66eb9cf6f096d939827b32653fcd60716e15355891a1278d65d66a4126  EGO-Genesis-1200.0.apk' | sha256sum -c -
+          echo '2a4d0af94f1ee1dd53cfa1b039e95c0028fd59237fb3422b7185341356cc9823  EGO-Genesis-1200.3.apk' | sha256sum -c -
       - uses: gradle/actions/setup-gradle@v4
         if: env.GENESIS_SIGNED != '1'
         with:

@@ -26,6 +26,10 @@ def capture():
     raise ET.ParseError('launcher busy')
  return tree
 def find(text,swipe=False,tries=10):
+ # Reports above the switch vary with real discoveries and online sources.
+ # Scroll by less than a screen at a time until the requested control is on screen.
+ report=swipe and text in ('Как учатся жители','Включить поиск','Выключить поиск','Обучение на походах')
+ if report:tries=max(tries,15)
  missed=0
  for i in range(tries):
   try:
@@ -38,6 +42,7 @@ def find(text,swipe=False,tries=10):
    if text.lower() in t.lower() and n.get('enabled')=='true':
     a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds')))
     if d<=b or c<=a:continue
+    if report and (b+d)//2>=1880:break
     # WebView exposes clipped cards in the accessibility tree even when the
     # fixed bottom tabs intercept their centre on the 1080x2160 emulator.
     if swipe and text in ('Разум EGO','Выключить поиск','Включить поиск','Кто здесь?','Изобретения','Автосборка EGO','Школа мастеров','Цена решения','APK №2 готов','Сборка на телефоне') and (b+d)//2>=1880:
@@ -48,7 +53,9 @@ def find(text,swipe=False,tries=10):
     print('FOUND',text,t[:80],flush=True)
     return str((a+c)//2),str((b+d)//2)
   missed+=1
-  if swipe and missed in [2,4,7]:shell('input','swipe','485','1670','485','980','440')
+  if report:
+   shell('input','swipe','485','1650','485','960','570')
+  elif swipe and missed in [2,4,7]:shell('input','swipe','485','1670','485','980','440')
   time.sleep(1)
  raise RuntimeError('Not visible: '+text)
 def tap(text,**opts):

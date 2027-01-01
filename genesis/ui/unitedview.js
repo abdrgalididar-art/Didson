@@ -647,6 +647,8 @@ function paint(w,now){
   path(d,'',open?'#78533865':'#35504444',open?5:2);path(d,'',a.closed>w.day||b.closed>w.day?'#b55336':open?'#f5cc90':'#f2e3b477',open?2.9:1.5,[4,4])
  }
  crossing(w);
+ const linkList=!stockMode&&field?.paintLink?(w.ego?.discovery?.roads||[]).filter(v=>local(v.p.i)):[];
+ for(const v of linkList)field.paintLink(w,v,ctx,p=>p.x,p=>p.y);
  for(const h of w.homes){
   if(!local(h.i))continue;
   const {x,y,active,i}=h;
@@ -673,6 +675,10 @@ function paint(w,now){
   const width=19+name.length*6.2;
   plate(x-width/2,y-60,width,16,h.closed>w.day?'#873e2f':active?'#133838f5':'#26443db3',6);
   txt(x,y-51,name,active?'#fff4d7':'#c6dfce',10);
+ }
+ for(const v of linkList){
+  const p=window.EgoDiscovery.center(w,v.p);
+  field.marker(v,ctx,p.x,p.y)
  }
  if(!stockMode)window.Journal900?.paint(w,ctx,bank,paused?0:now);
  for(const p of w.trails.spots)if(local(p.at)&&p.founder)trailIcon(p,p.x,p.y,6,false);
@@ -791,7 +797,7 @@ function save(w){
  let prior=false;try{prior=!!localStorage.getItem('genesis.before120')}catch(_){}
  let original=false;
  try{original=!!localStorage.getItem('genesis.before100')}catch(_){}
- return box('Единый мир · 1200.2','День '+(w.day+1)+' · такт '+w.tick+' · '+(paused?'на паузе':'идёт расчёт'),'Сети учатся на походах. Модель GGUF для советов можно подключить в разделе «Разум EGO» → «Память».')+
+ return box('Единый мир · 1200.3','День '+(w.day+1)+' · такт '+w.tick+' · '+(paused?'на паузе':'идёт расчёт'),'Сети учатся на походах. Модель GGUF для советов можно подключить в разделе «Разум EGO» → «Память».')+
  sub('Пока меня нет','<p>При возвращении считаем один день за 10 минут отсутствия, до '+spanMax+' дней. Пауза останавливает расчёт.</p>'+
  control('away',spanEnabled?'Отключить расчёт в отсутствие':'Включить расчёт в отсутствие')+
  control('advance','Прожить 10 дней без вмешательства')+
@@ -901,9 +907,39 @@ function studySource(w){
 }
 const fmtLearn=x=>x.toFixed(1).replace('.',',');
 const cargo=k=>k?'воды':'еды';
+function roadReport(w,v){
+ const D=window.EgoDiscovery,b=w.ego?.discovery;
+ if(!D||!b)return '';
+ const recent=b.log.find(x=>x.event===2||x.event===1);
+ const p=v?.p||b.plan;
+ if(!p&&!recent)return '';
+ let html='<div class="egRoad"><div class="egLabel">Новые пути</div>';
+ if(p){
+  const phase=v?(v.kept?'Оставили':'Проверка · день '+(1+w.day-v.born)):'Замысел';
+  const recorded=['в пути ушло '+p.volume+' такт.','нагрузка с грузом составила '+p.volume+' ед.',
+   'с грузом не успели до заката · '+p.volume,'возвращались без груза · '+p.volume][p.k];
+  const result=['Сэкономлено тактов','Снижение нагрузки','Доставок до заката благодаря тропе','Отменено лишних выходов'][p.k];
+  const n=v?.gain[p.k]||0;
+  html+='<h3>'+esc(D.label(w,p))+'</h3><div class="egBrass">'+esc(D.titles[p.k])+' · '+esc(R.names[p.mat])+' · '+phase+'</div>'+
+   '<p>За '+p.n+' переходов '+recorded+'.</p><b>'+esc(D.goal(p))+'</b>'+
+   '<div class="egMeasure"><i style="width:'+Math.min(100,Math.round(100*n/p.target))+'%"></i></div>'+
+   '<strong>'+result+' · '+n+' / '+p.target+'</strong>';
+  if(p.also){
+   const [k,num]=p.also;
+   html+='<small>Вторая цель · '+esc(D.goal({k,target:num}))+' · выполнено '+(v?.gain[k]||0)+' из '+num+'.</small>'
+  }
+  if(v&&!v.kept)html+='<small>Через шесть дней жители решат, оставить ли постройку.</small>';
+  if(p.changed)html+='<small>Прогноз изменил место. Без него победил бы путь «'+esc(D.label(w,{i:p.other[0],e:p.other[1]}))+'».</small>'
+ }
+ if(recent&&(!v||recent.day!==v.born||recent.event===2))html+='<small>День '+(recent.day+1)+' · '+esc(D.label(w,recent))+' · '+(recent.event===2?'разобрали и вернули деталь':'сохранили путь')+' ('+recent.done+'/'+recent.target+(recent.also?' и '+recent.second+'/'+recent.also[1]:'')+').</small>';
+ const trust=D.trust(b);
+ return html+'<small>Сохранено путей за всё время — '+b.kept+'. Разобрано — '+b.removed+'.</small><small>Проверено прогнозов движения — '+b.seen+'. '+(trust.ok?'Сеть участвует в выборе.':'Сеть пока наблюдает.')+' Изменений выбора — '+b.changed+'.</small></div>'
+}
 function fieldLine(w){
  const b=w.ego.experience,t=b?.tests[0],q=field.active(w);
  if(q)return 'Ищу «'+q.query+'»';
+ const v=field.link?.(w);
+ if(v&&w.day-v.born<=1)return window.EgoDiscovery.label(w,v.p)+' · '+window.EgoDiscovery.titles[v.p.k];
  if(currentPlan(w))return aimText(w);
  if(t)return (t.live?'Википедия':'Заметка')+' · '+R.names[t.mat]+' для '+cargo(t.k)+' · '+t.plus+' из '+t.n;
  if(b?.last)return 'Ожидала '+fmtLearn(b.last.guess)+' · принесли '+b.last.y+' ед.';
@@ -932,13 +968,14 @@ function fieldPanel(w){
   'Учтено походов — '+r.length+'. Средняя ошибка — '+err(0)+' ед. У обычного среднего — '+err(1)+' ед.')
  }).join(''):'';
  const initiative=w.ego.purpose,focus=currentPlan(w);
- const headline=focus?w.homes[focus.i].name+' · '+purposeView.goals[focus.d[0]]:'Изучаю потребности поселений';
+ const link=field.link?.(w),showLink=link&&field.selected==null&&(field.road!=null||!focus||w.day-link.born<=1);
+ const headline=showLink?window.EgoDiscovery.goal(link.p):focus?w.homes[focus.i].name+' · '+purposeView.goals[focus.d[0]]:'Изучаю потребности поселений';
  const stats=initiative?arStats([initiative.built,'собрано'],[initiative.kept,'оставлено'],[initiative.copied,'перенято'])+
   '<small>Сеть изменила замысел '+initiative.changed+' раз. Из них смена цели — '+initiative.redirected+'.</small>':'';
  return '<section class="egLearn"><div class="egLabel">Цель EGO</div><h2>'+esc(headline)+'</h2><canvas id="egScene" width="1160" height="600" aria-label="Поселение крупным планом"></canvas>'+
-  projectReport(w)+stats+studySource(w)+egoButton('research',field.enabled?'Выключить поиск':'Включить поиск')+
+  (showLink?roadReport(w,link):'')+projectReport(w)+stats+studySource(w)+egoButton('research',field.enabled?'Выключить поиск':'Включить поиск')+
   '<small>'+(field.enabled?'В Википедию отправляется только тема о предметах. До 10 запросов в сутки.':'EGO использует опыт жителей и встроенные заметки.')+'</small>'+
-  '<h2>Обучение на походах</h2><p>'+lead+'</p>'+result+changes+arStats([num(b?.actual),'походы'],[num(b?.sim),'проб в модели'],[num(b?.changes),'смен выбора'])+
+  (showLink?'':roadReport(w,link))+'<h2>Обучение на походах</h2><p>'+lead+'</p>'+result+changes+arStats([num(b?.actual),'походы'],[num(b?.sim),'проб в модели'],[num(b?.changes),'смен выбора'])+
   info+'<small>Веса меняют испытания и походы. После шести походов с этим грузом EGO может изменить выбор, если ошибка снизилась больше чем на 5% относительно среднего. При дефиците или нехватке сил действуют обычные правила.</small></section>'
 }
 function egoStrip(w){
@@ -1105,7 +1142,7 @@ function frame(){
   $('uBuild700').hidden=trailMode||w.v!==600;
   if(!trailMode)put('uBuildText','Код №'+(window.GenesisGenome?.active?2+window.GenesisGenome.current.edition:R.ferry.policy.revision)+'　·　'+(w.ferry?.trips?'Доставок '+w.ferry.arrivals:'Правило переправы'));
   const city=R.city.get(w);$('uVillage').hidden=trailMode||!city?.on;
-  if(city)put('uVillageStatus','1200.2　·　'+(city.edition?'Проект №'+city.edition+'　·　Сделок '+city.counters.deals:'Жители учатся и строят'));
+  if(city)put('uVillageStatus','1200.3　·　'+(city.edition?'Проект №'+city.edition+'　·　Сделок '+city.counters.deals:'Жители учатся и строят'));
   $('uDemo').hidden=trailMode||!w.ego?.on;$('uForge').hidden=trailMode||!w.ego.forge;markup('uForge',studio.strip(w));markup('uEgo',egoStrip(w));$('uEgo').hidden=trailMode;markup('uCrew',ribbon(w));$('uCrew').hidden=trailMode;
   markup('uStats','<span>Жители <strong>'+w.people.length+'</strong></span><span>Дома <strong>'+n+'</strong></span><span>Поколение <strong>'+w.depth+'</strong></span>');
   put('uPause',paused?'▶':'Ⅱ');$('uPause').setAttribute('aria-label',paused?'Продолжить':'Пауза');
@@ -1159,7 +1196,7 @@ function tick(time){
 function changed(){
  window.GenesisWatch?.close();window.Academy1000?.close();window.GenesisPortable.closeDemo();
  const active=!!s.united;document.body.classList.toggle('united80',active);root.hidden=!active;
- if(field)field.selected=null;
+ if(field){field.selected=null;field.road=null}
  cancelAnimationFrame(raf);studio.reset();routeTest=null;ticket=null;lastReply='';after=Date.now()+5000;selectedMind='';egoPage='trials';baseCamp=0;board='water';bank=0;which=skill=-1;section="ford";stockMode=false;trailMode=false;trail=-1;comparison=null;village=-1;chosen='';put('uAnswer','');$('uAsk').value='';
  put('modelFlag',active?'Мир':window.GenesisAI?.isModelEnabled?.()?'GGUF':'Локально');
  if(active){show('map');raf=requestAnimationFrame(tick)}
@@ -1216,8 +1253,13 @@ canvas.onclick=e=>{
   if(s.united.ego?.purpose&&field?.supported){
    for(const site of s.united.homes)if(local(site.i)&&site.active&&field.planAt(s.united,site.i)){
     const pos=purposeView.point(site);
-    if(Math.hypot(pos.x-x,pos.y-7-y)<14){field.selected=site.i;egoPage='trials';show('ego');return}
+    if(Math.hypot(pos.x-x,pos.y-7-y)<14){field.road=null;field.selected=site.i;egoPage='trials';show('ego');return}
    }
+  }
+  if(field?.supported)for(const v of s.united.ego?.discovery?.roads||[]){
+   if(!local(v.p.i))continue;
+   const p=window.EgoDiscovery.center(s.united,v.p);
+   if(Math.hypot(p.x-x,p.y-6-y)<9){field.selected=null;field.road=v.id;egoPage='trials';show('ego');return}
   }
   const pin=window.Journal900?.hit(s.united,x,y);
   if(pin>=0){opening900(pin);return}
@@ -1246,7 +1288,7 @@ root.addEventListener('click',e=>{
  if(d.witness)return opening1200(d.witness);
  if(d.rate){window.GenesisWatch?.cancel();notice=''}
  if(studio.onClick(d,s.united))return;
- if(d.ego){if(field)field.selected=null;if(d.person)selectedMind=d.person;egoPage=d.ego;return show('ego')}
+ if(d.ego){if(field){field.selected=null;field.road=null}if(d.person)selectedMind=d.person;egoPage=d.ego;return show('ego')}
  if(d.mind){selectedMind=d.mind;frame();return}
  if(d.brain){
   const k=d.brain,api=window.GenesisAI,w=s.united;

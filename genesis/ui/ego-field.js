@@ -64,6 +64,7 @@ function pulse(w){
  if(!validWorld(w)){cancel();return}
  const b=B.ensure(w.ego);
  g.EgoPurpose?.enable(w);
+ g.EgoDiscovery?.enable(w);
  if(!job&&w.day>=(b.revisit||0)){
   const q=Q.question(w);
   if(q)request(w,q)
@@ -82,7 +83,8 @@ globalThis.EgoField.paint=function(w,node){
  const b=w.ego.experience||{},ctx=node.getContext('2d');
  ctx.save();ctx.setTransform(2,0,0,2,0,0);
 function selected(){
- const focus=globalThis.EgoField.focus?.(w);
+ const f=globalThis.EgoField,r=f.link?.(w);
+ const focus=r&&f.selected==null&&(f.road!=null||w.day-r.born<=1)?r.p:(f.focus?.(w)||r?.p);
  if(focus){
   const person=w.people.find(a=>a.home===focus.i&&a.work?.kind==='prototype')||w.people.find(a=>a.home===focus.i);
   if(person)return person
@@ -160,6 +162,8 @@ function draw(){
  for(const spot of h.spots){
   const x=X(spot),y=Y(spot);path([[282,169],[(x+282)/2+6,(y+169)/2-3],[x,y]],'#d4ba77',13)
  }
+ const roads=w.ego?.discovery?.roads?.filter(v=>v.p.i===h.i)||[];
+ for(const r of roads)globalThis.EgoField.paintLink(w,r,ctx,X,Y,2.4);
  for(const [x,y,z] of [[25,137,79],[69,112,45],[92,155,67],[34,184,56],[498,117,51],[547,148,87],[470,167,46],[519,204,61],[547,263,95],[75,257,57],[28,282,82]])fir(x,y,z);
  for(let i=0;i<3;i++){
   const x=X(h.spots[0])+i*13-10,y=Y(h.spots[0])+i*6;
@@ -181,6 +185,10 @@ function draw(){
  ctx.fillStyle='#8d5432';ctx.fillRect(268,88,9,21);
  for(let i=0;i<3;i++){const phase=(anim*.5+i/3)%1;ctx.globalAlpha=.9*(1-phase);oval(272+phase*12,88-phase*29,4+phase*7,4+phase*4,'#fffae1')}ctx.globalAlpha=1;
  for(let i=0;i<Math.min(6,Math.ceil(h.bin[1].length/4));i++){const x=340+i*5;path([[x,165],[x,153]],'#815434',5);oval(x,153,3,2,'#76dbd2')}
+ for(const r of roads){
+  const q=globalThis.EgoDiscovery.center(w,r.p);
+  if(X(q)>6&&X(q)<574&&Y(q)>45&&Y(q)<302)globalThis.EgoField.marker(r,ctx,X(q),Y(q),2.6)
+ }
  const project=globalThis.EgoField.planAt?.(w,h.i);
  if(project){
   const place=globalThis.EgoPurpose.point(h),px=X(place),py=Y(place);
@@ -280,4 +288,54 @@ function draw(){
   }
   c.restore()
  }
+})(globalThis);
+
+// Actual links in the world, shared by the atlas and the settlement close-up.
+(function(g){
+ const F=g.EgoField,D=g.EgoDiscovery;
+ if(!D)return;
+ F.road=null;
+ F.link=w=>{
+  const roads=w.ego?.discovery?.roads||[];
+  if(F.selected!=null)return roads.find(v=>v.p.i===F.selected);
+  return roads.find(v=>v.id===F.road)||roads[0]
+ };
+ F.paintLink=function(w,v,c,X,Y,zoom=1){
+  const h=D.from(w,v.p),end=D.to(w,v.p),x=X(h),y=Y(h),dx=X(end)-x,dy=Y(end)-y;
+  const len=Math.hypot(dx,dy),k=v.p.k,ink='#4a4138';
+  const color=['#ffe1a4','#ffb967','#98e3d0','#f3c1a1'][k];
+  c.save();c.translate(x,y);c.rotate(Math.atan2(dy,dx));c.scale(zoom,zoom);
+  const d=len/zoom;
+  const line=(a,b,u,r,p,z)=>{
+   c.beginPath();c.moveTo(a,b);c.lineTo(u,r);c.strokeStyle=p;c.lineWidth=z;c.stroke()
+  };
+  if(k<3){
+   line(0,0,d,0,'#544130a1',6);
+   line(0,-.2,d,-.2,k===2?'#487665':'#a5673a',4.4);
+   if(k===0)for(let t=2;t<d;t+=2.4)line(t,-2,t,1.8,color,1.7);
+   if(k===1){
+    for(let t=2;t<d;t+=4)line(t,-2,t,2,'#dec896',1.4);
+    for(const s of [-1,1])line(0,s,d,s,ink,.7)
+   }
+   if(k===2)for(let t=3;t<d;t+=5){
+    line(t-1,-1.3,t+1,0,color,.95);line(t-1,1.3,t+1,0,color,.95)
+   }
+  }else{
+   for(let t=3;t<d;t+=4)line(t-1,0,t+1,0,'#ffe4ac',1.4)
+  }
+  c.restore()
+ };
+ F.marker=function(v,c,x,y,zoom=1){
+  const ink='#513c26',color=v.kept?'#9bedd1':'#ffda75';
+  c.save();c.translate(x,y);c.scale(zoom,zoom);
+  c.fillStyle='#17342a66';c.beginPath();c.ellipse(0,0,5,1.6,0,0,7);c.fill();
+  c.fillStyle=ink;c.fillRect(-1,-11,2,11);c.fillStyle='#ca9257';c.fillRect(-.4,-10,.8,10);
+  c.beginPath();c.moveTo(-3.5,-11);c.lineTo(3.5,-11);c.lineTo(6,-8);c.lineTo(3.5,-5);c.lineTo(-3.5,-5);c.closePath();
+  c.strokeStyle=ink;c.lineWidth=1.2;c.fillStyle=color;c.fill();c.stroke();
+  c.fillStyle=ink;
+  if(v.kept){
+   c.beginPath();c.moveTo(-1.7,-8);c.lineTo(-.2,-6.8);c.lineTo(2.3,-9.5);c.stroke()
+  }else for(let j=0;j<2;j++)c.fillRect(-1+j*2.4,-8.7,1.4,1.4);
+  c.restore()
+ };
 })(globalThis);

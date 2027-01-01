@@ -435,3 +435,11 @@ body.journalOpen>#union80,body.journalOpen>header{visibility:hidden}
 #union80 .egPast>div{padding:9px 0;border-top:1px solid #36504d}
 #union80 .egPast small{display:block;margin:2px 0 0}
 #union80 .egLearn small+h2{margin-top:20px}
+#union80 .egRoad{margin:14px 0 17px;border-top:1px solid #43635a;padding:13px 0 0;color:#d8eee7;font-size:14px;line-height:1.38}
+#union80 .egRoad h3{margin:5px 0;font-size:19px;line-height:1.15;color:#ffe3a8}
+#union80 .egRoad .egBrass{font-size:13px;color:#f4cd97}
+#union80 .egRoad p{margin:8px 0}
+#union80 .egRoad small{line-height:1.38;margin-top:6px;display:block}
+#union80 .egRoad strong{font-size:15px;color:#9becd0}
+#union80 .egMeasure{border-radius:10px;background:#37514a;height:7px;overflow:hidden;margin:10px 0 6px}
+#union80 .egMeasure i{display:block;height:100%;background:#8de5c4}

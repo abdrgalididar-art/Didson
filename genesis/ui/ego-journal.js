@@ -145,7 +145,7 @@ function open(w,i,give){
  const p=C.program();
  active=p[i]?C.key(p[i]):'';page=0;gift=give;focus=document.activeElement;
  modal=document.createElement('div');modal.id='journal900';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Изобретения');
- modal.innerHTML='<main><header><button id="jBack">‹　К карте</button><strong id="jDay"></strong></header><div id="jList"></div><div id="jOver"></div><h1 id="jTitle"></h1><div id="jArt"></div><div id="jStats"></div><nav id="jTabs"><button data-page="0">В мире</button><button data-page="1">Чертёж</button><button data-page="2">Код</button></nav><div id="jBody"></div><button class="jWide" id="jGift"></button><button class="jWide" id="jSpeed"></button><button class="jWide" id="jAuto"></button><footer>GENESIS　　 /　　 EGO　　 /　　 1200.2</footer></main>';
+ modal.innerHTML='<main><header><button id="jBack">‹　К карте</button><strong id="jDay"></strong></header><div id="jList"></div><div id="jOver"></div><h1 id="jTitle"></h1><div id="jArt"></div><div id="jStats"></div><nav id="jTabs"><button data-page="0">В мире</button><button data-page="1">Чертёж</button><button data-page="2">Код</button></nav><div id="jBody"></div><button class="jWide" id="jGift"></button><button class="jWide" id="jSpeed"></button><button class="jWide" id="jAuto"></button><footer>GENESIS　　 /　　 EGO　　 /　　 1200.3</footer></main>';
  document.body.append(modal);document.body.classList.add('journalOpen');
  modal.addEventListener('click',e=>{
   const el=e.target.closest('button');if(!el)return;

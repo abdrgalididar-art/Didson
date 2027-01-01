@@ -62,6 +62,7 @@ if(require.main===module){
  fs.mkdirSync(dir,{recursive:true});
  raw.forEach((data,k)=>fs.writeFileSync(path.join(dir,files[k]+'.json'),data));
  fs.writeFileSync(process.argv[2],make(raw));
+ if(process.argv.includes('--choices'))fs.writeFileSync(path.join(dir,'EGO-Choice.html'),require('./choice1202.cjs').build());
  console.log('CONTACT_REPLAY_OK',raw.map(s=>JSON.parse(s).world.tick))
 }
 module.exports={capture,make,files};

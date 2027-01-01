@@ -297,7 +297,7 @@ function arrival(w,a){
  if(['settle','move','aid','trade'].includes(j.kind)){
   const found=j.kind==='settle';
   const failed=!road(w,h.i,d.i)||(found?d.active||d.building!==a.id||members(w,h.i).length<3:!d.active)||
-    (j.kind==='move'&&members(w,h.i).length<3)||(!found&&j.load&&d.bin[k].length+j.load.length>d.limit);
+    (j.kind==='move'&&members(w,h.i).length<3)||(!found&&j.load&&j.load.some(u=>d.bin[u.k].length+j.load.filter(x=>x.k===u.k).length>d.limit));
   if(failed){
    G.lost(w,j);H.breach(w,j,a);H.unload(w,h,a,j,false);
    if(found){d.building='';a.idea=null}
@@ -433,7 +433,21 @@ function plan(w,a){
   }
   const family=w.people.find(x=>x.home!==h.i&&(x.parent===a.id||a.parent===x.id)&&x.lastMove&&w.day-x.lastMove<16&&members(w,x.home).length<3);
   if(family&&openRoad(w,h.i,family.home)){
-   act(w,a,'move',w.homes[family.home],'Догоняет семью','Родственник '+family.id+' живёт в другом доме',{dest:family.home});return
+   const dest=w.homes[family.home],load=[];
+   if(w.ego?.purpose&&w.ego.on&&w.ego.learn&&w.tech){
+    // Count relatives already in transit. Carry at most one meal from a
+    // genuine surplus if the receiving family may run short by tomorrow.
+    const incoming=w.people.filter(v=>v.work?.kind==='move'&&v.work.dest===dest.i&&!v.work.returning);
+    const count=members(w,dest.i).length+incoming.length+1;
+    const meals=w.commons.towns[dest.i].meals.length;
+    for(const k of [0,1]){
+     const stock=dest.bin[k].length+incoming.reduce((n,v)=>n+(v.work.load?.filter(x=>x.k===k).length||0),0);
+     if(stock<dest.limit&&stock+meals<2*count&&h.bin[k].length>n+1)load.push(h.bin[k].shift())
+    }
+   }
+   act(w,a,'move',dest,'Догоняет семью','Родственник '+family.id+' живёт в другом доме'+(load.length?' · несу запас к ужину':''),{dest:family.home});
+   if(load.length){a.work.load=load;manifest(w,a,a.work,'отправлен');s.dispatch++}
+   return
   }
   const b=examine(w,h,a);
   if(b&&prospect(w,b,h)>0&&(n>=5||h.rule===2||h.failed>=2)&&raw>=2&&!peers.some(x=>x.idea||['scout','settle'].includes(x.work?.kind))){

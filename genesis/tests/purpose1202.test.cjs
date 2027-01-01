@@ -82,3 +82,33 @@ test('five restricted research domains test hints without using the text as trai
  assert.throws(()=>Q.urlFor({k:3,query:'private text'}));
  assert.deepEqual(b.weights,weights);assert.equal(JSON.stringify(w.homes),raw);R.validateImport(w)
 });
+test('relatives provision a move from real surplus and return the same goods when a road closes',()=>{
+ const w=fresh(7412903);
+ let migrant;
+ for(let t=0;t<12000&&!migrant;t++){
+  if(t%8===0){const q=Q.question(w);if(q)Q.resolve(w,q,null,R.ego.measure,'disabled')}
+  R.step(w);
+  migrant=w.people.find(a=>a.work?.kind==='move'&&a.work.load?.length===2&&!a.work.returning)
+ }
+ assert.ok(migrant);
+ const {origin,dest,load}=migrant.work,home=w.homes[origin];
+ assert.deepEqual(load.map(x=>x.k),[0,1]);
+ for(const x of load){
+  assert.equal(x.owner,origin);
+  assert.ok(!home.bin[x.k].includes(x));
+  assert.ok(home.bin[x.k].length>=w.people.filter(a=>a.home===origin).length)
+ }
+ R.validateImport(w);
+ const blocked=JSON.parse(JSON.stringify(w));
+ blocked.homes[dest].closed=w.day+5;
+ const relative=blocked.people.find(a=>a.id===migrant.id);
+ while(relative.work&&blocked.tick<w.tick+450)R.step(blocked);
+ assert.equal(relative.home,origin);
+ for(const x of load)assert.ok(blocked.homes[origin].bin[x.k].some(y=>y.n===x.n));
+ R.validateImport(blocked);
+ const deadline=w.tick+200;
+ while(migrant.work&&w.tick<deadline)R.step(w);
+ assert.equal(migrant.home,dest);
+ for(const x of load)assert.ok(w.homes[dest].bin[x.k].some(y=>y.n===x.n&&y.owner===dest));
+ R.validateImport(w)
+});

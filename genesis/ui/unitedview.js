@@ -878,7 +878,10 @@ function projectReport(w){
   const gained=v?v.output.map((n,i)=>n?('+'+n+' '+P.output[i]):'').filter(Boolean).join(' · '):'';
   const problem=k<3?'До запаса недоставало '+p.reason+' ед. '+P.output[k]+'.':k===3?'После работы жители устают.':'Новичков без опыта мастера — '+p.reason+'.';
   const origin=p.origin===-1?'':('Чертёж из поселения «'+w.homes[p.origin].name+'». ');
-  const change=p.changed?('С учётом опыта выбор изменился. Без прогноза — '+w.homes[p.town].name+', '+P.title(p.original)+'.'):'';
+  const before=p.original;
+  const change=p.changed?('Прогноз сети изменил выбор. Без него — '+w.homes[p.town].name+', «'+P.title(before)+'»'
+   +(before[2]!==a||before[3]!==c?' ('+R.names[before[2]]+' и '+R.names[before[3]]+')':'')
+   +(before[4]!==m?', связка — '+P.joints[before[4]]:'')+'.'):'';
   out='<div class="egAim"><div><b>'+esc(P.title(p.d))+'</b><span>'+phase+'</span></div>'+
    '<p>'+esc(problem+' '+origin+'Детали — '+R.names[a]+' и '+R.names[c]+'. Связка — '+P.joints[m]+'. Вторая задача — '+P.goals[l]+'.')+'</p>'+
    (gained?'<strong>'+esc(gained)+'</strong>':'')+

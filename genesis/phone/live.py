@@ -189,7 +189,7 @@ def drive():
  print('CPU',shell('getprop','ro.product.cpu.abilist'),flush=True)
  time.sleep(10);shell('wm','size','1080x2160');shell('wm','density','380');shell('input','keyevent','82');time.sleep(6)
  signed=os.environ.get('GENESIS_SIGNED')=='1'
- path=out.parent/'release/Genesis-Field-Android.apk' if signed else 'genesis/app/build/outputs/apk/debug/app-debug.apk'
+ path=out.parent/'release/EGO-Genesis-1200.3.apk' if signed else 'genesis/app/build/outputs/apk/debug/app-debug.apk'
  print(adb('install','-t',str(path)),flush=True)
  start_app(PARENT)
  if os.environ.get('GENESIS_PLAY')=='1':return play_contact()

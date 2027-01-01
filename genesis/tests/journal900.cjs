@@ -142,6 +142,25 @@ async function main(){
    await until('document.querySelector("#run").textContent==="Повторить"',400);
    assert.deepEqual(await results(),['44 / 42','36 / 42']);
    console.log('PATHS_1203_REPLAY_OK');
+   const actual=path.join(profile,'genesis1200-3.html');
+   fs.writeFileSync(actual,require('../lab/play900.cjs').build());
+   const sample=require('../lab/case1200.cjs').pathWorld();
+   console.log('MAYAK_SAMPLE',require('node:crypto').createHash('sha256').update(sample).digest('hex'));
+   await send('Page.navigate',{url:pathToFileURL(actual).href});
+   await until('document.readyState==="complete" && document.querySelector("#uEgo") && !!window.EgoField');
+   assert(await evaluate('paused=true;if(EgoField.enabled)EgoField.toggle();window.importWorld('+JSON.stringify(sample)+')'));
+   await evaluate('paused=true');
+   await until('!document.querySelector("#uAtlas").hidden && s.united.day===99');
+   await screenshot('mayak-map');
+   await press('#uEgo');
+   await until('document.querySelector(".egRoad")?.textContent.includes("Маяк → родник")');
+   assert(await evaluate('document.querySelector(".egRoad").textContent.includes("Перевал") && document.querySelector(".egRoad").textContent.includes("/ 42")'));
+   for(const width of [320,384,1024]){
+    await metrics(width,840);await sleep(200);
+    assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+1 && document.querySelector(".egRoad").scrollWidth<=document.querySelector(".egRoad").clientWidth+1'));
+    await screenshot('mayak-live-'+width)
+   }
+   console.log('MAYAK_1203_WORLD_OK');
    assert.deepEqual(errors,[]);console.log('GENESIS_1200_DEMO_OK');return
   }
   if(process.argv.includes('--decision')){

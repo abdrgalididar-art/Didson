@@ -69,3 +69,17 @@ module.exports={capture,make,files};
 // The paired research example runs separately from the contact demo.
 module.exports.compareGoals=()=>require('./choice1202.cjs').build();
 module.exports.paths=()=>require('./paths1203.cjs').build();
+// Synthetic world from the actual live controller for a mobile import check.
+module.exports.pathWorld=()=>{
+ const {load}=require('../tests/harness.cjs');
+ const {run}=load(new Map(),...Array(26).fill(true),{start:'origin',seed:81,isolated:true});
+ const source=n=>fs.readFileSync(path.join(__dirname,'..','ui',n+'.js'),'utf8');
+ run('document.documentElement.dataset.browser="1200";'+source('ego-foundry'));
+ run('globalThis.clearTimeout=()=>{}');run(source('ego-field'));
+ assert(run('enterUnited(false,933742)'));
+ run('if(EgoField.enabled) EgoField.toggle();clockSpeed=8;paused=false');
+ const raw=run('for(let t=0;t<1494;t++)clockPulse();paused=true;GenesisUnited.validateImport(s.united);exportJourney()');
+ const w=JSON.parse(raw).world.united,v=w.ego.discovery.roads[0];
+ assert.equal(w.tick,11952);assert(v.p.changed&&v.p.target===42&&v.p.i===7&&v.gain[0]===4);
+ return raw
+};

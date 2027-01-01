@@ -80,10 +80,26 @@ module.exports.pathWorld=()=>{
  const source=n=>fs.readFileSync(path.join(__dirname,'..','ui',n+'.js'),'utf8');
  run('document.documentElement.dataset.browser="1200";'+source('ego-foundry'));
  run('globalThis.clearTimeout=()=>{}');run(source('ego-field'));
+ // Reconstruct the previously shipped Mayak-100.json in this isolated fixture only.
+ // The old release had no foraging network. The *importer* runs the complete trial build.
+ run('globalThis.EgoForaging=undefined');
  assert(run('enterUnited(false,933742)'));
  run('if(EgoField.enabled) EgoField.toggle();clockSpeed=8;paused=false');
  const raw=run('for(let t=0;t<1494;t++)clockPulse();paused=true;GenesisUnited.validateImport(s.united);exportJourney()');
  const w=JSON.parse(raw).world.united,v=w.ego.discovery.roads[0];
  assert.equal(w.tick,11952);assert(v.p.changed&&v.p.target===42&&v.p.i===7&&v.gain[0]===4);
+ assert.equal(require('node:crypto').createHash('sha256').update(raw).digest('hex'),
+  '1159d0e56541d4075cf0c7647f4b246e4d7d9017c6c606f5400bc0cc675b78e6');
+ // Also check that the new controller starts on resume and retains the networks on reload.
+ const restored=load(new Map(),...Array(26).fill(true),{start:'origin',seed:81,isolated:true}).run;
+ restored('document.documentElement.dataset.browser="1200";'+source('ego-foundry'));
+ restored('globalThis.clearTimeout=()=>{}');restored(source('ego-field'));
+ assert(restored('importWorld('+JSON.stringify(raw)+')'));
+ assert.equal(restored('exportJourney()')===raw,true);
+ restored('if(EgoField.enabled) EgoField.toggle();clockSpeed=8;paused=false;for(let t=0;t<45;t++)clockPulse();paused=true');
+ assert(restored('s.united.agency.closed>0 && s.united.agency.net.updates>0'));
+ const updated=restored('GenesisUnited.validateImport(s.united);exportJourney()');
+ assert(restored('importWorld('+JSON.stringify(updated)+')'));
+ assert.equal(restored('exportJourney()')===updated,true);
  return raw
 };

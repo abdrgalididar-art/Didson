@@ -186,7 +186,14 @@ async function main(){
    await screenshot('demo-play');assert.deepEqual(errors,[]);
    console.log('GENESIS_DEMO_CHROME_OK');return
   }
-  await sleep(1000);
+  // Check two completed trips on the regular clock. Leave the simulation untouched.
+  await until('s.united?.agency?.closed>=1',500);
+  await screenshot('field-first');
+  await until('s.united.agency.closed>=4',1800);
+  const progress=await evaluate('({samples:s.united.agency.net.samples,updates:s.united.agency.net.updates,first:s.united.agency.reasons.slice(-4).map(r=>[r.id,r.packed,r.kept])})');
+  assert(progress.samples>=4&&progress.updates>0);
+  console.log('FIELD_DELIVERIES',JSON.stringify(progress));
+  await screenshot('field-later');
   for(let i=0;i<380;i++){
     if(await evaluate("Crafts900.program().length>0"))break;
     await sleep(450)
@@ -258,6 +265,9 @@ async function main(){
    assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));
    await screenshot('initiative'+width)
   }
+  await until('document.querySelector(".fieldLessons")?.textContent.includes("Как учатся жители")');
+  assert(await evaluate('document.querySelector(".fieldLessons").textContent.includes("донёс")'));
+  await screenshot('field-lessons');
   await sleep(250);await screenshot('learning');
   await tapq('[data-brain="research"]');
   await until('!window.EgoField.enabled');

@@ -55,8 +55,10 @@ def tap(text,**opts):
  x,y=find(text,**opts)
  shell('input','tap',x,y)
  time.sleep(.85)
+PARENT='org.didson.genesis.practice'
 def start_app(name):
- print('START',shell('am','start','-W','-n',name+'/.MainActivity')[-190:],flush=True)
+ component=name+('/org.didson.genesis.MainActivity' if name==PARENT else '/.MainActivity')
+ print('START',shell('am','start','-W','-n',component)[-190:],flush=True)
  time.sleep(7)
 def wait_download(edition):
  for i in range(160 if edition==2 else 130):
@@ -176,8 +178,8 @@ def play_contact():
  print('PHONE_OBSERVED_TWO_ANSWERS',flush=True)
  tap('К карте')
  time.sleep(2)
- shell('am','force-stop','org.didson.genesis')
- start_app('org.didson.genesis')
+ shell('am','force-stop',PARENT)
+ start_app(PARENT)
  tap('Кто здесь?',swipe=True)
  find('Кто-то меня видит')
  screenshot('contact-reopened')
@@ -187,9 +189,9 @@ def drive():
  print('CPU',shell('getprop','ro.product.cpu.abilist'),flush=True)
  time.sleep(10);shell('wm','size','1080x2160');shell('wm','density','380');shell('input','keyevent','82');time.sleep(6)
  signed=os.environ.get('GENESIS_SIGNED')=='1'
- path=out.parent/'release/EGO-Genesis-1200.3.apk' if signed else 'genesis/app/build/outputs/apk/debug/app-debug.apk'
+ path=out.parent/'release/Genesis-Field-Android.apk' if signed else 'genesis/app/build/outputs/apk/debug/app-debug.apk'
  print(adb('install','-t',str(path)),flush=True)
- start_app('org.didson.genesis')
+ start_app(PARENT)
  if os.environ.get('GENESIS_PLAY')=='1':return play_contact()
  wait_download(1)
  find('Автосборка EGO',swipe=True)
@@ -203,6 +205,9 @@ def drive():
  tap('Разум EGO',swipe=True)
  find('Цель EGO',swipe=True)
  screenshot('initiative')
+ find('Как учатся жители',swipe=True)
+ screenshot('field-learning')
+ print('PHONE_FIELD_LEARNING_VISIBLE',flush=True)
  tap('Выключить поиск',swipe=True)
  find('Включить поиск',swipe=True)
  tap('Включить поиск',swipe=True)

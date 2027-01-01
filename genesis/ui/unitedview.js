@@ -710,7 +710,8 @@ function paint(w,now){
   }
   const focus=a.id===chosen;
   if(focus&&a.work){
-   const b=a.work.to;path('M'+x+' '+y+'L'+b.x+' '+b.y,'','#ffea9d',2,[3,3]);
+   const b=a.work.to,trip=a.work.fieldtrip;
+   path('M'+x+' '+y+'L'+b.x+' '+b.y,'',trip?.rain?'#a4e5ff':'#ffea9d',2,trip?.slow?[2,3]:[5,3]);
    oval(b.x,b.y,10,9,'','#fff2ad',1.5)
   }
   poses.push({a,x,y,focus})
@@ -730,7 +731,8 @@ function paint(w,now){
   if(a.work?.load?.length)oval(x+5,y+2,3.5,3.5,'#ad6b3f','#ffeac6');
   else if(w.homes[a.home].chief===a.id)path('M'+(x-3)+' '+(y-9)+'l-1-4 3 2 2-3 1 3 3-2-1 4Z','#ffe17f','#724e27',.6);
   if(focus){
-   const tag=R.label(a)+(a.work?.load?.length?' +'+a.work.load.length:''),width=tag.length*5.6+11;
+   const carry=a.work?.fieldtrip,last=a.practice?.last?.[0];
+   const tag=R.label(a)+(carry?(a.work.returning?' · '+carry.packed+' ед.':' · '+R.goods[carry.i]):a.work?.load?.length?' +'+a.work.load.length:last&&w.tick-last.at<32?' · '+last.kept+'/'+last.packed:''),width=tag.length*5.9+11;
    const xx=Math.max(width/2+1+360*bank,Math.min(359-width/2+360*bank,x)),yy=Math.min(271,y+18);
    plate(xx-width/2,yy-7,width,14,'#102d32');txt(xx,yy+.5,tag,'#fff0af',9)
   }
@@ -797,7 +799,7 @@ function save(w){
  let prior=false;try{prior=!!localStorage.getItem('genesis.before120')}catch(_){}
  let original=false;
  try{original=!!localStorage.getItem('genesis.before100')}catch(_){}
- return box('Единый мир · 1200.3','День '+(w.day+1)+' · такт '+w.tick+' · '+(paused?'на паузе':'идёт расчёт'),'Сети учатся на походах. Модель GGUF для советов можно подключить в разделе «Разум EGO» → «Память».')+
+ return box('Единый мир · 1200.3 · Опыт','День '+(w.day+1)+' · такт '+w.tick+' · '+(paused?'на паузе':'идёт расчёт'),'Сети учатся на походах. Модель GGUF для советов можно подключить в разделе «Разум EGO» → «Память».')+
  sub('Пока меня нет','<p>При возвращении считаем один день за 10 минут отсутствия, до '+spanMax+' дней. Пауза останавливает расчёт.</p>'+
  control('away',spanEnabled?'Отключить расчёт в отсутствие':'Включить расчёт в отсутствие')+
  control('advance','Прожить 10 дней без вмешательства')+
@@ -935,11 +937,63 @@ function roadReport(w,v){
  const trust=D.trust(b);
  return html+'<small>Сохранено путей за всё время — '+b.kept+'. Разобрано — '+b.removed+'.</small><small>Проверено прогнозов движения — '+b.seen+'. '+(trust.ok?'Сеть участвует в выборе.':'Сеть пока наблюдает.')+' Изменений выбора — '+b.changed+'.</small></div>'
 }
+// Only observed journeys and counterfactuals computed by this world are shown.
+function carryWay(id){
+ return ['налегке, быстро','налегке, медленно','полная ноша, быстро','полная ноша, медленно'][id%4]
+}
+const forWhat=i=>['за едой','за водой','за сырьём'][i];
+const loadLabel=(id)=>forWhat(Math.floor(id/4))+' · '+carryWay(id);
+const dec=v=>v.toFixed(2).replace('.',',');
+function residentLine(w,a){
+ if(!a?.practice||!w.ego?.on||!w.ego.learn)return '';
+ const j=a.work,p=j?.fieldtrip,l=a.practice,r=l.last[0];
+ if(p){
+  if(j.returning)return R.label(a)+' несёт '+p.packed+' ед. · '+(p.slow?'идёт осторожно':'торопится')+(p.rain?' по мокрой тропе':'');
+  return R.label(a)+' идёт '+loadLabel(p.id)
+ }
+ if(r&&w.tick-r.at<120)return R.label(a)+' · '+R.goods[r.site]+' · '+(r.packed?'донёс '+r.kept+' из '+r.packed:'взять не удалось')+
+    (r.previous>=0&&r.previous!==r.id?' · прежде '+r.old:'');
+ return ''
+}
+function observation(w,a){
+ const line=residentLine(w,a);if(line)return line;
+ const q=w.agency?.comparison;
+ if(!q||!w.ego?.on||!w.ego.learn||w.tick-q.at>220)return '';
+ return 'EGO · '+R.label({id:q.by})+' выбрал '+forWhat(Math.floor(q.after/4))+' · донёс '+q.kept+' ед.'
+}
+function witnessText(w,person){
+ const cmp=person?person.practice?.comparison:w.agency?.comparison;
+ if(!cmp)return '';
+ const first=Math.floor(cmp.before/4),second=Math.floor(cmp.after/4);
+ const delivered=(i,n)=>R.goods[i]+' · '+n+' ед.';
+ const actor=esc(R.label({id:cmp.by}));
+ return '<article class="egCase routeEvidence"><b>'+actor+' · день '+(cmp.day+1)+' · проверка доставки</b>'+
+  '<p>Семье больше всего не хватало '+['еды','воды','сырья'][cmp.need]+'. EGO проверила варианты и обновила веса. Две копии мира показывают результаты каждого решения.</p>'+
+  '<div class="egCompare"><div>До проб<b>'+esc(delivered(first,cmp.was))+'</b>'+esc(carryWay(cmp.before))+'</div><span>→</span><div>После проб<b>'+esc(delivered(second,cmp.now))+'</b>'+esc(carryWay(cmp.after))+'</div></div>'+
+  '<p class="egVerdict">В самом мире '+actor+' отправился '+esc(forWhat(second))+'. Донёс '+cmp.kept+' ед.</p><small>Во время пробы соседи стоят на месте. В мире они продолжают действовать.</small></article>'
+}
+function expedition(w,a){
+ const l=a?.practice,b=w.agency,r=a?l?.last[0]:b?.reasons[0];
+ if(!b||!w.ego?.on||!w.ego?.learn||a&&!l)return '';
+ const author=r?R.label({id:r.by}):'';
+ const change=a?l?.lesson:b.lastLesson;
+ const body=r?box('День '+(r.day+1)+' · '+author+' '+forWhat(r.site),
+   (r.rain?'Мокрая тропа':'Сухая тропа')+' · '+carryWay(r.id)+'. Взял '+r.packed+' ед., донёс '+r.kept+'.',
+   'Личная сеть в тех же условиях ожидала '+dec(r.ownBefore)+' ед. После доставки её прогноз — '+dec(r.ownAfter)+' ед.'):'<p>У жителя есть личная сеть. EGO учится вместе со всеми жителями. Первый результат появится после возвращения.</p>';
+ const update=change?box('Изменение выбора · день '+(change.day+1),
+  R.label({id:change.by})+' до разбора доставки выбрал бы '+loadLabel(change.before)+'. После — '+loadLabel(change.after)+'.',
+  'Повторный расчёт для одной ситуации. Изменились только веса сетей. Это прогноз выбора.'):'';
+ const stats=a?'Обучающих примеров у жителя — '+l.own.samples+'.':'Реальных походов — '+b.closed+'. Проб в копиях — '+b.probes+'. После '+b.lessonsChanged+' доставок обновление весов изменило повторный выбор.';
+ return '<section class="fieldLessons"><h2>Как учатся жители</h2>'+body+witnessText(w,a)+update+'<small>'+stats+'</small></section>'
+}
+
 function fieldLine(w){
  const b=w.ego.experience,t=b?.tests[0],q=field.active(w);
  if(q)return 'Ищу «'+q.query+'»';
  const v=field.link?.(w);
  if(v&&w.day-v.born<=1)return window.EgoDiscovery.label(w,v.p)+' · '+window.EgoDiscovery.titles[v.p.k];
+ const observation=w.agency?.comparison;
+ if(observation&&w.tick-observation.at<240)return 'Опыт жителя '+R.label({id:observation.by})+' · сравнить';
  if(currentPlan(w))return aimText(w);
  if(t)return (t.live?'Википедия':'Заметка')+' · '+R.names[t.mat]+' для '+cargo(t.k)+' · '+t.plus+' из '+t.n;
  if(b?.last)return 'Ожидала '+fmtLearn(b.last.guess)+' · принесли '+b.last.y+' ед.';
@@ -973,7 +1027,7 @@ function fieldPanel(w){
  const stats=initiative?arStats([initiative.built,'собрано'],[initiative.kept,'оставлено'],[initiative.copied,'перенято'])+
   '<small>Сеть изменила замысел '+initiative.changed+' раз. Из них смена цели — '+initiative.redirected+'.</small>':'';
  return '<section class="egLearn"><div class="egLabel">Цель EGO</div><h2>'+esc(headline)+'</h2><canvas id="egScene" width="1160" height="600" aria-label="Поселение крупным планом"></canvas>'+
-  (showLink?roadReport(w,link):'')+projectReport(w)+stats+studySource(w)+egoButton('research',field.enabled?'Выключить поиск':'Включить поиск')+
+  (showLink?roadReport(w,link):'')+expedition(w,null)+projectReport(w)+stats+studySource(w)+egoButton('research',field.enabled?'Выключить поиск':'Включить поиск')+
   '<small>'+(field.enabled?'В Википедию отправляется только тема о предметах. До 10 запросов в сутки.':'EGO использует опыт жителей и встроенные заметки.')+'</small>'+
   (showLink?'':roadReport(w,link))+'<h2>Обучение на походах</h2><p>'+lead+'</p>'+result+changes+arStats([num(b?.actual),'походы'],[num(b?.sim),'проб в модели'],[num(b?.changes),'смен выбора'])+
   info+'<small>Веса меняют испытания и походы. После шести походов с этим грузом EGO может изменить выбор, если ошибка снизилась больше чем на 5% относительно среднего. При дефиците или нехватке сил действуют обычные правила.</small></section>'
@@ -1142,7 +1196,7 @@ function frame(){
   $('uBuild700').hidden=trailMode||w.v!==600;
   if(!trailMode)put('uBuildText','Код №'+(window.GenesisGenome?.active?2+window.GenesisGenome.current.edition:R.ferry.policy.revision)+'　·　'+(w.ferry?.trips?'Доставок '+w.ferry.arrivals:'Правило переправы'));
   const city=R.city.get(w);$('uVillage').hidden=trailMode||!city?.on;
-  if(city)put('uVillageStatus','1200.3　·　'+(city.edition?'Проект №'+city.edition+'　·　Сделок '+city.counters.deals:'Жители учатся и строят'));
+  if(city)put('uVillageStatus','1200.3 · Опыт　·　'+(city.edition?'Проект №'+city.edition+'　·　Сделок '+city.counters.deals:'Жители учатся и строят'));
   $('uDemo').hidden=trailMode||!w.ego?.on;$('uForge').hidden=trailMode||!w.ego.forge;markup('uForge',studio.strip(w));markup('uEgo',egoStrip(w));$('uEgo').hidden=trailMode;markup('uCrew',ribbon(w));$('uCrew').hidden=trailMode;
   markup('uStats','<span>Жители <strong>'+w.people.length+'</strong></span><span>Дома <strong>'+n+'</strong></span><span>Поколение <strong>'+w.depth+'</strong></span>');
   put('uPause',paused?'▶':'Ⅱ');$('uPause').setAttribute('aria-label',paused?'Продолжить':'Пауза');
@@ -1159,13 +1213,13 @@ function frame(){
   markup('uEstate','<strong>'+esc(house.name)+' · '+esc(goal)+'</strong><small>Еда '+house.bin[0].length+'　 Вода '+house.bin[1].length+'　 Сырьё '+house.bin[2].length+'　 ›</small>');
   for(const e of root.querySelectorAll('[data-scope]'))e.setAttribute('aria-pressed',String(e.dataset.scope===(trailMode?'trails':stockMode?'food':'map')));
   markup('uRecent',lines(w.events.slice(0,2)));
-  put('uNotice',gift>=0?'Коснитесь карты, чтобы оставить предмет.':!trailMode&&w.tick<600?'Коснитесь жителя, чтобы узнать его замысел.':'');
+  put('uNotice',gift>=0?'Коснитесь карты, чтобы оставить предмет.':!trailMode?(observation(w,a)||(w.tick<600?'Коснитесь жителя, чтобы узнать его замысел.':'')):'');
   paint(w,performance.now())
  }else if(tab==='people'){
   markup('uPeople',buttons('who',w.people.map(a=>[a.id,R.label(a)])));
   for(const e of $('uPeople').children)e.setAttribute('aria-pressed',String(e.dataset.who===chosen));
   $('uQuestion').hidden=!a;
-  markup('uProfile',a?'<div class="uPanel">'+details(w,a)+'</div>'+box(Hz.current(a)+' · '+R.roles[a.role]+' · '+a.age+' д. · поколение '+a.gen,
+  markup('uProfile',a?'<div class="uPanel">'+details(w,a)+'</div>'+expedition(w,a)+box(Hz.current(a)+' · '+R.roles[a.role]+' · '+a.age+' д. · поколение '+a.gen,
    'Здоровье '+a.health+'/7 · силы '+Math.round(a.energy)+' · доверие '+Math.round(a.trust)+(a.parent?' · родитель '+a.parent:''),
    a.method?(a.lesson||'опыт')+' · '+a.method.map(k=>R.names[k]).join(' + ')+(a.source?' от '+a.source:'')+(a.master?' · освоено':' · нужна проверка'):'Ищет свой способ'):'<p>Жителей не осталось.</p>');
   markup('uStory',a?(w.v===600?'<button class="egAction" data-witness="'+esc(a.id)+'">Кто оставляет подарки?</button>':'')+'<button class="egAction" data-ego="mind" data-person="'+esc(a.id)+'">Память EGO · '+E.memory(w,a.id).length+' опытов</button>'+careerCard(w,a)+linksOf(w,a)+pathMemory(w,a)+lineage(w,a)+sub('Последние поступки',a.memory.map(j=>box('День '+j.day+' · '+j.verb,j.why,j.result)).join('')):'')

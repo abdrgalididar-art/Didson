@@ -65,6 +65,7 @@ function pulse(w){
  const b=B.ensure(w.ego);
  g.EgoPurpose?.enable(w);
  g.EgoDiscovery?.enable(w);
+ g.EgoForaging?.enable(w);
  if(!job&&w.day>=(b.revisit||0)){
   const q=Q.question(w);
   if(q)request(w,q)

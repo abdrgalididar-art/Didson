@@ -61,6 +61,7 @@
 <script src="ui/ego-city.js"></script>
 <script src="ui/ego-purpose.js"></script>
 <script src="ui/ego-discovery.js"></script>
+<script src="ui/ego-foraging.js"></script>
 <script src="ui/ego-experience.js"></script>
 <script src="ui/ego-research.js"></script>
 <script src="ui/ego.js"></script>
@@ -5726,7 +5727,10 @@ function bootWorld(){
   if(!saved&&document.documentElement?.dataset?.start==='garden')seedHabitat(s);
   if(!saved&&document.documentElement?.dataset?.start==='origin'&&globalThis.GenesisOrigin){seedOrigin(s);initLife(s);startOrigin(s);}
   if(!saved&&observerBuild&&(window.GenesisAI||window.Foundry800?.web||globalThis.location?.hash==='#branch')&&globalThis.GenesisUnited){
-    s=wrapUnited(GenesisUnited.start700(Math.random()*4294967296>>>0));spanEnabled=true;
+    // Select an illustrative starting landscape once. The model and every route start untrained.
+    // Creating a new world and all restored worlds retain their usual start behavior.
+    const initial=window.World800?(Math.random()*4294967296>>>0):52;
+    s=wrapUnited(GenesisUnited.start700(initial));spanEnabled=true;
   }
 }
 window.exportWorld=()=>JSON.stringify({format:'genesis-world-1',world:packedWorld(s)});
@@ -5748,12 +5752,25 @@ window.importWorld=raw=>{
     if(typeof raw!=='string'||raw.length>backupLimit||window.Foundry800?.state.working)return false;
     const data=JSON.parse(raw);
     if(data.format==='genesis-journey-1000')return restoreJourney(data.world,data.developer);
+    // Import a private Istok save. Preserve the original actor and shared parameters.
+    // A diagnostic mirror (if present) is not a resident or a second active world.
+    if(data.format===undefined&&data.world?.v===600&&data.world?.agency?.format===1&&
+      data.world.ferry&&Number.isSafeInteger(data.seed)&&data.seed>=0&&data.seed<=4294967295&&
+      typeof data.focus==='string'&&[1,2,4].includes(data.speed)&&Array.isArray(data.remaining)&&
+      data.remaining.length===5&&data.remaining.every(n=>n===0||n===1)){
+     const w=data.world,b=w.agency;
+     if(b.paired===undefined&&b.auditAt===undefined&&b.comparison===undefined){
+      b.paired=0;b.auditAt=0;b.comparison=null;
+     }
+     GenesisUnited.validateImport(w);
+     return installWorld(normalizeWorld({tick:w.tick,united:w}))
+    }
     return installWorld(decodeWorld(raw))
   }catch(_){return false}
 };
 window.persistWorld=persistWorld;
 
-let clockSpeed=window.Foundry800?.web?30:window.Foundry800?.supported?8:1,batching=false;
+let clockSpeed=window.Foundry800?.web||window.Foundry800?.supported?8:1,batching=false;
 function clockPulse(){if(paused||spanJob||spanLocks.size||spanLeft!==null)return;
  window.EgoField?.pulse(s.united);
  try{for(let n=0;n<clockSpeed;n++){batching=n+1<clockSpeed;step()}}finally{batching=false}window.GenesisWatch?.pulse(s.united)}

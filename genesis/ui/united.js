@@ -92,7 +92,9 @@ function back(w,a,job,h){
  job.end=w.tick+Math.max(2,Math.ceil(range(a,h)/4));job.returning=true;H.speed(w,a,job);
 }
 function finish(w,a,msg){
- const j=a.work;H.finished(w,a,j);trace(w,a,j.verb,j.reason,msg);a.work=null;
+ const j=a.work;
+ if(j.fieldtrip&&a.practice)a.practice.task=null;
+ H.finished(w,a,j);trace(w,a,j.verb,j.reason,msg);a.work=null;
  if(w.people.length===1||a.id===w.focus)w.lastAction=label(a)+' · '+msg;
 }
 function role(a){
@@ -214,6 +216,7 @@ function examine(w,h,a){
  return options.sort((b,c)=>prospect(w,c,h)-prospect(w,b,h))[0];
 }
 function prospect(w,b,h){return Math.min(...b.wild.slice(0,2))*2+Math.max(...b.wild.slice(0,2))-range(b,h)/8-(b.i===3?6:0)}
+const study=()=>root.EgoForaging||(typeof require==='function'&&require('./ego-foraging.js'));
 const discover=()=>root.EgoDiscovery||(typeof require==='function'&&require('./ego-discovery.js'));
 const purpose=()=>root.EgoPurpose||(typeof require==='function'&&require('./ego-purpose.js'));
 function arrival(w,a){
@@ -251,6 +254,7 @@ function arrival(w,a){
    if(j.cancelled)manifest(w,a,j,'возврат');
    else if(j.load[0].ref?.startsWith('haul-'))manifest(w,a,j,'доставлен');
   }
+  if(j.fieldtrip)study().settle(w,a,j);
   const msg=j.msg||'Вернулся домой';
   finish(w,a,msg);return
  }
@@ -259,7 +263,7 @@ function arrival(w,a){
   const available=j.remote?h.remoteStock:h.wild[k],distance=range(j.to,h);
   const room=Math.max(0,h.limit-h.bin[k].length-w.people.reduce((s,b)=>s+(b!==a&&b.home===h.i&&b.work?.kind==='gather'&&b.work.k===k?(b.work.load?.length||0):0),0));
   const power=t?yieldFor(t.parts,k,distance):3+(school?.boost(w,a,k,Math.min(available,room))||0);
-  const limit=Math.min(available,room),got=Math.min(limit,power);
+  const limit=Math.min(available,room),got=Math.min(limit,j.fieldtrip?study().load(power,j.fieldtrip):power);
   j.limit=limit;j.actual=got;j.load=[];
   if(j.remote)h.remoteStock-=got;else h.wild[k]-=got;
   for(let n=0;n<got;n++)j.load.push(unit(w,k,h.i,a.id,k===2?choose(w,matter.length):0));
@@ -282,7 +286,9 @@ function arrival(w,a){
   }
   j.msg=got?'Доставлено · '+goods[k]+' +'+got:room?'Источник пуст. Меняю путь.':'Склад полон. Ищу получателя.';
   a.job=got?'Возвращается · +'+got:'Возвращается без груза';
-  back(w,a,j,h);if(j.delay)j.end+=j.delay;return
+  back(w,a,j,h);if(j.delay)j.end+=j.delay;
+  if(j.fieldtrip)study().depart(w,a,j);
+  return
  }
  if(j.kind==='gift'){
   const n=w.loose.findIndex(x=>x.item.n===j.n&&x.claim===a.id);
@@ -365,6 +371,7 @@ function travel(w,a){
  if(n>=1){
   const len=range(j.from,j.to);let cost=Math.round(len*(1+(j.load?.length||0)*.09));
   if(w.ego?.discovery)cost=discover().complete(w,a,j,cost);
+  if(j.fieldtrip)cost=study().leg(w,a,j,cost);
   w.totals.travel+=Math.round(len);w.totals.effort+=cost;
   a.energy=Math.max(0,a.energy-cost/23);
   arrival(w,a);
@@ -394,6 +401,39 @@ function gather(w,h,a,k,why,remote=false){
  if(tool&&tool.proved&&yieldFor(tool.parts,k,range(spot,h))<=3)tool=null;
  if(tool)tool.held=a.id;
  act(w,a,'gather',spot,remote?'Меняет маршрут':['Собирает еду','Идёт за водой','Ищет материал'][k],why,{k,remote,tool:tool?.n||0});
+}
+// Let the learner choose BOTH the destination and carrying method.
+function independent(w,h,a,n,stocks,act){
+ const brain=study();
+ if(!w.agency||!w.ego?.learn||!w.ego.on)return false;
+ // Do not suppress the old remote-supply and relief paths when the scarce resource has run out.
+ if(stocks.some((v,i)=>i<2&&v<n&&!h.wild[i]))return false;
+ const gear=h.spots.map((spot,k)=>{
+  const t=k<2?product(w,h,k):null;
+  return {t,power:t?yieldFor(t.parts,k,range(spot,h)):3}
+ });
+ const p=brain.decide(w,a,h,stocks,n,gear,(plan)=>{
+  // Frozen neighbours, real movement, inventory, physical losses, identical tool.
+  // Deliberately no advance of tomorrow's weather or autonomous plans in the copy.
+  const basis={...w,agency:{climate:w.agency.climate},
+   people:w.people.map(({practice,...person})=>person)};
+  const twin=JSON.parse(JSON.stringify(basis)),actor=person(twin,a.id),target=twin.homes[h.i];
+  const box=brain.simulate(twin);
+  send(twin,actor,target,{...plan});
+  for(let i=0;actor.work&&i<490;i++){twin.tick++;travel(twin,actor)}
+  if(!actor.work&&!box.y)return null; // A staffed lookout can cancel an empty trip.
+  if(actor.work||!box.y)throw Error('Проба пути не завершилась');
+  return box
+ });
+ if(!p)return false;
+ send(w,a,h,p);
+ function send(world,agent,base,proposal){
+  const k=proposal.i;
+  const tool=base.tools.find(t=>t.n===proposal.tool);if(tool)tool.held=agent.id;
+  act(world,agent,'gather',base.spots[k],['Идёт за едой','Идёт за водой','Идёт за сырьём'][k],
+   'Нужнее всего '+goods[proposal.goal]+' · в запасе '+proposal.stock,{k,remote:false,tool:proposal.tool,fieldtrip:proposal});
+ }
+ return true
 }
 function plan(w,a){
  const s=w.totals,h=w.homes[a.home],peers=members(w,a.home),n=peers.length;
@@ -427,6 +467,9 @@ function plan(w,a){
  const near=w.loose.filter(x=>!x.claim&&(!urgent||x.item.k===k)&&h.bin[x.item.k].length<h.limit&&range(a,x)<(urgent?96:67)).sort((l,r)=>range(a,l)-range(a,r))[0];
  if(near&&(!urgent||range(a,near)<range(a,h.spots[k])||!h.wild[k])){
   near.claim=a.id;act(w,a,'gift',near,'Подбирает · '+near.name,'Предмет рядом и пригодится семье',{n:near.item.n});return
+ }
+ if(w.agency&&a.energy>=12&&(urgent||Math.min(available[0],available[1])<=n+1||available[2]<2)){
+  if(independent(w,h,a,n,available,act))return;
  }
  if(C.service(w,h,a,n,peers,urgent))return;
  if(!urgent&&!w.isolated&&a.age>=9&&a.health>=4&&a.energy>=35&&n>=4&&a.id!==h.chief&&w.day-a.lastMove>4){
@@ -498,6 +541,7 @@ function plan(w,a){
    }
   }
  }
+ if(w.agency&&a.energy>=18&&needStock&&independent(w,h,a,n,available,act))return;
  if(!urgent&&available[2]<3&&h.wild[2]){gather(w,h,a,2,'Нужны детали для ремонта и переезда');return}
  if(!urgent&&w.tech&&!p&&raw&&h.tools.length<3&&a.age>=5){
   const issue=[k,1-k].find(i=>a.limits[i]>=2&&!h.tools.some(t=>t.k===i));
@@ -737,6 +781,7 @@ function invariant(w){
  if(w.contact1200!==undefined||w.people.some(a=>a.inquiry!==undefined||a.work?.kind==='inquiry1200')){
   check(!!contact,'contact module');contact.validate(w,check)
  }
+ if(w.agency!==undefined||w.people.some(a=>a.practice!==undefined||a.work?.fieldtrip!==undefined))study().valid(w,check);
  units(w.loose.map(x=>x.item));
  check(tokens.size+w.spent===w.issued,'stock '+tokens.size+' + '+w.spent+' / '+w.issued);
  return true
@@ -968,7 +1013,7 @@ function compare(w,field='works',days=40){
 }
 function start600(seed,opts={}){return D.enter(start(seed,opts),opts)}
 function start700(seed,opts={}){return J.enable(start600(seed,opts))}
-const api={contact:K,ferry:J,start700,city:D,start600,forge:F,ego:E,artels:G,horizon:H,upgrade,ancestors,compare,titles:C.titles,costs:C.costs,site:C.site,validateImport,migrate,answer,start,step,invariant,gift,diagnose,physical,yieldFor,toolName,names,goods,roles,rules,label,sites};
+const api={selfStudy:(w,seed)=>study().enable(w,seed),contact:K,ferry:J,start700,city:D,start600,forge:F,ego:E,artels:G,horizon:H,upgrade,ancestors,compare,titles:C.titles,costs:C.costs,site:C.site,validateImport,migrate,answer,start,step,invariant,gift,diagnose,physical,yieldFor,toolName,names,goods,roles,rules,label,sites};
 root.GenesisUnited=api;
 if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

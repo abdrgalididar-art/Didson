@@ -1,0 +1,279 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0c2021"><title>Пути EGO · Genesis 1200.3</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark;background:#0b1b1d;color:#f5f3e7;font:16px/1.4 system-ui,sans-serif;--mint:#97ebc7;--sand:#ffdb93;--dim:#b2c9c4;font-variant-numeric:tabular-nums}
+body{margin:0;background:radial-gradient(90% 65% at 20% 0%,#143637,transparent);min-height:100vh}
+main{max-width:1130px;margin:auto;padding:25px 32px 32px}button{background:transparent;color:inherit;border:0;border-radius:10px;font:inherit;font-weight:650;cursor:pointer;touch-action:manipulation}button:hover{background:#2b4847}button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
+header,nav,.line,.time,.brand,.clock{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{font-size:14px;letter-spacing:.1px;color:var(--dim);padding:0 0 18px;border-bottom:1px solid #375052}
+.brand{font-size:20px;font-weight:400;letter-spacing:-.4px;color:#f6f3e9;gap:5px}
+.brand i{width:19px;height:19px;border-radius:100%;background:var(--mint);box-shadow:12px 7px 0 -3px var(--sand);margin:-3px 14px 0 0}
+header span{font-size:13px}
+h1{font-size:clamp(29px,3.8vw,46px);letter-spacing:-1.4px;line-height:1.09;margin:0;font-weight:690}
+.top{display:flex;justify-content:space-between;align-items:center;margin:24px 0;flex-wrap:wrap;gap:18px}
+nav{border-radius:14px;background:#1b3234;gap:2px;padding:4px}nav button{padding:0 14px;min-height:43px;font-size:15px;color:#c7dcd7}
+nav button[aria-pressed=true]{background:#395956;color:#fff9eb}
+.grid{display:grid;grid-template-columns:minmax(0,1.36fr) minmax(355px,1fr);gap:26px;align-items:start}
+.scene{position:relative;border-radius:20px;overflow:hidden;background:#608b5b;isolation:isolate}
+canvas{display:block;width:100%;height:auto}
+.clock{position:absolute;left:12px;top:12px;background:#102c2bde;color:white;padding:6px 11px;line-height:1.2;font-size:14px;border-radius:30px;font-weight:650}
+.clock i{width:9px;height:9px;border-radius:100%;background:#ffda89;display:inline-block}
+.time{margin:10px 0;gap:13px;background:#193033;padding:8px 14px 8px 8px;border-radius:15px}
+#run{background:var(--mint);color:#15382d;min-height:43px;padding:0 15px;min-width:125px}#run:hover{background:#bdfbdd}
+input{flex:1;width:40px;min-width:30px;cursor:pointer;accent-color:#a6efca;margin:0;height:35px}
+#passed{font-size:14px;white-space:nowrap;color:#e0ece4}
+.eyebrow{font-size:12px;color:var(--mint);letter-spacing:1.1px;text-transform:uppercase;font-weight:720;display:block}
+h2{margin:6px 0 8px;font-size:26px;letter-spacing:-.8px;line-height:1.2}
+p{margin:0;color:#c4d6d2;text-wrap:pretty}.description{font-size:15px;margin:0 0 16px}
+.pick{display:block;width:100%;border:1px solid #3c5354;background:#152a2c;text-align:left;border-radius:16px;margin:9px 0;padding:14px 15px;font-weight:450}
+.pick[aria-pressed=true]{background:#153b35;border-color:#75c6ac}.pick[aria-pressed=true] b{color:var(--mint)}
+.pick b{font-size:16px;line-height:1.3}.pick small{font-size:13px;color:#c1d3cf}.pick .label{font-size:13px;color:var(--dim);margin-bottom:4px}.line span{white-space:nowrap;font-weight:620}
+.line i{font-style:normal;font-size:13px;color:#fdd991;font-weight:630}
+.meter{height:7px;border-radius:10px;margin:10px 0 6px;background:#385050;overflow:hidden}.meter i{display:block;height:100%;background:var(--sand);border-radius:10px}
+[aria-pressed=true] .meter i{background:var(--mint)}.measure{font-size:14px}.measure+.measure{margin-top:8px}
+.note{color:#f9e6bd;font-size:15px;margin-top:15px}
+details{font-size:14px;margin:17px 0 0;border-top:1px solid #284345;padding-top:12px}
+summary{font-weight:650;color:var(--mint);cursor:pointer;padding:6px 0}
+details p{margin:7px 0 10px;max-width:75ch}
+footer{font-size:12.5px;color:#94b4ac;margin:11px 0}
+[hidden]{display:none!important}
+@media(max-width:835px){main{max-width:595px;padding:16px 16px 24px}.grid{display:block}.top{margin:15px 0;gap:13px}nav{width:100%}nav button{flex:1;font-size:14px;padding:0 5px;min-height:38px}header{padding-bottom:12px}section{margin-top:16px}.scene{border-radius:16px}.brand{font-size:17px}.brand i{width:16px;height:16px}h2{font-size:23px}.pick{padding:11px 13px}.pick .label{margin-bottom:2px}.pick b{font-size:15px}.description{font-size:14px;margin-bottom:9px}.meter{margin:7px 0 4px}.time{padding:6px 12px 6px 6px}.note{margin-top:10px;font-size:14px}}
+@media(max-width:460px){main{padding:11px 12px 17px}.top{margin:12px 0;gap:10px}h1{font-size:26px;letter-spacing:-.9px}header{font-size:12px;padding-bottom:10px}nav button{font-size:13px;padding:0 4px;min-height:36px}nav{padding:3px}header span{font-size:12px}.time{gap:10px;margin-top:7px}#run{min-width:103px;min-height:39px;font-size:14px;padding:0 8px}.clock{left:9px;top:9px;font-size:12px;padding:6px 9px}section{margin-top:12px}.eyebrow{font-size:11px}h2{font-size:22px;margin:4px 0}.description{font-size:13px}.pick{padding:9px 11px;margin:7px 0;border-radius:13px}.pick .label,.line i,.pick small{font-size:12px}.measure{font-size:13px}}
+@media(max-width:355px){main{padding:10px 9px 16px}nav button{font-size:12px}h1{font-size:23px}header span{font-size:11px}.line{gap:3px}.pick b{font-size:14px}}
+</style></head>
+<body><main>
+<header><div class="brand"><i></i><b>EGO</b>Genesis</div><span>1200.3　 /　 Истории мира</span></header>
+<div class="top"><h1>Где проложить путь?</h1>
+<nav aria-label="Выберите историю"><button>Выбор сети</button><button>Две цели</button><button>Разборка</button></nav></div>
+<div class="grid"><div>
+<div class="scene"><canvas width="1080" height="864" aria-label="Карта поселений. Строящийся путь отмечен золотым, сохранённый — зелёным."></canvas>
+<div class="clock"><i></i><span id="day"></span></div></div>
+<div class="time"><button id="run">Повторить</button><input aria-label="Ход испытания" id="time" type="range" min="0" max="240" value="240"><span id="passed"></span></div>
+</div>
+<section>
+<span class="eyebrow" id="tag"></span><h2 id="title"></h2>
+<p class="description" id="why"></p>
+<div id="choices"></div>
+<p class="note" id="note"></p>
+</section></div>
+<details><summary>Как устроена проверка</summary>
+<p id="explain"></p>
+<p>Карта показывает запись игры с шагом в три такта. Жители, их перемещения и результаты взяты из симуляции. Золотая линия указывает на участок опыта. Сплошная дорога со знаком появляется после постройки. Если жители её разобрали, остаётся только пунктир.</p>
+<p>Сэкономленное время — разница между длительностью прохода по правилам игры до улучшения пути и после него. Нагрузка зависит от длины участка и груза. Один игровой день длится 120 тактов.</p>
+<p>Примеры подобраны для наглядности. Прогноз иногда ошибается. Это отдельный просмотр без интернета, сохранение твоей игры остаётся прежним.</p>
+</details>
+<footer id="foot"></footer>
+</main><script>
+(function(){
+'use strict';
+const data=/*RECORDS*/null;
+const el=q=>document.querySelector(q),tabs=[...document.querySelectorAll('nav button')],c=el('canvas').getContext('2d');
+const TAU=2*Math.PI,ink='#243e34',light='#ffefc3';
+let episode=0,branch=0,frame=240,playing=false,clock=0,id=0;
+function ellipse(x,y,rx,ry,color){c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fill()}
+function rect(x,y,w,h,fill){c.fillStyle=fill;c.fillRect(x,y,w,h)}
+function path(pts,color,width=0){
+ c.beginPath();for(const [x,y] of pts)c.lineTo(x,y);
+ if(width){c.strokeStyle=color;c.lineWidth=width;c.stroke()}else{c.fillStyle=color;c.fill()}
+}
+function tree(x,y,h){
+ ellipse(x,y,h*.44,h*.15,'#38633e77');rect(x-1,y-h*.39,2,h*.4,'#6b5136');
+ for(let j=0;j<3;j++){
+  const a=(.38-j*.07)*h,t=y-(j*.19+.12)*h;
+  path([[x-a,t],[x,t-.53*h],[x+a,t]],['#285643','#337151','#4e8957'][j]);
+  path([[x-a,t],[x,t-h*.53],[x,t]],['#34714c','#41855b','#6ca756'][j])
+ }
+}
+function cottage(x,y,s,chosen,paint){
+ c.save();c.translate(x,y);c.scale(s,s);
+ ellipse(1,0,15,4,'#495f38aa');rect(-10,-9,17,9,'#c1864d');rect(6,-10,6,10,'#8e643d');
+ rect(4,-18,3,7,'#824634');path([[-13,-9],[-5,-18],[8,-18],[2,-9]],paint);
+ path([[2,-9],[8,-18],[15,-9]],'#774331');path([[4,-9],[8,-15],[12,-9]],'#f3c68a');
+ path([[-13,-9],[-5,-18],[8,-18],[15,-9]],chosen?light:'#75412b',1.1);
+ rect(-8,-7,4,4,'#f9dc8b');rect(-1,-7,4,7,'#614632');rect(-7,-6,1,2,'#ea9547');
+ c.restore()
+}
+function lay(x,y,u,v,k,kept,bold,t){
+ const len=Math.hypot(u-x,v-y),L=(d,h,w,color)=>path([[d,h],[len,h]],color,w);
+ c.save();c.translate(x,y);c.rotate(Math.atan2(v-y,u-x));
+ if(bold)L(0,0,11,'#f8e68d80');
+ L(0,0,5.6,'#674f36');L(0,0,4.2,['#b97946','#b98654','#5e917e','#ecd990'][k]);
+ for(let a=2;a<len;a+=k===0?2.8:5)path([[a,-1.8],[a,1.8]],k===2?'#a7edd2':'#f0c88a',1.5);
+ if(k===1)for(const a of [-1,1])L(0,a,.75,'#6b4730');
+ const at=len*.52;c.restore();
+ const m=x+(u-x)*.52,n=y+(v-y)*.52;
+ rect(m-1,n-11,2,11,'#554734');path([[m,n-12],[m+8,n-9],[m,n-6]],kept?'#76f0b4':'#ffca62')
+}
+function meadow(){
+ c.save();
+ const g=c.createLinearGradient(200,0,100,296);
+ ['#5d9a78','#9fbf71','#aeba62','#588b59'].forEach((s,i)=>g.addColorStop(i/3,s));rect(-8,-8,380,322,g);
+ let seed=3;
+ function rnd(){seed=seed*16807%2147483647;return seed/2147483647}
+ for(let i=0;i<100;i++){
+  const x=rnd()*380,y=rnd()*304,s=rnd()*33;
+  ellipse(x,y,s,s*.37,i%2?'#dbdd851c':'#45784916')
+ }
+ for(let i=0;i<820;i++){
+  const x=rnd()*360,y=rnd()*310;
+  rect(x,y,.6+rnd()*2,.9,i%4?'#37674c42':'#ffe6989e')
+ }
+ // Winding water and shallow, irregular banks.
+ const river=Array.from({length:161},(_,i)=>{
+  const y=i*2-8;
+  return [162-y*.23+20*Math.cos(y*.034)-20*Math.cos(y*.018),y]
+ });
+ for(const [w,col] of [[27,'#497c55'],[23,'#c4cd84'],[19,'#397e7c'],[16,'#59b0ad'],[9,'#449798']])path(river,col,w);
+ for(const [x,y] of river)if(rnd()>.5){const a=x+(rnd()-.5)*11;path([[a-1,y],[a+2,y-.3]],'#c1e1c885',.8)}
+ for(let i=0;i<11;i++){
+  const x=i*40-20,h=20+38*rnd(),y=i===4?22:28+rnd()*14;
+  path([[x-42,y],[x,y-h],[x+35,y]],'#527b65');
+  path([[x-42,y],[x,y-h],[x-6,y]],'#74916c');
+  path([[x-h*.18,y-h+9],[x,y-h],[x+12,y-h+16],[x+2,y-h+11],[x-2,y-h+15]],'#e2e3c7')
+ }
+ let woods=[];
+ for(const [x,y,w,h,n] of [[20,52,36,60,45],[94,29,45,16,24],[252,32,69,19,35],[347,73,17,74,45],[35,239,59,78,83],[208,104,15,23,11],[309,174,60,18,29],[191,300,68,22,44],[355,296,27,23,13]]){
+  for(let i=0;i<n;i++)woods.push([x+(rnd()-.5)*2*w,y+(rnd()-.5)*2*h,9+14*rnd()])
+ }
+ woods.sort((a,b)=>a[1]-b[1]).forEach(q=>tree(...q));
+ c.restore()
+}
+function field(h,j){
+ const [x,y]=h.spots[j];
+ if(!j){
+  c.save();c.translate(x,y);c.rotate(-.15);rect(-10,-6,21,13,'#927048');
+  for(let r=0;r<4;r++)path([[-9,r*3-4],[9,r*3-4]],r%2?'#e0c365':'#adc158',2);
+  c.restore();tree(x-7,y-3,10)
+ }else if(j===1){
+  ellipse(x,y,10,6.6,'#d4d08a');ellipse(x,y,8.7,5.3,'#388586');ellipse(x+.8,y+.7,7.2,4.3,'#66c5bb');
+  path([[x-4,y],[x,y],[x+1,y-1],[x+4,y-1]],'#e0efdd',1);tree(x+7,y,10)
+ }else{
+  cottage(x,y+2,.72,false,'#477173');rect(x+3,y-15,3,8,'#514137');ellipse(x+4,y-17,2.4,1.7,'#fffbde92')
+ }
+}
+function tag(x,y,msg,bold){
+ c.save();c.font=(bold?'bold 12px':'bold 11px')+' system-ui';c.textAlign='center';c.textBaseline='middle';
+ const width=c.measureText(msg).width+13; x=Math.min(355-width/2,Math.max(5+width/2,x));
+ c.beginPath();c.roundRect(x-width/2,y-9,width,18,5);c.fillStyle=bold?'#ffeaad':'#15352feb';c.fill();
+ c.fillStyle=bold?'#193f36':'#f4fbe5';c.fillText(msg,x,y-.3);c.restore()
+}
+function draw(t,f){
+ c.setTransform(3,0,0,3,0,0);c.save();c.scale(1,.955);c.translate(0,2);
+ c.lineCap='round';c.lineJoin='round';
+ meadow();
+ const [site,u,v]=t.route,start=t.homes[site].xy;
+ for(const [j,h] of t.homes.entries()){
+  if(!f.towns[j][0])continue;
+  c.setLineDash([2.5,2.8]);
+  for(const spot of h.spots)path([h.xy,spot],'#65573587',1.5);
+  c.setLineDash([])
+ }
+ if(f.phase===3||!f.phase){
+  path([start,[u,v]],'#745136',4);
+  c.setLineDash([3,4]);path([start,[u,v]],'#ffe089',3);c.setLineDash([])
+ }
+ for(const [j,x,y,k,ok,selected] of f.roads.slice().sort((a,b)=>a[5]-b[5]))
+  lay(...t.homes[j].xy,x,y,k,ok,selected,frame);
+ for(const [j,h] of t.homes.entries()){
+  const [x,y]=h.xy,[active,n,b]=f.towns[j];if(!active)continue;
+  for(let a=0;a<3;a++)field(h,a);
+  if(n>=4)cottage(x-13,y-5,.72,false,'#a75339');
+  if(n>=6)cottage(x+12,y-6,.72,false,'#b6763b');
+  if(b>=0){rect(x+13,y-19,1.5,13,'#653e2f');path([[x+13,y-20],[x+21,y-17],[x+13,y-14]],'#fff2af')}
+  cottage(x,y+2,1.04,j===site,j===site?'#e6693c':'#b45c3a')
+ }
+ const tone=f.phase===2?'#99ffe2':'#ffe799';
+ for(const [width,color] of [[4,'#193d36a8'],[2,tone]]){
+  c.beginPath();c.arc(u,v,13,0,TAU);c.lineWidth=width;c.strokeStyle=color;c.stroke()
+ }
+ for(const [x,y,kind,busy] of f.people){
+  const s=kind===0?.75:1;
+  c.save();c.translate(x,y);c.scale(s,s);
+  ellipse(0,0,3.4,1.2,'#30543284');ellipse(0,-2.7,2.8,3.3,'#244439');ellipse(0,-3,2,2.5,['#b5ecdd','#edf1c3','#ffe790','#ff8843'][kind]);
+  if(kind===2)rect(1,-4,3,3.5,'#9b642f');
+  ellipse(0,-6.6,2.7,2.7,'#533928');ellipse(0,-6,1.9,1.6,'#ffcea2');
+  if(kind===3)rect(-3,-9,6,1.7,'#ffe292');c.restore()
+ }
+ for(const [j,h] of t.homes.entries()){
+  if(!f.towns[j][0])continue;
+  const [x,y]=h.xy;
+  tag(x,y+(j===site&&v>y?-31:15),h.name,j===site)
+ }
+ const left=u>160,offset=left?-48:61;
+ path([[u+(left?-14:14),v],[u+(left?-23:23),v]],tone,2);
+ tag(u+offset,v,t.name.split(' → ')[1],true);
+ c.restore()
+}
+const names=['Выбор сети','Две цели','Разборка'],scenes=['Один мир, два решения','Успеть и сберечь силы','Одного такта не хватило'];
+const explanations=[
+ 'EGO заметила две дороги с одинаковыми потерями. В каждой копии мира жители использовали одинаковый запас дерева. Выбери вариант и сравни результат за шесть дней.',
+ 'У жителей Ключа путь к воде отнимал и время, и силы. EGO объединила обе потери в одном опыте. Для успеха нужно достичь двух целей.',
+ 'Жители Рощи четыре раза прошли по дороге к мастерской. EGO решила испытать настил. Если дорога не окупится, дерево вернётся на склад.'
+];
+const phases=['План','Испытание','Оставили','Разобрали'];
+const active=()=>data[episode].trials[branch];
+const write=(q,s)=>el(q).textContent=s;
+function render(){
+ const t=active(),f=t.frames[frame];
+ draw(t,f);
+ el('#time').value=frame;
+ write('#day','День '+(t.day+Math.floor(frame/40)));
+ write('#passed',Math.floor(frame/40)+' из 6 дн.');
+ write('#run',playing?'Пауза':frame===240?'Повторить':frame?'Продолжить':'Смотреть');
+ for(const [i,a] of data[episode].trials.entries()){
+  const b=el('#p'+i),r=a.frames[frame];
+  b.setAttribute('aria-pressed',branch===i);
+  b.querySelector('.line i').textContent=phases[r.phase];
+  b.querySelectorAll('.measure').forEach((z,j)=>{
+   const [k,need]=j?a.p.also:[a.p.k,a.p.target],score=r.score[k];
+   z.querySelector('span').textContent=score+' / '+need;
+   z.querySelector('i').style.width=Math.min(100,100*score/need)+'%'
+  })
+ }
+ const end=frame===240;
+ write('#note',end?[
+  branch?'Перевал. За 9 проходов жители сэкономили 36 тактов. До цели не хватило 6, настил разобрали.':'Маяк. За 11 проходов жители сэкономили 44 такта. Это на 2 больше цели. Настил остался на карте.',
+  'Обе цели достигнуты за 11 проходов. Настил остался у родника.',
+  'За два прохода жители сэкономили 8 тактов из 9. Настил разобрали, дерево вернули на склад.'
+ ][episode]:!f.phase?'Житель идёт к месту постройки. Золотой пунктир показывает выбранный участок.':'Проходов по участку за время опыта — '+f.count+'. '+(f.phase===1?'Идёт проверка.':phases[f.phase]+'.'));
+}
+function pick(n){
+ episode=n;branch=0;frame=240;playing=false;cancelAnimationFrame(id);
+ tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
+ const a=active(),group=data[n];
+ write('#tag','Опыт 0'+(n+1)+'　/　День '+a.day);
+ write('#title',scenes[n]);write('#why',explanations[n]);
+ const scores=['Сэкономлено тактов','Снято нагрузки, ед.'];
+ function measure(k){return '<div class="measure"><div class="meter"><i></i></div><div class="line"><small>'+scores[k]+'</small><span></span></div></div>'}
+ el('#choices').replaceChildren();
+ group.trials.forEach((t,i)=>{
+  const b=document.createElement('button');b.className='pick';b.id='p'+i;
+  b.innerHTML='<div class="label">'+(group.trials.length===1?t.kind+' · '+t.material:i?'Без прогноза на один выбор':'С прогнозом EGO')+'</div><div class="line"><b>'+t.name+'</b><i></i></div>'+measure(t.p.k)+(t.p.also?measure(t.p.also[0]):'');
+  b.onclick=()=>{branch=i;render()};el('#choices').append(b)
+ });
+ write('#explain',[
+  'Из 224 сочетаний места, материала и цели в финале оказались два пути к воде. За шесть прошлых дней на каждом случилось 18 проходов. Оценка будущего спроса почти совпала (92,48% и 92,36%), но изменила выбор. Вторая запись начинается с того же состояния. В ней убрали влияние прогноза только для этого решения.',
+  'EGO отметила 14 проходов. Повторялись сразу две потери. Здесь сеть ещё не получила права влиять на выбор. Решение принято по измерениям и опыту поселения.',
+  'Это первые дни мира. Для прогноза пока мало наблюдений. Условия испытания зафиксированы до строительства и не меняются, даже если до успеха совсем немного.'
+ ][n]);
+ write('#foot','Genesis 1200.3　·　Мир '+group.seed+'　·　Дни '+a.day+'–'+(a.day+6)+'　·　Запись без сети');
+ render()
+}
+function tick(now){
+ if(!playing)return;
+ const next=Math.min(240,Math.floor((now-clock)/50));
+ if(next!==frame){frame=next;if(frame>=240)playing=false;render()}
+ if(playing)id=requestAnimationFrame(tick)
+}
+tabs.forEach((b,j)=>b.onclick=()=>pick(j));
+el('#run').onclick=()=>{
+ cancelAnimationFrame(id);playing=!playing;
+ if(playing){if(frame===240)frame=0;clock=performance.now()-frame*50;id=requestAnimationFrame(tick)}
+ render()
+};
+el('#time').oninput=e=>{playing=false;cancelAnimationFrame(id);frame=Number(e.target.value);render()};
+pick(0);
+})();
+</script></body></html>

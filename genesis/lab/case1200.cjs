@@ -68,3 +68,4 @@ if(require.main===module){
 module.exports={capture,make,files};
 // The paired research example runs separately from the contact demo.
 module.exports.compareGoals=()=>require('./choice1202.cjs').build();
+module.exports.paths=()=>require('./paths1203.cjs').build();

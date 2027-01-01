@@ -119,6 +119,29 @@ async function main(){
    await press('#play');await until('document.querySelector("#play").textContent==="Пауза"');
    await press('#play');await until('document.querySelector("#play").textContent!=="Пауза"');
    console.log('CHOICE_1202_REPLAY_OK');
+   const demo=path.join(profile,'paths.html');
+   fs.writeFileSync(demo,require('../lab/case1200.cjs').paths());
+   console.log('PATHS_HTML',require('node:crypto').createHash('sha256').update(fs.readFileSync(demo)).digest('hex'));
+   await send('Page.navigate',{url:pathToFileURL(demo).href});
+   await until('document.querySelector("#choices .pick")?.textContent.length>0');
+   for(const width of [320,384,1024]){
+    await metrics(width,840);await sleep(200);
+    assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));
+    await screenshot('paths-'+width)
+   }
+   await metrics(384,840);
+   const results=()=>evaluate('Array.from(document.querySelectorAll(".measure span"),x=>x.textContent)');
+   assert.deepEqual(await results(),['44 / 42','36 / 42']);
+   await press('#p1');await until('document.querySelector("#p1").ariaPressed==="true"&&document.querySelector("#note").textContent.includes("Перевал")');
+   await screenshot('paths-other');
+   await press('nav button:nth-child(2)');assert.deepEqual(await results(),['33 / 25','34 / 16']);await screenshot('paths-both');
+   await press('nav button:nth-child(3)');assert.deepEqual(await results(),['8 / 9']);await screenshot('paths-removed');
+   await press('#run');await until('document.querySelector("#run").textContent==="Пауза" && +document.querySelector("#time").value>5');
+   await press('#run');await until('document.querySelector("#run").textContent==="Продолжить"');
+   await press('nav button:nth-child(1)');await press('#run');
+   await until('document.querySelector("#run").textContent==="Повторить"',400);
+   assert.deepEqual(await results(),['44 / 42','36 / 42']);
+   console.log('PATHS_1203_REPLAY_OK');
    assert.deepEqual(errors,[]);console.log('GENESIS_1200_DEMO_OK');return
   }
   if(process.argv.includes('--decision')){
